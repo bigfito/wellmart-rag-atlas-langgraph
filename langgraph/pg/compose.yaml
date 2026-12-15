@@ -1,0 +1,26 @@
+name: wellmart-roc-ola10
+services:
+  postgres:
+    image: postgres:18.7
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        POSTGRES_PASSWORD="$$(openssl rand -hex 32)"
+        export POSTGRES_PASSWORD
+        exec docker-entrypoint.sh postgres
+    environment:
+      POSTGRES_DB: wellmart_ola10
+      POSTGRES_USER: ola10_owner
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ola10_owner", "-d", "wellmart_ola10"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+volumes:
+  pgdata:
+    name: wellmart-roc-ola10_pgdata

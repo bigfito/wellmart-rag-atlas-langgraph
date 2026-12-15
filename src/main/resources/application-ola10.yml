@@ -1,0 +1,9 @@
+# Requiere atlas y la copia aislada. Las credenciales y el bundle SSL se inyectan externamente.
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:55432/wellmart_ola10
+    username: wellmart_copilot
+    password: ${OLA10_POSTGRES_COPILOT_PASSWORD}
+wellmart:
+  orquestacion:
+    motor: ${WELLMART_ORQUESTACION_MOTOR:java}

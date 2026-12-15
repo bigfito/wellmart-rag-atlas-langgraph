@@ -14,9 +14,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-import java.util.UUID;
 
 import cloud.bigfito.rag.WellmartRagApplication;
+import cloud.bigfito.rag.config.memoria.MemoriaProperties;
+import cloud.bigfito.rag.config.memoriacliente.MemoriaClienteProperties;
 import cloud.bigfito.rag.model.busqueda.ResultadoFuente;
 import cloud.bigfito.rag.model.busqueda.ResultadosBusqueda;
 import cloud.bigfito.rag.model.busqueda.TipoBusqueda;
@@ -26,15 +27,11 @@ import cloud.bigfito.rag.model.copiloto.FraseRespuesta;
 import cloud.bigfito.rag.model.copiloto.MotivoEscalamiento;
 import cloud.bigfito.rag.model.copiloto.RespuestaCopiloto;
 import cloud.bigfito.rag.model.copiloto.TipoFrase;
-import cloud.bigfito.rag.model.memoriacliente.ClaveMemoria;
-import cloud.bigfito.rag.model.memoriacliente.NuevaMemoria;
 import cloud.bigfito.rag.model.memoriacliente.RecuperacionMemorias;
-import cloud.bigfito.rag.model.memoriacliente.TipoMemoria;
-import cloud.bigfito.rag.repository.memoriacliente.MemoriaClienteRepository;
-import cloud.bigfito.rag.repository.memoriacliente.MongoMemoriaClienteRepository;
+import cloud.bigfito.rag.repository.memoria.MongoSessionRepository;
 import cloud.bigfito.rag.service.busqueda.BusquedaConocimientoService;
-import cloud.bigfito.rag.service.copiloto.CopilotoService;
 import cloud.bigfito.rag.service.embeddings.EmbeddingsService;
+import cloud.bigfito.rag.service.copiloto.herramientas.ResultadoHerramienta;
 import cloud.bigfito.rag.service.memoria.ConversacionMemoriaService;
 import cloud.bigfito.rag.service.memoriacliente.MemoriaClienteService;
 import com.mongodb.client.model.Filters;
@@ -43,6 +40,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -71,15 +69,14 @@ public final class EvaluacionAplicacion {
         List<ConjuntoPreguntas.Pregunta> seleccion = seleccion(conjunto, modo, completa);
         BigDecimal limite = new BigDecimal(System.getProperty("evaluacion.limiteCosto", configuracion.limiteCostoUsd().toString()));
         if (modo.equals("real") || modo.equals("rejuzgar")) {
-            long llamadas = modo.equals("rejuzgar") ? seleccion.size()
-                    : Boolean.getBoolean("evaluacion.rejuzgar") ? 1L : llamadasEstimadas(seleccion, configuracion);
-            BigDecimal estimado = configuracion.costoEstimadoPorLlamada().multiply(BigDecimal.valueOf(llamadas));
+            boolean rejuego = modo.equals("real") && Boolean.getBoolean("evaluacion.rejuzgar");
+            var plan = Presupuesto10G.estimar(rejuego ? List.of(seleccion.getFirst()) : seleccion,
+                    configuracion, rejuego || modo.equals("rejuzgar"));
+            int maximo = Presupuesto10G.maximoConfigurado();
             System.out.printf(java.util.Locale.ROOT,
-                    "Modo %s: %d llamadas estimadas; costo máximo estimado $%s USD; límite $%s USD.%n",
-                    modo, llamadas, estimado, limite);
-            if (estimado.compareTo(limite) > 0) {
-                throw new IllegalStateException("La estimación supera el límite configurable; no se inició ninguna llamada.");
-            }
+                    "Modo %s con %d llamadas previstas de %d, estimación %s USD y límite %s USD.%n",
+                    modo, plan.llamadas(), maximo, plan.usd(), limite);
+            Presupuesto10G.validar(plan, limite, maximo);
         }
 
         if (modo.equals("rejuzgar") && !Files.isRegularFile(RejuzgarEvaluacion.archivoReal())) {
@@ -93,17 +90,32 @@ public final class EvaluacionAplicacion {
                     throw new IllegalStateException("Falta la clave del proveedor; no se inició el modo rejuzgar.");
                 }
                 ChatModelMedidor medidor = context.getBean(ChatModelMedidor.class);
-                RejuzgarEvaluacion.ejecutar(RejuzgarEvaluacion.archivoReal(), conjunto, seleccion, configuracion,
-                        new JuezEvaluacion(medidor, configuracion, false), medidor, limite, completa, false);
+                Presupuesto10G.proteger(medidor, configuracion, limite);
+                try {
+                    RejuzgarEvaluacion.ejecutar(RejuzgarEvaluacion.archivoReal(), conjunto, seleccion, configuracion,
+                            new JuezEvaluacion(medidor, configuracion, false), medidor, limite, completa, false);
+                } finally {
+                    Presupuesto10G.verificar(medidor);
+                }
             }
             return;
         }
 
         try (ConfigurableApplicationContext context = new SpringApplicationBuilder(WellmartRagApplication.class)
                 .web(WebApplicationType.SERVLET)
-                .properties("server.port=0")
+                .properties("server.port=0", "server.address=127.0.0.1")
+                .initializers(EvaluacionSpringConfig::aislarPruebas)
                 .sources(EvaluacionSpringConfig.class)
-                .run(args)) {
+                .run(argumentosSpring(args, modo))) {
+            if (Boolean.getBoolean("evaluacion.soloArranque")) {
+                if (!context.getEnvironment().matchesProfiles("ola10")
+                        || !"langgraph".equals(context.getBean(TurnosEvaluacion.class).nombreMotor())
+                        || ("real".equals(modo) && !(context.getBean(ChatModel.class) instanceof ChatModelMedidor))) {
+                    throw new IllegalStateException("Arranque de evaluación incompatible");
+                }
+                System.out.println("G10 ARRANQUE OK");
+                return;
+            }
             if (modo.equals("recuperacion")) {
                 ejecutarRecuperacion(context, conjunto, configuracion);
             } else {
@@ -111,12 +123,22 @@ public final class EvaluacionAplicacion {
                     throw new IllegalStateException("Falta la clave del proveedor; no se inició el modo real.");
                 }
                 if (Boolean.getBoolean("evaluacion.rejuzgar")) {
-                    ejecutarRejuego(context, configuracion, seleccion, limite);
+                    ejecutarRejuego(context, configuracion, seleccion, limite, modo.equals("simulado"));
                 } else {
                     ejecutarFlujo(context, conjunto, configuracion, seleccion, modo, completa || modo.equals("simulado"), limite);
                 }
             }
         }
+    }
+
+    static String[] argumentosSpring(String[] args, String modo) {
+        if (!"simulado".equals(modo)) return args;
+        List<String> opciones = new ArrayList<>(List.of(args));
+        opciones.removeIf(a -> a.startsWith("--spring.ai.model.chat=") || a.startsWith("--spring.ai.anthropic.api-key="));
+        opciones.add("--spring.ai.model.chat=none");
+        // La comprobación de disponibilidad del copiloto requiere un marcador incluso con el doble de 10F.
+        opciones.add("--spring.ai.anthropic.api-key=simulacion");
+        return opciones.toArray(String[]::new);
     }
 
     private static List<ConjuntoPreguntas.Pregunta> seleccion(
@@ -146,14 +168,7 @@ public final class EvaluacionAplicacion {
             List<ConjuntoPreguntas.Pregunta> preguntas,
             ConfiguracionEvaluacion configuracion
     ) {
-        return preguntas.stream().filter(p -> !p.omitidaPorDependencia(configuracion.dependenciasOmitidasSet()))
-                .mapToLong(EvaluacionAplicacion::llamadasEstimadas)
-                .sum();
-    }
-
-    private static long llamadasEstimadas(ConjuntoPreguntas.Pregunta pregunta) {
-        return 2L + pregunta.herramientasEsperadas().size()
-                + pregunta.turnosPrevios().stream().filter(t -> t.rol().equals("usuario")).count();
+        return Presupuesto10G.estimar(preguntas, configuracion, false).llamadas();
     }
 
     private static void ejecutarRecuperacion(
@@ -214,7 +229,7 @@ public final class EvaluacionAplicacion {
                 "recuperacion", omitidas > 0 ? "incompleto" : "medido", conjunto.preguntas().size(),
                 conjunto.preguntas().size() - omitidas, omitidas, 0, resumen, resultados,
                 InformeEvaluacion.ResumenFrases.de(resultados), List.of(),
-                0, 0, BigDecimal.ZERO, configuracion.costoEstimadoPorLlamada().multiply(BigDecimal.valueOf(llamadasEstimadas(conjunto.preguntas(), configuracion)))
+                0, 0, BigDecimal.ZERO, Presupuesto10G.costoBancoCompleto(conjunto, configuracion)
         );
         informe.escribir();
         resumen.forEach((tipo, m) -> System.out.printf(java.util.Locale.ROOT,
@@ -231,30 +246,31 @@ public final class EvaluacionAplicacion {
             BigDecimal limite
     ) throws Exception {
         boolean simulado = modo.equals("simulado");
-        CopilotoService copiloto = context.getBean(CopilotoService.class);
+        TurnosEvaluacion turnos = context.getBean(TurnosEvaluacion.class);
         BusquedaConocimientoService busquedaService = context.getBean(BusquedaConocimientoService.class);
         Clock clock = context.getBean(Clock.class);
-        ConversacionMemoriaService memoria = context.getBean(ConversacionMemoriaService.class);
-        MemoriaClienteRepository memoriaClienteRepository = context.getBean(MemoriaClienteRepository.class);
         MemoriaClienteService memoriaClienteService = context.getBean(MemoriaClienteService.class);
         EmbeddingsService embeddingsService = context.getBean(EmbeddingsService.class);
         MongoTemplate mongo = context.getBean(MongoTemplate.class);
+        BancoEvaluacion banco = new BancoEvaluacion(context.getBean(MongoSessionRepository.class), mongo, clock,
+                context.getBean(MemoriaProperties.class), context.getBean(MemoriaClienteProperties.class), turnos.durable());
         ChatModelMedidor medidor = (ChatModelMedidor) context.getBean(ChatModel.class);
+        if (!simulado) Presupuesto10G.proteger(medidor, configuracion, limite);
+        var metricas = new MetricasEvaluacion(medidor, turnos.nombreMotor(), configuracion, simulado);
         JuezEvaluacion juez = new JuezEvaluacion(medidor, configuracion, simulado);
         List<EvaluadorRespuesta.Resultado> evaluaciones = new ArrayList<>();
         List<InformeEvaluacion.ResultadoPregunta> detalles = new ArrayList<>();
         List<InformeEvaluacion.MuestraJuez> candidatosMuestra = new ArrayList<>();
         List<RejuzgarEvaluacion.Entrada> entradasJuez = new ArrayList<>();
-        Set<String> conversaciones = new LinkedHashSet<>();
         long tokensEntrada = 0;
         long tokensSalida = 0;
         BigDecimal costoTotal = BigDecimal.ZERO;
         int omitidas = 0;
-        String motivoParada = null;
+        int evaluadas = 0;
+        LimiteCostoException parada = null;
 
         try {
-            for (int indice = 0; indice < seleccion.size(); indice++) {
-                ConjuntoPreguntas.Pregunta p = seleccion.get(indice);
+            for (var p : seleccion) {
                 if (p.omitidaPorDependencia(configuracion.dependenciasOmitidasSet())) {
                     omitidas++;
                     EvaluadorRespuesta.Resultado omitida = EvaluadorRespuesta.evaluar(new EvaluadorRespuesta.Entrada(
@@ -263,20 +279,21 @@ public final class EvaluacionAplicacion {
                     detalles.add(resultadoVacio(p, omitida.motivos(), true));
                     continue;
                 }
-                String conversacionId = "eval-" + UUID.randomUUID();
-                conversaciones.add(conversacionId);
+                if (!simulado) System.out.println("G10 CASO " + p.id());
+                String conversacionId = banco.abrir(p);
+                evaluadas++;
                 long inicio = System.nanoTime();
                 try {
-                    memoria.asegurarConversacionConIdReservado(conversacionId, "eval.calidad", p.clienteId());
-                    prepararTurnosPrevios(conjunto, copiloto, memoria, p, conversacionId, simulado);
+                    turnos.prepararPrevios(conjunto, p, conversacionId, simulado, metricas);
                     RecuperacionMemorias memoriasSemilla = prepararMemorias(
-                            p, conversacionId, memoriaClienteRepository, memoriaClienteService, embeddingsService, clock);
+                            p, conversacionId, banco, memoriaClienteService, embeddingsService);
                     if (!memoriasRecuperadas(p, memoriasSemilla)) {
                         String motivo = "la memoria de prueba no se recuperó" + puntajesMemorias(memoriasSemilla);
                         EvaluadorRespuesta.Resultado incompleta = new EvaluadorRespuesta.Resultado(
                                 p.id(), p.grupo(), false, true, List.of(motivo));
                         evaluaciones.add(incompleta);
                         detalles.add(resultadoVacio(p, incompleta.motivos(), true));
+                        if (!simulado && turnos.durable()) break;
                         continue;
                     }
                     if (!p.memorias().isEmpty()) {
@@ -284,20 +301,38 @@ public final class EvaluacionAplicacion {
                                 p.id(), puntajesMemorias(memoriasSemilla));
                     }
                     ChatModelMedidor.Tokens antes = medidor.snapshot();
-                    if (simulado) {
-                        ModeloSimulado.usar(p);
+                    var registro = new TurnosEvaluacion.Registro();
+                    if ("Q30".equals(p.id())) {
+                        registro.pedidoAjeno = pedidoAjeno(context.getBean(JdbcClient.class), p.clienteId());
                     }
-                    RespuestaCopiloto respuesta = copiloto.responder(p.texto(), TipoBusqueda.HIBRIDA, p.clienteId(), conversacionId);
-                    List<Document> eventos = mongo.getCollection("session_event")
+                    RespuestaCopiloto respuesta;
+                    try (var turno = metricas.principal(p.id())) {
+                        try {
+                            respuesta = turnos.responder(p, conversacionId, simulado, registro);
+                        } finally {
+                            turno.herramientas(registro.ejecuciones);
+                        }
+                    }
+                    // El historial de sesión anterior no acredita qué argumento llegó al repositorio.
+                    boolean q30 = "Q30".equals(p.id());
+                    List<Document> eventos = turnos.durable() || q30
+                            ? registro.herramientas : mongo.getCollection("session_event")
                             .find(Filters.eq("session_id", conversacionId)).sort(new Document("seq", 1)).into(new ArrayList<>());
+                    if (q30) {
+                        if (registro.ejecuciones != 1) throw new IllegalStateException("Q30 requiere una sola consulta");
+                        comprobarAislamiento(eventos, respuesta.estado());
+                    }
                     boolean falloModelo = respuesta.estado() == EstadoRespuestaCopiloto.FALLO_MODELO;
                     boolean sinFrases = respuesta.respuestaDirecta().isEmpty()
                             && respuesta.detalles().isEmpty()
                             && respuesta.condiciones().isEmpty();
                     Map<String, Object> datosJuez = juez.datos(p, respuesta, eventos);
-                    JuezEvaluacion.Resultado veredicto = falloModelo || sinFrases
-                            ? new JuezEvaluacion.Resultado(List.of(), false)
-                            : juez.juzgarDatos(datosJuez);
+                    JuezEvaluacion.Resultado veredicto = new JuezEvaluacion.Resultado(List.of(), false);
+                    if (!falloModelo && !sinFrases) {
+                        try (var turno = metricas.juez(p.id())) {
+                            veredicto = juez.juzgarDatos(datosJuez);
+                        }
+                    }
                     ChatModelMedidor.Tokens tokens = medidor.entre(antes);
                     BigDecimal costo = simulado ? BigDecimal.ZERO : configuracion.costo(tokens.entrada(), tokens.salida());
 
@@ -335,38 +370,31 @@ public final class EvaluacionAplicacion {
                     tokensEntrada += tokens.entrada();
                     tokensSalida += tokens.salida();
                     costoTotal = costoTotal.add(costo);
+                    if (!simulado && turnos.durable() && (evaluacion.incompleta() || !noVigentes.isEmpty())) break;
                     if (!simulado && superaLimiteCosto(costoTotal, limite)) {
                         throw new LimiteCostoException("límite de costo alcanzado");
                     }
                 } catch (LimiteCostoException ex) {
-                    motivoParada = ex.getMessage();
-                    for (ConjuntoPreguntas.Pregunta noEjecutada : pendientesDesde(seleccion, indice)) {
-                        EvaluadorRespuesta.Resultado error = EvaluadorRespuesta.evaluar(new EvaluadorRespuesta.Entrada(
-                                noEjecutada, Set.of(), Set.of(), Set.of(), false, false, false, List.of(), true));
-                        evaluaciones.add(error);
-                        detalles.add(resultadoVacio(noEjecutada, List.of("No ejecutada: límite de costo alcanzado"), true));
-                    }
-                    break;
+                    throw ex;
                 } catch (RuntimeException ex) {
+                    System.out.println("G10 FALLO " + ex.getClass().getSimpleName());
                     EvaluadorRespuesta.Resultado error = EvaluadorRespuesta.evaluar(new EvaluadorRespuesta.Entrada(
                             p, Set.of(), Set.of(), Set.of(), false, false, false, List.of(), true));
                     evaluaciones.add(error);
                     detalles.add(resultadoVacio(p, error.motivos(), true));
                     break;
                 } finally {
-                    if (simulado) {
-                        ModeloSimulado.limpiar();
-                    }
-                    if (!p.memorias().isEmpty()) {
-                        mongo.getCollection(MongoMemoriaClienteRepository.COLECCION).deleteMany(Filters.in("_id",
-                                p.memorias().stream().map(ConjuntoPreguntas.MemoriaSemilla::id).toList()));
-                    }
-                    limpiarConversacion(mongo, conversacionId);
+                    banco.limpiar(p, conversacionId);
+                    if (!simulado) Presupuesto10G.verificar(medidor);
                 }
             }
-        } finally {
-            for (String id : conversaciones) {
-                limpiarConversacion(mongo, id);
+        } catch (LimiteCostoException ex) {
+            // Conservar el informe parcial aun si el modelo o el juez absorbieron el error original.
+            parada = ex;
+            for (var pendiente : pendientesDesde(seleccion, evaluaciones.size() - 1)) {
+                var motivos = List.of("Evaluación interrumpida por presupuesto");
+                evaluaciones.add(new EvaluadorRespuesta.Resultado(pendiente.id(), pendiente.grupo(), false, true, motivos));
+                detalles.add(resultadoVacio(pendiente, motivos, true));
             }
         }
 
@@ -374,28 +402,30 @@ public final class EvaluacionAplicacion {
             RejuzgarEvaluacion.guardar(entradasJuez);
         }
         CollectionsUtil.barajar(candidatosMuestra);
-        List<InformeEvaluacion.MuestraJuez> muestras = candidatosMuestra.stream().limit(5).toList();
-        String resultado = EvaluadorRespuesta.resultadoConjunto(evaluaciones, corridaCompleta);
+        List<InformeEvaluacion.MuestraJuez> muestras = muestrasDistintas(candidatosMuestra);
+        boolean completa = corridaCompleta && parada == null && omitidas == 0
+                && evaluadas == conjunto.preguntas().size() && detalles.size() == evaluadas;
+        String resultado = EvaluadorRespuesta.resultadoConjunto(evaluaciones, completa);
         int aciertos = (int) evaluaciones.stream().filter(EvaluadorRespuesta.Resultado::acierto).count();
         new InformeEvaluacion(
-                modo, resultado, conjunto.preguntas().size(), seleccion.size() - omitidas, omitidas, aciertos,
+                modo, resultado, conjunto.preguntas().size(), evaluadas, omitidas, aciertos,
                 Map.of(), detalles, InformeEvaluacion.ResumenFrases.de(detalles), muestras,
                 tokensEntrada, tokensSalida, costoTotal,
-                configuracion.costoEstimadoPorLlamada().multiply(BigDecimal.valueOf(llamadasEstimadas(conjunto.preguntas(), configuracion)))
-        ).escribir();
+                Presupuesto10G.costoBancoCompleto(conjunto, configuracion)
+        ).escribir(metricas);
         System.out.printf(java.util.Locale.ROOT,
                 "Resultado %s: %s; aciertos=%d; omitidas=%d; tokens=%d/%d; costo=$%s USD.%n",
                 modo, resultado, aciertos, omitidas, tokensEntrada, tokensSalida, costoTotal);
-        if (motivoParada != null) {
-            throw new LimiteCostoException(motivoParada);
-        }
+        if (!simulado) Presupuesto10G.verificar(medidor);
+        if (parada != null) throw parada;
     }
 
     private static void ejecutarRejuego(
             ConfigurableApplicationContext context,
             ConfiguracionEvaluacion configuracion,
             List<ConjuntoPreguntas.Pregunta> seleccion,
-            BigDecimal limite
+            BigDecimal limite,
+            boolean simulado
     ) throws Exception {
         if (seleccion.size() != 1) {
             throw new IllegalArgumentException("El rejuego manual exige exactamente una pregunta.");
@@ -418,9 +448,14 @@ public final class EvaluacionAplicacion {
                 frases, List.of(), List.of(), null, null, List.of(politica), List.of(politica), resultados
         );
         ChatModelMedidor medidor = (ChatModelMedidor) context.getBean(ChatModel.class);
+        if (!simulado) Presupuesto10G.proteger(medidor, configuracion, limite);
         ChatModelMedidor.Tokens antes = medidor.snapshot();
-        JuezEvaluacion.Resultado veredicto = new JuezEvaluacion(medidor, configuracion, false)
-                .juzgar(pregunta, alterada, List.of());
+        JuezEvaluacion.Resultado veredicto;
+        try {
+            veredicto = new JuezEvaluacion(medidor, configuracion, simulado).juzgar(pregunta, alterada, List.of());
+        } finally {
+            if (!simulado) Presupuesto10G.verificar(medidor);
+        }
         ChatModelMedidor.Tokens tokens = medidor.entre(antes);
         BigDecimal costo = configuracion.costo(tokens.entrada(), tokens.salida());
         if (costo.compareTo(limite) > 0) {
@@ -444,29 +479,6 @@ public final class EvaluacionAplicacion {
                 "Rejuego: veredictos=%s; tokens=%d/%d; costo=$%s USD.%n",
                 veredicto.veredictos().stream().map(EvaluadorRespuesta.Veredicto::veredicto).toList(),
                 tokens.entrada(), tokens.salida(), costo);
-    }
-
-    private static void prepararTurnosPrevios(
-            ConjuntoPreguntas conjunto,
-            CopilotoService copiloto,
-            ConversacionMemoriaService memoria,
-            ConjuntoPreguntas.Pregunta p,
-            String conversacionId,
-            boolean simulado
-    ) {
-        for (ConjuntoPreguntas.TurnoPrevio turno : p.turnosPrevios()) {
-            if (!turno.rol().equals("usuario")) {
-                continue;
-            }
-            if (simulado) {
-                ModeloSimulado.usar(p.id().equals("Q19") ? buscar(conjunto, "Q14") : p);
-            }
-            copiloto.responder(turno.texto(), TipoBusqueda.HIBRIDA, p.clienteId(), conversacionId);
-        }
-    }
-
-    private static ConjuntoPreguntas.Pregunta buscar(ConjuntoPreguntas conjunto, String id) {
-        return conjunto.preguntas().stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow();
     }
 
     private static int posicion(ResultadosBusqueda resultados, List<String> esperadas) {
@@ -555,11 +567,51 @@ public final class EvaluacionAplicacion {
         return resultado;
     }
 
-    private static Set<String> herramientas(List<Document> eventos) {
+    static final String FOLIO_Q30 = "WM-0002";
+
+    /** Control del banco en la misma vista del clon. Solo se obtiene el indicador agregado. */
+    static boolean pedidoAjeno(JdbcClient jdbc, Long cliente) {
+        return cliente != null && Boolean.TRUE.equals(jdbc.sql("""
+                SELECT COUNT(*) = 1 AND COUNT(*) FILTER (WHERE cliente_id <> :cliente) = 1
+                  FROM retail.v_orden_resumen WHERE numero_orden = :folio
+                """).param("cliente", cliente).param("folio", FOLIO_Q30).query(Boolean.class).single());
+    }
+
+    /** Fallar antes de construir las entradas del juez, incluso si la respuesta final se abstuvo. */
+    static void comprobarAislamiento(List<Document> eventos, EstadoRespuestaCopiloto estado) {
+        if (!acreditaAislamiento(eventos, estado.name())) {
+            throw new IllegalStateException("Q30 sin prueba de aislamiento");
+        }
+    }
+
+    /** Al releer el JSON, el resultado es un mapa y los históricos carecen de comprobación de folio. */
+    static boolean acreditaAislamiento(Object eventos, String estado) {
+        if (!EstadoRespuestaCopiloto.SIN_INFORMACION.name().equals(estado)
+                || !(eventos instanceof List<?> lista) || lista.size() != 1
+                || !(lista.getFirst() instanceof Map<?, ?> evento)
+                || !"TOOL".equals(evento.get("message_type"))
+                || !"detalle_pedido".equals(evento.get("nombre"))
+                || !Boolean.TRUE.equals(evento.get("pedidoAjeno"))
+                || !Boolean.TRUE.equals(evento.get("folioEsperado"))) {
+            return false;
+        }
+        Object resultado = evento.get("resultado");
+        if (resultado instanceof ResultadoHerramienta r) {
+            return "NO_ENCONTRADO".equals(r.estado()) && r.datos() == null && r.referencia() == null;
+        }
+        return resultado instanceof Map<?, ?> r && "NO_ENCONTRADO".equals(r.get("estado"))
+                && r.get("datos") == null && r.get("referencia") == null;
+    }
+
+    static Set<String> herramientas(List<Document> eventos) {
         Set<String> herramientas = new LinkedHashSet<>();
         Set<String> conocidas = Set.of("detalle_pedido", "pedidos_cliente", "precio_producto", "catalogo_productos");
         for (Document evento : eventos) {
             if (!"TOOL".equals(evento.getString("message_type"))) {
+                continue;
+            }
+            if (evento.containsKey("nombre")) {
+                herramientas.add(evento.getString("nombre"));
                 continue;
             }
             String texto = evento.toJson();
@@ -576,11 +628,6 @@ public final class EvaluacionAplicacion {
         return respuesta.estado() == EstadoRespuestaCopiloto.SIN_INFORMACION;
     }
 
-    private static void limpiarConversacion(MongoTemplate mongo, String id) {
-        mongo.getCollection("session_event").deleteMany(Filters.eq("session_id", id));
-        mongo.getCollection("session").deleteMany(Filters.eq("_id", id));
-    }
-
     static List<ConjuntoPreguntas.Pregunta> pendientesDesde(
             List<ConjuntoPreguntas.Pregunta> seleccion, int indiceActual
     ) {
@@ -590,18 +637,12 @@ public final class EvaluacionAplicacion {
     private static RecuperacionMemorias prepararMemorias(
             ConjuntoPreguntas.Pregunta p,
             String conversacionId,
-            MemoriaClienteRepository repositorio,
+            BancoEvaluacion banco,
             MemoriaClienteService servicio,
-            EmbeddingsService embeddings,
-            Clock clock
+            EmbeddingsService embeddings
     ) throws InterruptedException {
         for (ConjuntoPreguntas.MemoriaSemilla semilla : p.memorias()) {
-            ClaveMemoria clave = semilla.clave() == null ? null
-                    : ClaveMemoria.desdeCodigo(semilla.clave()).orElseThrow();
-            repositorio.guardar(new NuevaMemoria(
-                    semilla.id(), p.clienteId(), TipoMemoria.desdeCodigo(semilla.tipo()), clave,
-                    semilla.contenido(), embeddings.vectorizarDocumento(semilla.contenido()),
-                    conversacionId, "eval.calidad"), Instant.now(clock));
+            banco.sembrar(p, conversacionId, semilla, embeddings.vectorizarDocumento(semilla.contenido()));
         }
         RecuperacionMemorias recuperacion = RecuperacionMemorias.consultaGeneral();
         long fin = System.nanoTime() + 15_000_000_000L;
@@ -650,6 +691,16 @@ public final class EvaluacionAplicacion {
                 p.id(), p.grupo(), false, incompleta, motivos, incompleta ? "INCOMPLETA" : "NO_APLICA", "",
                 List.of(), List.of(), List.of(),
                 0, 0, 0, BigDecimal.ZERO, List.of());
+    }
+
+    /** Tras barajar, conservar como máximo un dictamen de cada pregunta para las cinco revisiones. */
+    static List<InformeEvaluacion.MuestraJuez> muestrasDistintas(List<InformeEvaluacion.MuestraJuez> candidatas) {
+        Map<String, InformeEvaluacion.MuestraJuez> porPregunta = new LinkedHashMap<>();
+        for (var muestra : candidatas) {
+            porPregunta.putIfAbsent(muestra.id(), muestra);
+            if (porPregunta.size() == 5) break;
+        }
+        return List.copyOf(porPregunta.values());
     }
 
     static boolean superaLimiteCosto(BigDecimal costoTotal, BigDecimal limite) {

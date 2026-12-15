@@ -10,11 +10,15 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -27,6 +31,7 @@ import cloud.bigfito.rag.model.copiloto.EstadoRespuestaCopiloto;
 import cloud.bigfito.rag.model.copiloto.FraseRespuesta;
 import cloud.bigfito.rag.model.copiloto.MotivoEscalamiento;
 import cloud.bigfito.rag.model.copiloto.RespuestaCopiloto;
+import cloud.bigfito.rag.model.embeddings.ExcepcionEmbeddings;
 import cloud.bigfito.rag.model.memoria.MotivoFalloTurno;
 import cloud.bigfito.rag.model.memoriacliente.ClaveMemoria;
 import cloud.bigfito.rag.model.memoriacliente.MemoriaReferenciada;
@@ -42,12 +47,16 @@ import cloud.bigfito.rag.service.copiloto.herramientas.RegistroHerramientas;
 import cloud.bigfito.rag.service.memoria.ConversacionMemoriaService;
 import cloud.bigfito.rag.service.memoria.TurnoMemoriaSessionService;
 import cloud.bigfito.rag.service.memoriacliente.MemoriaClienteService;
+import cloud.bigfito.rag.service.orquestacion.OperacionesTurno;
+import cloud.bigfito.rag.service.orquestacion.canal.FalloCanal;
 import com.anthropic.models.messages.OutputConfig;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.ai.anthropic.AnthropicChatModel;
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
 import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.model.ChatModel;
@@ -116,7 +125,7 @@ public class CopilotoService {
             "Esta conversación aún no tiene turnos anteriores registrados: no hay nada que recordar todavía. "
             + "¿Qué quieres consultar?";
 
-    private static final Pattern DIGITO = Pattern.compile("\\d");
+    private static final Pattern CIFRA_O_CORREO = Pattern.compile("[\\p{Nd}@]");
     private static final Logger log = LoggerFactory.getLogger(CopilotoService.class);
 
     private final BusquedaConocimientoService busquedaService;
@@ -136,6 +145,19 @@ public class CopilotoService {
     private final DecisorEscalamiento decisorEscalamiento;
     private final BeanOutputConverter<SalidaModelo> convertidor = new BeanOutputConverter<>(SalidaModelo.class);
     private final @Nullable AnthropicChatOptions opcionesEsquema;
+    private ChatClient clienteGrafo;
+    private DecoradorModeloRonda decoradorRonda = modelo -> modelo;
+
+    // El SDK fija los reintentos al construir el cliente, no al montar el prompt.
+    private synchronized ChatClient clienteDeUnaRonda() {
+        if (opcionesEsquema == null) return chatClient;
+        if (clienteGrafo == null) {
+            var opciones = opcionesEsquema.mutate().maxRetries(0).build();
+            var modelo = AnthropicChatModel.builder().options(opciones).build();
+            clienteGrafo = ChatClient.builder(decoradorRonda.envolver(modelo)).defaultOptions(opciones.mutate()).build();
+        }
+        return clienteGrafo;
+    }
 
     @Autowired
     public CopilotoService(
@@ -167,6 +189,7 @@ public class CopilotoService {
                 memoriaClienteService,
                 opcionesParaEsquema(chatModel.getOptions(), properties)
         );
+        if (chatModel instanceof DecoradorModeloRonda decorador) decoradorRonda = decorador;
     }
 
     public CopilotoService(
@@ -359,6 +382,386 @@ public class CopilotoService {
         }
     }
 
+
+    /**
+     * Abre las operaciones del grafo en el hilo que posee la reserva. El callback confirmar
+     * debe llamar a turno.respuesta(outcome) dentro del ámbito D3, antes del ACK.
+     * El try con recursos solo libera el ámbito de memoria, incluso si se abandona el canal.
+     */
+    public OperacionesTurno abrirTurno(String consulta, TipoBusqueda tipo, @Nullable Long clienteId,
+            @Nullable String conversacionId, BooleanSupplier vigente) {
+        if (consulta == null || consulta.isBlank()) {
+            throw new IllegalArgumentException("La consulta del operador no puede estar vacía.");
+        }
+        return new TurnoGrafo(consulta, tipo == null ? TipoBusqueda.porOmision() : tipo, clienteId,
+                conversacionId, Objects.requireNonNull(vigente));
+    }
+
+    private final class TurnoGrafo implements OperacionesTurno {
+        private final Thread propietario = Thread.currentThread();
+        private final Instant inicio = Instant.now(clock);
+        private final NotificadorActividad actividad = ActividadTurno.actual();
+        private final String turnId = Objects.requireNonNullElseGet(ActividadTurno.identificador(),
+                () -> UUID.randomUUID().toString());
+        private final String consulta;
+        private final TipoBusqueda tipo;
+        private final Long cliente;
+        private final String conversacion;
+        private final BooleanSupplier vigente;
+        private final HerramientasTurno herramientas;
+        private final Map<String, String> referencias = new LinkedHashMap<>();
+        private TurnoMemoriaSessionService.AmbitoTurno ambito;
+        private String siguiente = "CONTEXT";
+        private String desenlace;
+        private String intencion;
+        private int previos;
+        private String contextualizada;
+        private RecuperacionMemorias memorias = RecuperacionMemorias.consultaGeneral();
+        private ResultadosBusqueda resultados;
+        private List<ResultadoFuente> fuentes = List.of();
+        private Optional<DatoSolicitado> dato = Optional.empty();
+        private String ruta;
+        private boolean exigirDato;
+        private RondasModelo modelo;
+        private AssistantMessage lote;
+        private SalidaModelo salida;
+        private VerificadorRespuesta.Resultado verificacion;
+        private RespuestaCopiloto preparada;
+
+        TurnoGrafo(String consulta, TipoBusqueda tipo, Long cliente, String conversacion, BooleanSupplier vigente) {
+            this.consulta = consulta;
+            this.tipo = tipo;
+            this.cliente = cliente;
+            this.conversacion = conversacion == null || conversacion.isBlank() ? null : conversacion;
+            this.vigente = vigente;
+            this.herramientas = new HerramientasTurno(ejecutorHerramientas, pedidoHerramientas,
+                    productoHerramientas, cliente);
+            this.resultados = new ResultadosBusqueda(consulta, tipo, List.of(), List.of());
+            ConversacionMemoriaService.comprobacionRechazada(false);
+        }
+
+        /** D3 puede consultar el total en finally incluso si falló o se canceló el intento. */
+        public int intentosHerramientas() {
+            return herramientas.llamadas();
+        }
+
+        private void comprobar() {
+            if (propietario != Thread.currentThread()) throw new FalloCanal("PROTOCOL");
+            if (!vigente.getAsBoolean() || actividad.cancelado()) throw new FalloCanal("CANCELLED");
+        }
+
+        @Override
+        public Map<String, Object> ejecutar(String op, String argumento) {
+            try {
+                comprobar();
+                if (!siguiente.equals(op) || argumento == null || (!argumento.isEmpty()
+                        && !op.equals("CALL_MODEL") && !op.equals("VALIDATE_TOOL") && !op.startsWith("EXECUTE_"))) {
+                    throw new FalloCanal("PROTOCOL");
+                }
+                Map<String, Object> hechos = switch (op) {
+                    case "CONTEXT" -> contexto();
+                    case "MEMORY" -> memoria();
+                    case "SEARCH" -> buscar();
+                    case "LOCAL_REPLY" -> local();
+                    case "CALL_MODEL" -> llamar(argumento);
+                    case "VALIDATE_TOOL", "EXECUTE_ORDER", "EXECUTE_PRODUCT" -> herramienta(op, argumento);
+                    case "VERIFY" -> verificar();
+                    case "REVIEW" -> revision();
+                    default -> throw new FalloCanal("PROTOCOL");
+                };
+                comprobar();
+                return hechos;
+            } catch (RuntimeException ex) {
+                invalidar();
+                if (ex instanceof FalloCanal fallo) throw fallo;
+                if (ex instanceof ExcepcionEmbeddings) throw new FalloCanal("VECTOR");
+                throw new FalloCanal("SERVICE");
+            }
+        }
+
+        private Map<String, Object> contexto() {
+            actividad.iniciar("short_term_memory", "Leyendo la conversación");
+            try {
+                if (conversacion != null) {
+                    ambito = memoriaService.abrirAmbitoTurno(conversacion, turnId, tipo);
+                    previos = memoriaService.contarMensajesVistaActiva(conversacion);
+                    comprobar();
+                    contextualizada = memoriaService.obtenerConsultaContextualizada(conversacion, consulta).orElse(null);
+                }
+                actividad.completar("short_term_memory", "Conversación leída");
+            } catch (RuntimeException ex) {
+                actividad.fallar("short_term_memory", "No se pudo leer la conversación");
+                throw ex;
+            }
+            intencion = switch (IntencionConversacion.clasificar(consulta)) {
+                case CORTESIA, CAPACIDADES, ACLARACION -> "LOCAL";
+                case RECUERDO -> previos > 0 ? "RECALL" : "LOCAL";
+                case TEMA_AJENO -> "OUTSIDE";
+                case CONSULTA -> "QUERY";
+            };
+            siguiente = cliente == null ? trasMemoria() : "MEMORY";
+            return Map.of("customer", cliente != null, "history", previos > 0, "intent", intencion);
+        }
+
+        private String trasMemoria() {
+            return "LOCAL".equals(intencion) ? "LOCAL_REPLY" : "SEARCH";
+        }
+
+        private Map<String, Object> memoria() {
+            actividad.iniciar("long_term_memory", "Buscando memorias del cliente");
+            try {
+                memorias = recuperarMemoriasDelCliente(cliente, consulta);
+            } catch (RuntimeException ex) {
+                memorias = RecuperacionMemorias.conError();
+            }
+            siguiente = trasMemoria();
+            if (memorias.estado() == RecuperacionMemorias.Estado.ERROR) {
+                memorias = RecuperacionMemorias.conError();
+                actividad.fallar("long_term_memory", "No se pudieron consultar las memorias del cliente");
+                return Map.of("memory", "UNAVAILABLE");
+            }
+            actividad.completar("long_term_memory", "Memorias del cliente consultadas");
+            return Map.of("memory", memorias.hayMemoriasUtiles() ? "USEFUL" : "EMPTY");
+        }
+
+        private Map<String, Object> buscar() {
+            actividad.iniciar("knowledge_search", "Consultando políticas y preguntas frecuentes");
+            EvaluacionBusquedaTurno busqueda;
+            try {
+                busqueda = evaluarBusquedaEnConversacion(consulta, tipo, contextualizada, this::comprobar);
+                actividad.completar("knowledge_search", "Políticas y preguntas frecuentes consultadas");
+            } catch (RuntimeException ex) {
+                actividad.fallar("knowledge_search", "No se pudieron consultar las políticas");
+                throw ex;
+            }
+            comprobar();
+            resultados = busqueda.resultados();
+            fuentes = busqueda.fuentesEnviadas();
+            for (var fuente : fuentes) {
+                referencias.computeIfAbsent(fuente.id(), id -> UUID.randomUUID().toString());
+            }
+            if (referencias.size() > 32) throw new FalloCanal("LIMIT");
+            boolean evidencia = !fuentes.isEmpty() && busqueda.superaUmbral();
+            boolean exacta = coincideDocumento(consulta, fuentes);
+            boolean disponibles = herramientasDisponibles();
+            if (disponibles && "QUERY".equals(intencion)) {
+                dato = datoSolicitado(consulta, cliente, conversacion);
+                if (cliente != null && dato.isEmpty()) dato = folioExplicito(consulta);
+            }
+            exigirDato = dato.isPresent() && !exacta && !evidencia;
+            if (!"OUTSIDE".equals(intencion)) {
+                if (dato.isPresent()) ruta = "DATA";
+                else if (memorias.hayMemoriasUtiles()) ruta = "MEMORY";
+                else if (evidencia || exacta || "RECALL".equals(intencion)
+                        || fuentes.isEmpty() && disponibles) ruta = "KNOWLEDGE";
+            }
+            siguiente = ruta == null ? "LOCAL_REPLY" : "CALL_MODEL";
+            if (ruta != null) {
+                modelo = new RondasModelo(ambito == null ? null : memoriaService.advisor(), this::comprobar);
+            }
+            return Map.of("evidence", evidencia, "exact", exacta, "empty", fuentes.isEmpty(),
+                    "dataAllowed", dato.isPresent(), "toolsAvailable", disponibles,
+                    "refs", List.copyOf(referencias.values()));
+        }
+
+        private Map<String, Object> local() {
+            if ("LOCAL".equals(intencion)) {
+                preparada = respuestaConversacionLocal(IntencionConversacion.clasificar(consulta), consulta,
+                        cliente, tipo, resultados, memorias);
+                terminar("LOCAL");
+            } else if ("OUTSIDE".equals(intencion)) {
+                preparada = sinInformacion(consulta, tipo, MENSAJE_TEMA_AJENO, fuentes, resultados, memorias);
+                terminar("LOCAL");
+            } else {
+                abstener(MENSAJE_SIN_INFORMACION_POR_OMISION);
+            }
+            return Map.of("kind", desenlace);
+        }
+
+        private Map<String, Object> llamar(String solicitada) {
+            if (!ruta.equals(solicitada)) throw new FalloCanal("PROTOCOL");
+            if (!Boolean.TRUE.equals(proveedorClaveConfigurada.get())) throw new FalloCanal("MODEL");
+            if (modelo.rondas() == 0) actividad.iniciar("drafting", "Redactando la respuesta");
+            try {
+                var solicitud = clienteDeUnaRonda().prompt();
+                if (modelo.rondas() == 0) {
+                    var politicas = recortarLista(resultados.politicas(), properties.fuentesPorLista());
+                    var faqs = recortarLista(resultados.faqs(), properties.fuentesPorLista());
+                    solicitud.system(sistemaBase + "\n\n" + armarContextoFuentesParaTurno(politicas, faqs)
+                            + armarContextoMemorias(memorias) + instruccionesPropuestaMemoria(cliente)
+                            + instruccionesHerramientas(cliente) + dato.map(DatoSolicitado::instruccion).orElse("")
+                            + formatoDeSalida(opcionesEsquema != null, convertidor.getFormat())).user(consulta.trim());
+                }
+                configurarEsquema(solicitud, opcionesEsquema);
+                herramientas.ofrecer(solicitud);
+                AssistantMessage mensaje = modelo.llamar(solicitud, conversacion);
+                String clase = interpretar(mensaje);
+                if (!"TOOLS".equals(clase)) actividad.completar("drafting", "Respuesta redactada");
+                return Map.of("kind", clase, "round", modelo.rondas(), "calls", herramientas.llamadas(),
+                        "pending", herramientas.referencias());
+            } catch (RuntimeException ex) {
+                actividad.fallar("drafting", "No se pudo redactar la respuesta");
+                if (ex instanceof FalloCanal fallo) throw fallo;
+                throw new FalloCanal("MODEL");
+            }
+        }
+
+        private String interpretar(AssistantMessage mensaje) {
+            String texto = mensaje.getText();
+            if (mensaje.hasToolCalls()) {
+                if (texto != null && !texto.isBlank()) throw new FalloCanal("MODEL");
+                if (!herramientas.recibir(mensaje.getToolCalls())) {
+                    abstener(MENSAJE_LIMITE_HERRAMIENTAS);
+                    return "TOOL_LIMIT";
+                }
+                lote = mensaje;
+                siguiente = "VALIDATE_TOOL";
+                return "TOOLS";
+            }
+            if (texto == null || texto.isBlank()) throw new FalloCanal("MODEL");
+            salida = RondasModelo.leerSalida(texto);
+            if (IntencionConversacion.pideOrientacionDevoluciones(consulta)) {
+                salida = OrientacionDevoluciones.completar(salida, fuentes);
+            }
+            if (!salida.informacionSuficiente()) {
+                abstenerPorModelo();
+                return "INSUFFICIENT";
+            }
+            siguiente = "VERIFY";
+            return "FINAL";
+        }
+
+        private Map<String, Object> herramienta(String op, String ref) {
+            var hechos = "VALIDATE_TOOL".equals(op) ? herramientas.validar(ref)
+                    : herramientas.ejecutar(op, ref, this::comprobar);
+            if (Boolean.FALSE.equals(hechos.get("allowed")) || "DENIED".equals(hechos.get("result"))) {
+                actividad.completar("drafting", "Consulta no autorizada");
+                abstener("ORDER".equals(hechos.get("category")) || "EXECUTE_ORDER".equals(op)
+                        ? RespuestaCopiloto.AVISO_PRIVACIDAD_PEDIDOS : MENSAJE_SIN_INFORMACION_POR_OMISION);
+            } else {
+                siguiente = herramientas.siguiente();
+                if ("CALL_MODEL".equals(siguiente)) {
+                    modelo.incorporar(lote, herramientas.completarLote());
+                    lote = null;
+                }
+            }
+            return hechos;
+        }
+
+        private Map<String, Object> verificar() {
+            var eventos = ambito == null ? List.<SessionEvent>of()
+                    : memoriaService.eventosOriginalesDeConversacion(conversacion, turnId);
+            comprobar();
+            LocalDate hoy = LocalDate.now(clock);
+            verificacion = verificador.verificar(salida, consulta, fuentes, herramientas.registro().resultados(),
+                    memorias.porFuenteId(), eventos, fuente -> busquedaService.esFuenteVigente(fuente, hoy));
+            boolean respaldo = verificacion.tieneRespaldo() && (!exigirDato
+                    || verificacion.respuestaDirecta().stream().anyMatch(frase -> frase.esDato()
+                    && dato.orElseThrow().referencia().equals(frase.referenciaDato())));
+            if (respaldo) {
+                siguiente = "REVIEW";
+            } else {
+                ConversacionMemoriaService.comprobacionRechazada(true);
+                abstenerPorModelo();
+            }
+            var citas = verificacion.citas().stream().map(f -> referencias.get(f.id())).distinct().toList();
+            return Map.of("supported", respaldo, "citedRefs", citas);
+        }
+
+        private Map<String, Object> revision() {
+            preparada = revisar(salida, cliente, resultados, consulta, tipo, verificacion, fuentes, memorias);
+            terminar("ANSWER");
+            return Map.of("proposal", preparada.propuestaMemoria() != null, "escalation", preparada.escalamiento() != null);
+        }
+
+        private void abstener(String aviso) {
+            preparada = sinInformacion(consulta, tipo, aviso, fuentes, resultados, memorias);
+            terminar("ABSTAIN");
+        }
+
+        private void abstenerPorModelo() {
+            comprobar();
+            preparada = abstencionDelModelo(consulta, tipo, fuentes, resultados, memorias,
+                    herramientas.registro(), salida, verificacion);
+            terminar("ABSTAIN");
+        }
+
+        private void terminar(String resultado) {
+            herramientas.invalidar();
+            siguiente = "FINISH";
+            desenlace = resultado;
+        }
+
+        @Override
+        public RespuestaCopiloto respuesta(String outcome) {
+            try {
+                comprobar();
+                if (!"FINISH".equals(siguiente) || !desenlace.equals(outcome)) throw new FalloCanal("PROTOCOL");
+                siguiente = "CERRANDO";
+                if (preparada.citasVerificadas().stream()
+                        .anyMatch(f -> !busquedaService.esFuenteVigente(f, LocalDate.now(clock)))) {
+                    throw new FalloCanal("SERVICE");
+                }
+                if (ambito != null) {
+                    registrar();
+                    if ("ANSWER".equals(outcome) && !actividad.cancelado()) renovarMemoriasUsadas(cliente, preparada);
+                }
+                return preparada;
+            } finally {
+                invalidar();
+            }
+        }
+
+        private void registrar() {
+            if (!actividad.aceptarResultado()) throw new FalloCanal("CANCELLED");
+            if (modelo == null) {
+                var busqueda = "LOCAL".equals(intencion) ? ConversacionMemoriaService.BusquedaConocimiento.OMITIDA
+                        : ConversacionMemoriaService.BusquedaConocimiento.REALIZADA;
+                comprobar();
+                memoriaService.registrarTurnoSinModelo(conversacion, turnId, preparada, inicio, previos,
+                        zonaHoraria, busqueda);
+            } else {
+                boolean guardada = ambito.seGuardoPregunta();
+                var llamadas = herramientas.registro().llamadas();
+                comprobar();
+                memoriaService.registrarRespuestaVerificada(conversacion, turnId, guardada, preparada,
+                        inicio, previos, llamadas, zonaHoraria);
+            }
+        }
+
+        private void invalidar() {
+            siguiente = "CERRADO";
+            herramientas.invalidar();
+            lote = null;
+            salida = null;
+            modelo = null;
+            verificacion = null;
+            preparada = null;
+        }
+
+        @Override
+        public void close() {
+            if (propietario != Thread.currentThread()) throw new FalloCanal("PROTOCOL");
+            invalidar();
+            ConversacionMemoriaService.comprobacionRechazada(false);
+            if (ambito != null) {
+                ambito.close();
+                ambito = null;
+            }
+        }
+    }
+
+    private static final Pattern FOLIO_PEDIDO = Pattern.compile("(?i)(?<![\\p{L}\\p{N}_-])WM-[0-9]{2,20}(?![\\p{L}\\p{N}_-])");
+
+    private static Optional<DatoSolicitado> folioExplicito(String consulta) {
+        var coincidencias = FOLIO_PEDIDO.matcher(consulta);
+        if (!coincidencias.find()) return Optional.empty();
+        String folio = coincidencias.group().toUpperCase(Locale.ROOT);
+        if (coincidencias.find()) return Optional.empty();
+        return Optional.of(new DatoSolicitado("pedido:" + folio,
+                "Consulta detalle_pedido con el folio " + folio + " y cita el DATO de este turno.\n"));
+    }
+
     public RespuestaCopiloto responder(String consulta, TipoBusqueda tipoSolicitado) {
         return responder(consulta, tipoSolicitado, null, null);
     }
@@ -389,7 +792,9 @@ public class CopilotoService {
         int mensajesPrevios;
         String consultaContextualizada;
         try {
+            PermisoTurnoJava.comprobar();
             mensajesPrevios = usarMemoria ? memoriaService.contarMensajesVistaActiva(conversacionId) : 0;
+            PermisoTurnoJava.comprobar();
             consultaContextualizada = usarMemoria
                     ? memoriaService.obtenerConsultaContextualizada(conversacionId, consulta).orElse(null)
                     : null;
@@ -401,6 +806,7 @@ public class CopilotoService {
         if (clienteId != null) {
             actividad.iniciar("long_term_memory", "Buscando memorias del cliente");
         }
+        PermisoTurnoJava.comprobar();
         RecuperacionMemorias memorias = recuperarMemoriasDelCliente(clienteId, consulta);
         if (clienteId != null) {
             if (memorias.estado() == RecuperacionMemorias.Estado.ERROR) {
@@ -571,7 +977,7 @@ public class CopilotoService {
                             solicitud.tools(pedidoHerramientas, productoHerramientas)
                                     .toolContext(ejecutorHerramientas.nuevoContexto(clienteId, registroHerramientas).getContext());
                         }
-                        chatResponse = solicitud.call().chatResponse();
+                        chatResponse = PermisoTurnoJava.llamar(solicitud);
                     } finally {
                         preguntaYaGuardada = ambito.seGuardoPregunta();
                         ActividadTurno.actual().preguntaGuardada(preguntaYaGuardada);
@@ -594,7 +1000,7 @@ public class CopilotoService {
                     solicitud.tools(pedidoHerramientas, productoHerramientas)
                             .toolContext(ejecutorHerramientas.nuevoContexto(clienteId, registroHerramientas).getContext());
                 }
-                chatResponse = solicitud.call().chatResponse();
+                chatResponse = PermisoTurnoJava.llamar(solicitud);
             }
             if (ActividadTurno.actual().cancelado()) {
                 throw new CancelacionTurno();
@@ -654,10 +1060,13 @@ public class CopilotoService {
                         usarMemoria, conversacionId, turnId, preguntaYaGuardada, inicioTurno);
             }
             ActividadTurno.actual().fallar("drafting", "No se pudo redactar la respuesta");
+            // Spring AI puede envolver la excepción de una herramienta. Conserva el plazo del turno.
+            PermisoTurnoJava.comprobar();
             MotivoFalloTurno motivoExcepcion = esExcepcionDeTimeout(ex)
                     ? MotivoFalloTurno.TIMEOUT
                     : MotivoFalloTurno.MODEL_ERROR;
-            log.error("Fallo al invocar al modelo de lenguaje ({}): {}", motivoExcepcion.codigo(), ex.getMessage());
+            log.error("Fallo al invocar al modelo de lenguaje ({}, {})",
+                    motivoExcepcion.codigo(), ex.getClass().getSimpleName());
             if (usarMemoria && ActividadTurno.actual().aceptarResultado()) {
                 memoriaService.registrarTurnoFallido(
                         conversacionId, turnId, preguntaYaGuardada, consulta.trim(), modalidad,
@@ -685,17 +1094,9 @@ public class CopilotoService {
         }
         // En consultas mixtas los resultados disponibles aún deben pasar el verificador.
         boolean detalleSinDatos = registroHerramientas.pedidoSinCoincidencia() || registroHerramientas.falloDetallePedido();
-        String motivoSinDatos = salida.motivoEscalamiento();
-        // La ausencia de un resultado del servidor no acredita un pedido extraviado.
-        if (detalleSinDatos && motivoSinDatos != null
-                && MotivoEscalamiento.PEDIDO_NO_LOCALIZADO.codigo().equals(motivoSinDatos.trim())) {
-            motivoSinDatos = null;
-        }
         if (!salida.informacionSuficiente() || (detalleSinDatos && registroHerramientas.resultados().isEmpty())) {
-            RespuestaCopiloto resp = sinInformacion(
-                    consulta, modalidad, avisoSinDatos(registroHerramientas, salida.explicacion()),
-                    fuentesEnviadas, resultados, memorias);
-            resp = resp.conEscalamiento(decisorEscalamiento.decidir(motivoSinDatos, List.of()).orElse(null));
+            RespuestaCopiloto resp = abstencionDelModelo(consulta, modalidad, fuentesEnviadas,
+                    resultados, memorias, registroHerramientas, salida, null);
             if (usarMemoria && ActividadTurno.actual().aceptarResultado()) {
                 memoriaService.registrarRespuestaVerificada(
                         conversacionId, turnId, preguntaYaGuardada, resp, inicioTurno,
@@ -707,6 +1108,7 @@ public class CopilotoService {
         LocalDate hoyCiudadDeMexico = LocalDate.now(clock);
         // RF-56: un recuerdo solo se prueba con los eventos originales de turnos anteriores;
         // la pregunta de este turno no puede acreditarse a sí misma.
+        PermisoTurnoJava.comprobar();
         List<SessionEvent> eventosConversacion = usarMemoria
                 ? memoriaService.eventosOriginalesDeConversacion(conversacionId, turnId)
                 : List.of();
@@ -719,7 +1121,10 @@ public class CopilotoService {
         VerificadorRespuesta.Resultado verificacion = verificador.verificar(
                 salida, consulta, fuentesEnviadas, registroHerramientas.resultados(), memorias.porFuenteId(),
                 eventosConversacion,
-                fuente -> busquedaService.esFuenteVigente(fuente, hoyCiudadDeMexico)
+                fuente -> {
+                    PermisoTurnoJava.comprobar();
+                    return busquedaService.esFuenteVigente(fuente, hoyCiudadDeMexico);
+                }
         );
         RespuestaCopiloto trasComprobar = cancelacionSiProcede(
                 consulta, modalidad, fuentesEnviadas, resultados, memorias,
@@ -740,11 +1145,8 @@ public class CopilotoService {
                             ? "tiene una cifra que no está en la pregunta ni en las fuentes citadas"
                             : "no quedó ninguna frase respaldada por una fuente en la respuesta directa",
                     modalidad.codigo());
-            RespuestaCopiloto resp = sinInformacion(
-                    consulta, modalidad, avisoSinDatos(registroHerramientas, null), fuentesEnviadas, resultados, memorias);
-            resp = resp.conDescartes(verificacion.descartes());
-            resp = resp.conEscalamiento(
-                    decisorEscalamiento.decidir(motivoSinDatos, verificacion.citas()).orElse(null));
+            RespuestaCopiloto resp = abstencionDelModelo(consulta, modalidad, fuentesEnviadas,
+                    resultados, memorias, registroHerramientas, salida, verificacion);
             if (usarMemoria && ActividadTurno.actual().aceptarResultado()) {
                 memoriaService.registrarRespuestaVerificada(
                         conversacionId, turnId, preguntaYaGuardada, resp, inicioTurno,
@@ -756,6 +1158,22 @@ public class CopilotoService {
         log.info("Turno respondido con {} citas verificadas de {} fuentes enviadas y {} descartes (modalidad={}).",
                 verificacion.citas().size(), fuentesEnviadas.size(), verificacion.descartes().size(), modalidad.codigo());
 
+        RespuestaCopiloto respuestaVerificada = revisar(salida, clienteId, resultados, consulta, modalidad,
+                verificacion, fuentesEnviadas, memorias);
+        if (usarMemoria) {
+            memoriaService.registrarRespuestaVerificada(
+                    conversacionId, turnId, preguntaYaGuardada, respuestaVerificada, inicioTurno,
+                    mensajesPrevios, registroHerramientas.llamadas(), zonaHoraria);
+        }
+        if (!ActividadTurno.actual().cancelado()) {
+            renovarMemoriasUsadas(clienteId, respuestaVerificada);
+        }
+        return respuestaVerificada;
+    }
+
+    private RespuestaCopiloto revisar(SalidaModelo salida, Long clienteId, ResultadosBusqueda resultados,
+            String consulta, TipoBusqueda modalidad, VerificadorRespuesta.Resultado verificacion,
+            List<ResultadoFuente> fuentesEnviadas, RecuperacionMemorias memorias) {
         PropuestaMemoria propuesta = validarPropuestaDelModelo(salida, clienteId, resultados);
         RespuestaCopiloto respuestaVerificada = new RespuestaCopiloto(
                 EstadoRespuestaCopiloto.CON_FUENTES,
@@ -776,14 +1194,6 @@ public class CopilotoService {
         respuestaVerificada = respuestaVerificada.conDescartes(verificacion.descartes());
         respuestaVerificada = respuestaVerificada.conEscalamiento(
                 decisorEscalamiento.decidir(salida.motivoEscalamiento(), verificacion.citas()).orElse(null));
-        if (usarMemoria) {
-            memoriaService.registrarRespuestaVerificada(
-                    conversacionId, turnId, preguntaYaGuardada, respuestaVerificada, inicioTurno,
-                    mensajesPrevios, registroHerramientas.llamadas(), zonaHoraria);
-        }
-        if (!ActividadTurno.actual().cancelado()) {
-            renovarMemoriasUsadas(clienteId, respuestaVerificada);
-        }
         return respuestaVerificada;
     }
 
@@ -991,6 +1401,23 @@ public class CopilotoService {
                 + "<consulta_operador>\n" + consulta.trim() + "\n</consulta_operador>\n";
     }
 
+    private RespuestaCopiloto abstencionDelModelo(String consulta, TipoBusqueda modalidad,
+            List<ResultadoFuente> fuentes, ResultadosBusqueda resultados, RecuperacionMemorias memorias,
+            RegistroHerramientas registro, SalidaModelo salida, VerificadorRespuesta.@Nullable Resultado rechazo) {
+        String motivo = salida.motivoEscalamiento();
+        // La ausencia de un resultado del servidor no acredita un pedido extraviado.
+        if ((registro.pedidoSinCoincidencia() || registro.falloDetallePedido()) && motivo != null
+                && MotivoEscalamiento.PEDIDO_NO_LOCALIZADO.codigo().equals(motivo.trim())) {
+            motivo = null;
+        }
+        // Una respuesta rechazada no puede reintroducir su texto a través de la explicación.
+        String aviso = avisoSinDatos(registro, rechazo == null ? salida.explicacion() : null);
+        var respuesta = sinInformacion(consulta, modalidad, aviso, fuentes, resultados, memorias);
+        if (rechazo != null) respuesta = respuesta.conDescartes(rechazo.descartes());
+        return respuesta.conEscalamiento(decisorEscalamiento.decidir(
+                motivo, rechazo == null ? List.of() : rechazo.citas()).orElse(null));
+    }
+
     /** El resultado filtrado del servidor prevalece sobre cualquier explicación generada. */
     private static String avisoSinDatos(RegistroHerramientas registro, @Nullable String explicacion) {
         if (registro.falloDetallePedido()) {
@@ -1002,9 +1429,10 @@ public class CopilotoService {
         return explicacionSegura(explicacion);
     }
 
-    /** La explicación del modelo solo se muestra si no trae cifras; si no, el mensaje fijo. */
+    /** El aviso no puede introducir cifras, correos ni instrucciones de escalamiento sin respaldo. */
     private static String explicacionSegura(@Nullable String explicacion) {
-        if (explicacion == null || explicacion.isBlank() || DIGITO.matcher(explicacion).find()) {
+        if (explicacion == null || explicacion.isBlank() || CIFRA_O_CORREO.matcher(explicacion).find()
+                || VerificadorRespuesta.imponeEscalamiento(explicacion)) {
             return MENSAJE_SIN_INFORMACION_POR_OMISION;
         }
         return explicacion.trim();
@@ -1023,6 +1451,7 @@ public class CopilotoService {
             Instant inicioTurno
     ) {
         if (!ActividadTurno.actual().cancelado()) {
+            PermisoTurnoJava.comprobar();
             return null;
         }
         ActividadTurno.actual().preguntaGuardada(preguntaYaGuardada);
@@ -1219,10 +1648,20 @@ public class CopilotoService {
             TipoBusqueda modalidad,
             @Nullable String consultaContextualizada
     ) {
+        return evaluarBusquedaEnConversacion(consulta, modalidad, consultaContextualizada, PermisoTurnoJava::comprobar);
+    }
+
+    private EvaluacionBusquedaTurno evaluarBusquedaEnConversacion(
+            String consulta,
+            TipoBusqueda modalidad,
+            @Nullable String consultaContextualizada,
+            Runnable comprobar
+    ) {
         int fuentesPorLista = properties.fuentesPorLista();
         int limiteBusqueda = Math.max(fuentesPorLista, 10);
         double umbral = properties.umbralRelevancia().para(modalidad);
 
+        comprobar.run();
         ResultadosBusqueda resultadosSola = busquedaService.buscar(consulta, modalidad, limiteBusqueda);
         if (resultadosSola == null) {
             resultadosSola = new ResultadosBusqueda(consulta, modalidad, List.of(), List.of());
@@ -1244,6 +1683,7 @@ public class CopilotoService {
             );
         }
 
+        comprobar.run();
         ResultadosBusqueda resultadosContexto = busquedaService.buscar(consultaContextualizada, modalidad, limiteBusqueda);
         if (resultadosContexto == null) {
             resultadosContexto = resultadosSola;

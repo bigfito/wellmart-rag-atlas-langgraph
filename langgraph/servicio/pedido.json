@@ -1,0 +1,23 @@
+[
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":0,"type":"START","remainingMs":90000},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":1,"type":"STEP","op":"CONTEXT"},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":1,"type":"RESULT","op":"CONTEXT","remainingMs":89900,"facts":{"customer":true,"intent":"QUERY","history":false}},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":2,"type":"STEP","op":"MEMORY"},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":2,"type":"RESULT","op":"MEMORY","remainingMs":89800,"facts":{"memory":"EMPTY"}},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":3,"type":"STEP","op":"SEARCH"},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":3,"type":"RESULT","op":"SEARCH","remainingMs":89700,"facts":{"evidence":true,"exact":false,"empty":false,"dataAllowed":true,"toolsAvailable":true,"refs":["FAQ-DEVO-001"]}},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":4,"type":"STEP","op":"CALL_MODEL","route":"DATA"},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":4,"type":"RESULT","op":"CALL_MODEL","remainingMs":84000,"facts":{"kind":"TOOLS","round":1,"calls":0,"pending":[{"ref":"reqA","category":"ORDER"}]}},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":5,"type":"STEP","op":"VALIDATE_TOOL","ref":"reqA"},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":5,"type":"RESULT","op":"VALIDATE_TOOL","remainingMs":83900,"facts":{"ref":"reqA","allowed":true,"category":"ORDER"}},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":6,"type":"STEP","op":"EXECUTE_ORDER","ref":"reqA"},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":6,"type":"RESULT","op":"EXECUTE_ORDER","remainingMs":83800,"facts":{"ref":"reqA","result":"OK","calls":1}},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":7,"type":"STEP","op":"CALL_MODEL","route":"DATA"},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":7,"type":"RESULT","op":"CALL_MODEL","remainingMs":79800,"facts":{"kind":"FINAL","round":2,"calls":1,"pending":[]}},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":8,"type":"STEP","op":"VERIFY"},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":8,"type":"RESULT","op":"VERIFY","remainingMs":79700,"facts":{"supported":true,"citedRefs":["FAQ-DEVO-001"]}},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":9,"type":"STEP","op":"REVIEW"},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":9,"type":"RESULT","op":"REVIEW","remainingMs":79600,"facts":{"proposal":false,"escalation":false}},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":10,"type":"FINISH","outcome":"ANSWER"},
+  {"v":2,"run":"bee9c555-5566-4be4-8260-a97c170dabe4","seq":10,"type":"ACK","outcome":"ANSWER"}
+]

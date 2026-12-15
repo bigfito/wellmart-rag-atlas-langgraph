@@ -1,7 +1,9 @@
 # Modelo de datos de MongoDB — memoria de Wellmart ROC
 
-Base `wellmart`. Tres colecciones: `session` y `session_event` para la conversación actual,
-y `customer_memory` para lo que se recuerda de un cliente entre conversaciones.
+El modelo base de `wellmart` usa tres colecciones de memoria. `session` y `session_event`
+conservan la conversación y `customer_memory` guarda lo que se recuerda del cliente entre
+conversaciones. El perfil adicional `atlas,ola10` incorpora `agent_execution` para controlar
+los turnos con ambos motores.
 
 La base de conocimiento (`faq` y `policy`) está en
 [MODELO-DATOS-MONGODB.md](MODELO-DATOS-MONGODB.md). Los operadores, en
@@ -408,17 +410,41 @@ El filtro por cliente va dentro de la búsqueda y se refuerza después con `$mat
 de otro cliente o ya caducada nunca llega a compararse ni a devolverse. `renovarUso` exige
 igualmente `customer_id` y vigencia para impedir extender memorias ajenas o ya vencidas.
 
+## Ejecuciones en `atlas,ola10`
+
+La [admisión Java](../../src/main/java/cloud/bigfito/rag/service/ejecucion/AdmisionDurable.java)
+reserva una ejecución por envío. `_id` identifica la ejecución, `session_id` la vincula
+con la conversación y `turn_id` permite recuperar el turno en la bitácora. El
+[esquema de Atlas](11-ejecuciones-atlas.json) exige una huella de envío única
+(`envio_unico`) y un turno único (`turno_unico`). El índice único parcial `activa_por_hilo`
+solo incluye documentos con `active=true` y permite una ejecución activa por `session_id`.
+
+El [repositorio](../../src/main/java/cloud/bigfito/rag/repository/ejecucion/MongoEjecucionRepository.java)
+comprueba titularidad y versión antes de confirmar el desenlace y su efecto en la bitácora
+en una transacción. Una interrupción anterior a la pregunta puede dejar una ejecución
+fallida sin mensajes. La [recuperación de RF-63](../../docs/rf-63-actividad-agente.md#recuperación-por-perfil)
+usa esos metadatos y el historial. Las actividades SSE solo viven en memoria.
+
 ## Caducidad y eliminación
 
 | Qué | Cuándo se borra | Cómo |
 |---|---|---|
 | Conversación y sus eventos | 30 días después del último mensaje | Índice TTL sobre `expires_at` en las dos colecciones |
+| `agent_execution` en la ola 10 | Al caducar la conversación | `ejecucion_ttl` sobre `expires_at` con `expireAfterSeconds: 0`. `deadline_at` limita la duración del turno |
 | Memoria del cliente | 12 meses después de su último uso | Índice TTL sobre `metadata.expires_at` |
-| Todo lo de un cliente | Cuando el cliente lo pide (POL-PRIV-003) | `eliminarDatosDeCliente`: borra sus memorias, sus conversaciones y los eventos de estas, en una transacción |
+| Datos de un cliente | A petición del cliente (POL-PRIV-003) | `eliminarDatosDeCliente` borra en una transacción sus memorias, las ejecuciones y eventos de sus sesiones y las sesiones mismas |
 
-En cada turno, la caducidad de la conversación y la de todos sus eventos se mueven a la
-misma fecha. Los índices TTL de las dos colecciones actúan por separado. Un evento
-puede permanecer físicamente después de que se borre su sesión hasta que pase el barrido.
+Al renovar la caducidad de la sesión, [MongoSessionRepository](../../src/main/java/cloud/bigfito/rag/repository/memoria/MongoSessionRepository.java)
+alinea la fecha de los eventos y, en la ola 10, de las ejecuciones. Cada índice TTL actúa
+por separado. Los documentos asociados pueden permanecer físicamente hasta el siguiente barrido.
+
+**RF-33.** La operación completa requiere una identidad de mantenimiento con permiso
+de borrado en las cuatro colecciones. El [rol de aplicación](07-usuarios-y-roles.js)
+`wellmart_app` solo tiene `find`, `insert` y `update` sobre `agent_execution`.
+El [script administrativo](10-eliminar-datos-cliente.js) identifica las sesiones por
+`metadata.customer_id` y usa sus identificadores para acotar eventos y ejecuciones.
+El [resumen de PowerShell](../../scripts/eliminar-datos-cliente.ps1) muestra memorias,
+conversaciones, eventos y ejecuciones. Opera sobre Community, incluso si Spring usa Atlas.
 
 Como el monitor TTL de MongoDB corre en segundo plano (~60 s) y no borra en el milisegundo
 exacto del vencimiento, todas las operaciones de lectura y escritura de
@@ -448,7 +474,7 @@ Los crea [04-memoria-colecciones-e-indices.js](04-memoria-colecciones-e-indices.
 | `customer_memory` | `memoria_cliente`: `customer_id` + `kind` + `approved_at` | Listar y borrar las memorias de un cliente |
 | `customer_memory` | `memory_vector_index`: vectorial, 1024, coseno, filtros `customer_id`, `kind` y `expires_at` | Recuperar memorias vigentes del cliente por significado |
 
-Las tres colecciones tienen un validador `$jsonSchema` en modo estricto. Entre otras cosas,
+Las tres colecciones del modelo base tienen un validador `$jsonSchema` en modo estricto. Entre otras cosas,
 rechaza una conversación sin operador, una memoria sin operador que la apruebe, un dato sin
 clave, un vector que no tenga 1024 dimensiones, un número de cliente que no sea un entero
 largo positivo, un paso del rastro con un estado que no existe y cualquier campo fuera del
@@ -464,7 +490,7 @@ Usar el rol restringido `wellmart_pruebas` y evitar ejecuciones concurrentes.
 |---|---|
 | [04-memoria-colecciones-e-indices.js](04-memoria-colecciones-e-indices.js) | Crea las tres colecciones con sus validadores y sus índices. Se puede repetir: no borra documentos |
 | [05-consultas-memoria.js](05-consultas-memoria.js) | Define las operaciones de memoria como funciones. No ejecuta nada |
-| [06-prueba-memoria.js](06-prueba-memoria.js) | Prueba todo en la base desechable `wellmart_prueba` y la borra. Tarda cerca de un minuto |
+| [06-prueba-memoria.js](06-prueba-memoria.js) | Prueba la memoria y el borrado en la base desechable. Usa ejecuciones sintéticas vinculadas a dos clientes para comprobar aborto, aislamiento y repetición |
 | [07-usuarios-y-roles.js](07-usuarios-y-roles.js) | Crea el usuario de la aplicación (`wellmart_app`), el de las pruebas (`wellmart_pruebas`) y el del alta de operadores (`wellmart_alta`), con privilegios mínimos |
 | [modelo-memoria.html](modelo-memoria.html) | Diagrama interactivo de las tres colecciones y de `USUARIO`. [Fuente editable](../../docs/diagramas/modelo-memoria.erd.json) |
 
@@ -475,7 +501,11 @@ mongosh "<uri>" 06-prueba-memoria.js
 
 ## Qué está comprobado y qué no
 
-Comprobado en MongoDB Community 9.0.8 con mongot 1.79.1:
+La [prueba de Node](tests/ejecuciones.test.cjs) comprueba el esquema y los filtros con
+un doble. Queda pendiente ejecutar el caso ampliado de `06` para verificar el aborto
+transaccional con ejecuciones en una base desechable autorizada.
+
+Resultados históricos del modelo base en MongoDB Community 9.0.8 con mongot 1.79.1:
 
 - `04` se ejecuta dos veces sin error, junto con `01`, y deja consultables sus tres índices de
   búsqueda.
@@ -491,9 +521,9 @@ Comprobado en MongoDB Community 9.0.8 con mongot 1.79.1:
 - El [caso S05 de 7A](../../docs/pruebas-7a/progreso/informe-7A-b5e9204-01.md)
   confirmó las 66 comprobaciones de `06` con el rol restringido `wellmart_pruebas`
   sobre `wellmart_prueba` (RF-09), incluidas las del historial.
-- Con el usuario `wellmart_app` se puede crear una conversación, agregar eventos, guardar y
-  buscar memorias y eliminar los datos de un cliente. No se puede escribir en `faq` ni en
-  `policy`, ni borrar colecciones, ni crear índices, ni cambiar validadores.
+- Con `wellmart_app` se comprobó la creación de conversaciones, la escritura de eventos
+  y el almacenamiento y búsqueda de memorias. Las restricciones impiden escribir en `faq` y
+  `policy`, borrar colecciones, crear índices o cambiar validadores.
 - El almacén de Spring AI (`MongoSessionRepository`) cumple las 57 comprobaciones del contrato de
   Session Memory con estas colecciones, y la compactación conserva la vista activa.
 - Los puntajes mínimos se midieron con vectores reales de `voyage-4-nano`: 0.69 para buscar en el

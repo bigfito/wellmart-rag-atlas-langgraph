@@ -79,6 +79,8 @@ UUID de `envioId`, la consulta, la modalidad y la conversación. Si el UUID falt
 inválido, el servidor asigna otro. Los botones de cierre actuales deben enviar la versión
 de la tarjeta que vio el operador, incluso si otra pestaña cambia de conversación.
 
+Desde [10I](../langgraph/10I.md), una reserva confirmada como `FAILED/INTERRUPTED` que no llegó a guardar la pregunta permite otro envío voluntario. El formulario conserva la consulta y renueva el UUID. El GET del chat indica `INTERRUMPIDA_SIN_PREGUNTA` para que el navegador haga lo mismo, sin repetir la consulta automáticamente. Si sigue pendiente la confirmación, se conserva el identificador original. Antes de desconectar, Java debe resolver cualquier reserva huérfana o rechazar la despedida mientras haya una operación activa.
+
 Pruebas de RF-04 y RF-51 a RF-53 en
 [ConexionAgenteControllerTests](../src/test/java/cloud/bigfito/rag/controller/conversacion/ConexionAgenteControllerTests.java)
 y [MemoriaClientePantallaTests](../src/test/java/cloud/bigfito/rag/controller/conversacion/MemoriaClientePantallaTests.java).
@@ -95,7 +97,10 @@ y [MemoriaClientePantallaTests](../src/test/java/cloud/bigfito/rag/controller/co
 Las rutas de seguimiento admiten `conversacionId`. La autorización usa los datos de
 la ejecución y de la sesión. El [contrato RF-63](rf-63-actividad-agente.md#eventos-del-servidor)
 detalla eventos, caducidad y errores. Las actividades se transmiten sin fragmentos de
-respuesta. Véanse [ActividadAgenteTests](../src/test/java/cloud/bigfito/rag/service/actividad/ActividadAgenteTests.java).
+respuesta. Si falta la ejecución local, la [recuperación por perfil](rf-63-actividad-agente.md#recuperación-por-perfil)
+usa las referencias recientes de la sesión HTTP en la ruta ordinaria o `agent_execution`
+en `atlas,ola10`. Tras reiniciar la única JVM propietaria puede recuperarse el desenlace
+autorizado sin disponer de los eventos SSE. Véanse [ActividadAgenteTests](../src/test/java/cloud/bigfito/rag/service/actividad/ActividadAgenteTests.java).
 
 ## Fuentes e historial
 

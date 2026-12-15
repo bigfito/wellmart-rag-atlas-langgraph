@@ -107,7 +107,8 @@ final class JuezEvaluacion {
             for (JsonNode nodo : raiz.path("veredictos")) {
                 String frase = nodo.path("frase").asString().trim();
                 String tipo = nodo.path("veredicto").asString();
-                if (!tiposPermitidos.contains(tipo) || !frasesRecibidas.contains(frase)) {
+                if (!tiposPermitidos.contains(tipo) || !frasesRecibidas.contains(frase)
+                        || nodo.path("motivo").asString("").isBlank()) {
                     invalido = true;
                 }
                 frasesJuzgadas.add(frase);

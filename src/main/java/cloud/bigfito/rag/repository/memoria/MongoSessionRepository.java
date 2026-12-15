@@ -36,6 +36,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import cloud.bigfito.rag.config.memoria.MemoriaProperties;
+import cloud.bigfito.rag.model.memoria.ExcepcionTurnoEnCurso;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.session.EventFilter;
 import org.springframework.ai.session.EventQuery;
@@ -47,6 +48,7 @@ import org.springframework.ai.session.SessionRepository;
 import org.springframework.ai.session.compaction.CompactionBoundary;
 import org.springframework.ai.session.support.SessionEventCodec;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
 import org.springframework.data.mongodb.MongoDatabaseFactory;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.Assert;
@@ -68,6 +70,7 @@ public class MongoSessionRepository implements SessionRepository {
 
     public static final String COLECCION_SESSION = "session";
     public static final String COLECCION_SESSION_EVENT = "session_event";
+    public static final String COLECCION_EJECUCION = "agent_execution";
     public static final String METADATA_PRINCIPAL_WELLMART = "principal_name";
     public static final String METADATA_CUSTOMER_ID = "customer_id";
     public static final String METADATA_TITLE = "title";
@@ -106,6 +109,12 @@ public class MongoSessionRepository implements SessionRepository {
     private final Duration duracionCaducidad;
     private final Clock clock;
     private final SessionEventCodec codec;
+    private boolean conEjecuciones;
+
+    @Autowired
+    void configurarEjecuciones(Environment entorno) {
+        conEjecuciones = entorno.matchesProfiles("ola10");
+    }
 
     @Autowired
     public MongoSessionRepository(
@@ -164,6 +173,8 @@ public class MongoSessionRepository implements SessionRepository {
                 return mapearSesion(nuevo);
             }
 
+            boolean renovar = conEjecuciones && !expiresDate.equals(existente.getDate("expires_at"));
+            Instant ahora = renovar ? clock.instant() : null;
             Document actualizado = sesiones.findOneAndUpdate(
                     clientSession,
                     Filters.eq("_id", session.id()),
@@ -173,6 +184,9 @@ public class MongoSessionRepository implements SessionRepository {
                     ),
                     new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER)
             );
+            if (ahora != null) {
+                renovarDependencias(clientSession, base, session.id(), expiresDate, ahora);
+            }
             return mapearSesion(Objects.requireNonNull(actualizado));
         });
     }
@@ -337,6 +351,7 @@ public class MongoSessionRepository implements SessionRepository {
             }
 
             Instant ahora = Instant.now(clock);
+            comprobarDespedida(clientSession, base, sessionId, List.of(event), ahora);
             Date nuevaCaducidad = calcularCaducidadAlEscribir(sesionActual, ahora);
             boolean renuevaCaducidad = !Objects.equals(sesionActual.getDate("expires_at"), nuevaCaducidad);
 
@@ -362,14 +377,7 @@ public class MongoSessionRepository implements SessionRepository {
             eventos.insertOne(clientSession, construirDocumentoEvento(event, seq, nuevaCaducidad));
 
             if (renuevaCaducidad) {
-                eventos.updateMany(
-                        clientSession,
-                        Filters.and(
-                                Filters.eq("session_id", sessionId),
-                                Filters.ne("expires_at", nuevaCaducidad)
-                        ),
-                        Updates.set("expires_at", nuevaCaducidad)
-                );
+                renovarDependencias(clientSession, base, sessionId, nuevaCaducidad, ahora);
             }
             return null;
         });
@@ -377,6 +385,18 @@ public class MongoSessionRepository implements SessionRepository {
 
     @Override
     public boolean appendEvents(String sessionId, List<SessionEvent> events, long expectedVersion) {
+        return enTransaccion((tx, base) -> anexarEnTransaccion(tx, base, sessionId, events, expectedVersion));
+    }
+
+    /** Asigna secuencias en la misma transacción que el cambio de estado de la ejecución. */
+    public boolean anexarEnTransaccion(ClientSession clientSession, MongoDatabase base,
+                                      String sessionId, List<SessionEvent> events, long expectedVersion) {
+        return anexarEnTransaccion(clientSession, base, sessionId, events, expectedVersion, clock.instant());
+    }
+
+    /** Conserva el instante de autorización incluso si se cruza el TTL durante la transacción. */
+    public boolean anexarEnTransaccion(ClientSession clientSession, MongoDatabase base,
+                                      String sessionId, List<SessionEvent> events, long expectedVersion, Instant ahora) {
         Assert.hasText(sessionId, "sessionId no puede estar vacío");
         Assert.notEmpty(events, "events no puede estar vacío");
 
@@ -389,70 +409,79 @@ public class MongoSessionRepository implements SessionRepository {
                     () -> "Identificador de evento repetido dentro del mismo lote: " + event.getId());
         }
 
-        return enTransaccion((clientSession, base) -> {
-            MongoCollection<Document> sesiones = base.getCollection(COLECCION_SESSION);
-            MongoCollection<Document> eventos = base.getCollection(COLECCION_SESSION_EVENT);
+        MongoCollection<Document> sesiones = base.getCollection(COLECCION_SESSION);
+        MongoCollection<Document> eventos = base.getCollection(COLECCION_SESSION_EVENT);
+        Document sesionActual = sesiones.find(clientSession, Filters.eq("_id", sessionId)).first();
+        if (sesionActual == null) {
+            throw new IllegalArgumentException("Conversación no encontrada: " + sessionId);
+        }
 
-            Document sesionActual = sesiones.find(clientSession, Filters.eq("_id", sessionId)).first();
-            if (sesionActual == null) {
-                throw new IllegalArgumentException("Conversación no encontrada: " + sessionId);
-            }
+        if (!esSesionVigente(sesionActual, ahora)) {
+            return false;
+        }
+        long versionActual = sesionActual.getLong("event_version");
+        if (versionActual != expectedVersion) {
+            return false;
+        }
 
-            Instant ahora = Instant.now(clock);
-            if (!esSesionVigente(sesionActual, ahora)) {
-                return false;
-            }
-            long versionActual = sesionActual.getLong("event_version");
-            if (versionActual != expectedVersion) {
-                return false;
-            }
+        comprobarDespedida(clientSession, base, sessionId, events, ahora);
+        long existentes = eventos.countDocuments(clientSession, Filters.in("_id", idsLote));
+        if (existentes > 0) {
+            throw new IllegalArgumentException(
+                    "Uno o más identificadores de evento ya existen en la bitácora.");
+        }
 
-            long existentes = eventos.countDocuments(clientSession, Filters.in("_id", idsLote));
-            if (existentes > 0) {
-                throw new IllegalArgumentException(
-                        "Uno o más identificadores de evento ya existen en la bitácora.");
-            }
+        Date nuevaCaducidad = calcularCaducidadAlEscribir(sesionActual, ahora);
+        boolean renuevaCaducidad = !Objects.equals(sesionActual.getDate("expires_at"), nuevaCaducidad);
+        List<Bson> cambiosSesion = new ArrayList<>();
+        cambiosSesion.add(Updates.inc("event_version", 1L));
+        cambiosSesion.add(Updates.inc("last_seq", (long) events.size()));
+        cambiosSesion.add(Updates.set("expires_at", nuevaCaducidad));
+        if (renuevaCaducidad) {
+            cambiosSesion.add(Updates.unset("metadata." + MARCA_NANOS_EXPIRES));
+        }
+        Document sesionActualizada = sesiones.findOneAndUpdate(
+                clientSession,
+                Filters.and(
+                        Filters.eq("_id", sessionId),
+                        Filters.eq("event_version", expectedVersion),
+                        Filters.gt("expires_at", Date.from(ahora))
+                ),
+                Updates.combine(cambiosSesion),
+                new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER)
+        );
+        if (sesionActualizada == null) {
+            return false;
+        }
 
-            Date nuevaCaducidad = calcularCaducidadAlEscribir(sesionActual, ahora);
-            boolean renuevaCaducidad = !Objects.equals(sesionActual.getDate("expires_at"), nuevaCaducidad);
-            List<Bson> cambiosSesion = new ArrayList<>();
-            cambiosSesion.add(Updates.inc("event_version", 1L));
-            cambiosSesion.add(Updates.inc("last_seq", (long) events.size()));
-            cambiosSesion.add(Updates.set("expires_at", nuevaCaducidad));
-            if (renuevaCaducidad) {
-                cambiosSesion.add(Updates.unset("metadata." + MARCA_NANOS_EXPIRES));
-            }
-            Document sesionActualizada = sesiones.findOneAndUpdate(
-                    clientSession,
-                    Filters.and(
-                            Filters.eq("_id", sessionId),
-                            Filters.eq("event_version", expectedVersion),
-                            Filters.gt("expires_at", Date.from(ahora))
-                    ),
-                    Updates.combine(cambiosSesion),
-                    new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER)
-            );
-            if (sesionActualizada == null) {
-                return false;
-            }
+        long primero = sesionActualizada.getLong("last_seq") - events.size() + 1L;
+        List<Document> nuevos = new ArrayList<>(events.size());
+        for (int i = 0; i < events.size(); i++) {
+            nuevos.add(construirDocumentoEvento(events.get(i), primero + i, nuevaCaducidad));
+        }
+        eventos.insertMany(clientSession, nuevos);
 
-            long primero = sesionActualizada.getLong("last_seq") - events.size() + 1L;
-            List<Document> nuevos = new ArrayList<>(events.size());
-            for (int i = 0; i < events.size(); i++) {
-                nuevos.add(construirDocumentoEvento(events.get(i), primero + i, nuevaCaducidad));
-            }
-            eventos.insertMany(clientSession, nuevos);
+        renovarDependencias(clientSession, base, sessionId, nuevaCaducidad, ahora);
+        return true;
+    }
 
-            eventos.updateMany(
-                    clientSession,
-                    Filters.and(
-                            Filters.eq("session_id", sessionId),
-                            Filters.ne("expires_at", nuevaCaducidad)
-                    ),
-                    Updates.set("expires_at", nuevaCaducidad)
-            );
-            return true;
-        });
+    private void comprobarDespedida(ClientSession tx, MongoDatabase base, String id,
+                                    List<SessionEvent> eventos, Instant ahora) {
+        if (conEjecuciones && eventos.stream().anyMatch(e -> "AGENT_DISCONNECTED".equals(e.getType().name()))
+                && base.getCollection(COLECCION_EJECUCION).find(tx, Filters.and(Filters.eq("session_id", id),
+                        Filters.eq("active", true), Filters.gt("expires_at", Date.from(ahora)))).first() != null) {
+            throw new ExcepcionTurnoEnCurso(id);
+        }
+    }
+
+    private void renovarDependencias(ClientSession tx, MongoDatabase base, String id, Date caducidad, Instant ahora) {
+        Bson filtro = Filters.and(Filters.eq("session_id", id), Filters.ne("expires_at", caducidad));
+        Bson renovar = Updates.set("expires_at", caducidad);
+        base.getCollection(COLECCION_SESSION_EVENT).updateMany(tx, filtro, renovar);
+        if (conEjecuciones) {
+            base.getCollection(COLECCION_EJECUCION).updateMany(tx,
+                    Filters.and(filtro, Filters.gt("expires_at", Date.from(ahora))), renovar);
+        }
     }
 
     @Override
@@ -983,18 +1012,18 @@ public class MongoSessionRepository implements SessionRepository {
         return databaseFactory.getMongoDatabase().getCollection(COLECCION_SESSION_EVENT);
     }
 
-    private <T> T enTransaccion(OperacionTransaccional<T> operacion) {
+    public <T> T enTransaccion(OperacionTransaccional<T> operacion) {
         try (ClientSession clientSession = databaseFactory.getSession(ClientSessionOptions.builder().build())) {
             TransactionBody<T> cuerpo = () -> operacion.ejecutar(clientSession, databaseFactory.getMongoDatabase());
             return clientSession.withTransaction(cuerpo);
         } catch (RuntimeException ex) {
-            log.debug("Operación transaccional de memoria abortada: {}", ex.getMessage());
+            log.debug("No se confirmó la transacción de memoria ({})", ex.getClass().getSimpleName());
             throw ex;
         }
     }
 
     @FunctionalInterface
-    private interface OperacionTransaccional<T> {
+    public interface OperacionTransaccional<T> {
         T ejecutar(ClientSession clientSession, MongoDatabase database);
     }
 }

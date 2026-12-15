@@ -26,6 +26,11 @@ import cloud.bigfito.rag.model.copiloto.EstadoRespuestaCopiloto;
 import cloud.bigfito.rag.model.copiloto.RespuestaCopiloto;
 import cloud.bigfito.rag.model.embeddings.ExcepcionEmbeddings;
 import cloud.bigfito.rag.service.copiloto.CopilotoService;
+import cloud.bigfito.rag.model.memoria.ExcepcionTurnoEnCurso;
+import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion.Admision;
+import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion.CierreIncierto;
+import cloud.bigfito.rag.service.orquestacion.MotorTurno;
+import cloud.bigfito.rag.service.orquestacion.canal.FalloCanal;
 import cloud.bigfito.rag.service.memoria.ControlConcurrenciaConversacion;
 import cloud.bigfito.rag.service.memoria.ConversacionMemoriaService;
 import org.jspecify.annotations.Nullable;
@@ -54,6 +59,20 @@ public class ServicioEjecucionAgente {
     private final Clock clock;
     private final ZoneId zona;
     private final Executor executor;
+    private @Nullable MotorTurno motor;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void configurarMotor(MotorTurno motor) {
+        this.motor = motor;
+    }
+
+    public boolean usaAdmisionDurable() { return motor != null; }
+
+    /** La despedida impediría volver a autorizar la conciliación del turno. */
+    public boolean prepararDesconexion(String operador, @Nullable Long cliente, String conversacion) {
+        return motor == null || motor.admision().prepararDesconexion(operador, cliente, conversacion);
+    }
+
     // Los dos índices se actualizan bajo el mismo monitor, nunca durante la llamada al modelo.
     private final Map<String, Ejecucion> porId = new LinkedHashMap<>();
     private final Map<String, String> porEnvio = new LinkedHashMap<>();
@@ -139,8 +158,20 @@ public class ServicioEjecucionAgente {
             Arranque repetida = arranqueDeClave(clave);
             return repetida != null ? repetida : new Arranque(null, "EN_CURSO", false, "turno_en_curso", null);
         }
-        String executionId = UUID.randomUUID().toString();
-        Ejecucion ejecucion = new Ejecucion(executionId, conversacionId, operador, clienteId, consulta, modalidad, clave, null, clock);
+        Ejecucion ejecucion;
+        try {
+            ejecucion = admitir(operador, clienteId, conversacionId, consulta, modalidad, clave);
+        } catch (ExcepcionTurnoEnCurso ocupada) {
+            if (!yaReservado) control.liberar(conversacionId);
+            return new Arranque(null, "EN_CURSO", false, "turno_en_curso", null);
+        } catch (RuntimeException ex) {
+            if (!yaReservado) control.liberar(conversacionId);
+            throw ex;
+        }
+        if (ejecucion.reserva != null && !ejecucion.reserva.nueva()) {
+            if (!yaReservado) control.liberar(conversacionId);
+            return indexar(ejecucion).arranqueRepetido();
+        }
         Ejecucion registrada = indexar(ejecucion);
         if (registrada != ejecucion) {
             if (!yaReservado) {
@@ -149,15 +180,71 @@ public class ServicioEjecucionAgente {
             return registrada.arranqueRepetido();
         }
         try {
-            executor.execute(() -> correr(ejecucion));
+            executor.execute(() -> correr(ejecucion, true));
         } catch (RuntimeException ex) {
-            retirar(ejecucion);
-            if (!yaReservado) {
-                liberarPropia(ejecucion);
+            try {
+                if (motor != null) motor.admision().fallar(ejecucion.reserva, consulta, modalidad, "SERVICE");
+            } finally {
+                retirar(ejecucion);
+                if (!yaReservado) liberarPropia(ejecucion);
             }
             throw ex;
         }
-        return new Arranque(executionId, "RUNNING", false, null, ejecucion.referencia());
+        return new Arranque(ejecucion.executionId, "RUNNING", false, null, ejecucion.referencia());
+    }
+
+    private Ejecucion admitir(String operador, @Nullable Long clienteId, String conversacion,
+                               String consulta, TipoBusqueda tipo, String clave) {
+        if (motor == null) return new Ejecucion(UUID.randomUUID().toString(), conversacion, operador,
+                clienteId, consulta, tipo, clave, null, clock);
+        long inicioNanos = System.nanoTime();
+        var reserva = motor.admision().admitir(operador, clienteId, conversacion, clave, motor.nombre());
+        var ejecucion = reconstruir(reserva, operador, clienteId, tipo, clave, reserva.nueva() ? consulta : null);
+        ejecucion.inicioNanos = inicioNanos;
+        return ejecucion;
+    }
+
+    private Ejecucion reconstruir(Admision reserva, String operador, @Nullable Long cliente,
+                                  TipoBusqueda tipo, String clave, @Nullable String consulta) {
+        var e = new Ejecucion(reserva.executionId(), reserva.conversacionId(), operador, cliente,
+                consulta, tipo, clave, reserva.turnId(), clock);
+        e.reserva = reserva;
+        if (!reserva.nueva()) {
+            Estado estado = switch (reserva.estado()) {
+                case RUNNING, RECONCILING -> Estado.EN_CURSO;
+                case COMPLETED -> Estado.COMPLETADA;
+                case FAILED -> "VECTOR".equals(reserva.motivo()) ? Estado.FALLIDA_VECTORES : Estado.FALLIDA;
+                case CANCELLED -> Estado.CANCELADA;
+            };
+            e.estado.set(estado);
+            e.cancelada.set(estado==Estado.CANCELADA);
+            e.marcarSinCanal();
+        }
+        return e;
+    }
+
+    /** El POST ya posee la exclusión local y la conserva hasta terminar la vista. */
+    public Ejecucion formulario(String operador, @Nullable Long cliente, String conversacion,
+                                String consulta, TipoBusqueda tipo, String clave) {
+        if (motor == null) throw new IllegalStateException("Falta el motor de la ola 10");
+        Ejecucion e = admitir(operador, cliente, conversacion, consulta, tipo, clave);
+        if (e.reserva.activa() && !e.reserva.nueva()) throw new ExcepcionTurnoEnCurso(conversacion);
+        Ejecucion actual = indexar(e);
+        if (actual == e && e.reserva.nueva()) {
+            e.liberada.set(true);
+            correr(e, false);
+        }
+        if (!actual.terminal()) throw new ExcepcionTurnoEnCurso(conversacion);
+        return actual;
+    }
+
+    /** Solo se usa después de validar la conversación activa y su cliente en el servidor. */
+    public @Nullable Ejecucion recuperarDurable(String operador, @Nullable Long cliente,
+                                                String conversacion, String executionId) {
+        if (motor == null) return null;
+        return motor.admision().recuperar(operador, cliente, conversacion, executionId)
+                .map(r -> reconstruir(r, operador, cliente, TipoBusqueda.porOmision(),
+                        "recuperada/" + executionId, null)).orElse(null);
     }
 
     /** Localiza el turno de un envío mientras permanece en el índice. */
@@ -242,18 +329,19 @@ public class ServicioEjecucionAgente {
     }
 
     public boolean cancelar(Ejecucion ejecucion) {
-        if (ejecucion.terminal() || !ejecucion.aceptarCancelacion()) {
+        if ((motor != null && (ejecucion.reserva==null || !ejecucion.reserva.nueva()))
+                || ejecucion.terminal() || !ejecucion.aceptarCancelacion()) {
             return false;
         }
         try {
             persistirMarca(ejecucion);
         } catch (RuntimeException ex) {
-            ejecucion.resolverCancelacion(false);
+            ejecucion.resolverCancelacion(ex);
             log.warn("No se pudo guardar la cancelación del turno {} ({})",
                     ejecucion.turnId(), ex.getClass().getSimpleName());
             return false;
         }
-        ejecucion.resolverCancelacion(true);
+        ejecucion.resolverCancelacion(null);
         if (despuesDeReclamar != null) {
             despuesDeReclamar.run();
         }
@@ -279,7 +367,7 @@ public class ServicioEjecucionAgente {
         ejecucion.alCerrarCanal();
     }
 
-    private void correr(Ejecucion ejecucion) {
+    private void correr(Ejecucion ejecucion, boolean liberar) {
         try {
             if (ejecucion.cancelado()) {
                 return;
@@ -288,6 +376,7 @@ public class ServicioEjecucionAgente {
             if (ejecucion.cancelado()) {
                 return;
             }
+            if (motor != null && !motor.admision().vigente(ejecucion.turnId())) throw new FalloCanal("TIMEOUT");
             if (memoria != null) {
                 memoria.asignarTituloSiFalta(ejecucion.conversationId, ejecucion.consulta);
             }
@@ -300,19 +389,48 @@ public class ServicioEjecucionAgente {
                 if (ejecucion.cancelado()) {
                     return;
                 }
-                RespuestaCopiloto respuesta = copilotoService.responder(
-                        ejecucion.consulta, ejecucion.modalidad, ejecucion.clienteId, ejecucion.conversationId);
+                RespuestaCopiloto respuesta = motor == null
+                        ? copilotoService.responder(ejecucion.consulta, ejecucion.modalidad, ejecucion.clienteId,
+                                ejecucion.conversationId)
+                        : motor.responder(copilotoService, ejecucion.reserva, ejecucion.operador, ejecucion.clienteId,
+                                ejecucion.consulta, ejecucion.modalidad, ejecucion.inicioNanos);
                 if (ejecucion.aceptarResultado()) {
                     publicarDesenlace(ejecucion, respuesta);
                 }
             });
         } catch (RuntimeException ex) {
             if (ejecucion.aceptarResultado()) {
-                log.warn("Falló la ejecución del turno {} ({})", ejecucion.turnId(), ex.getClass().getSimpleName());
-                publicarFallo(ejecucion, falloDeVectores(ejecucion.modalidad, ex));
+                log.warn("Falló el turno ({})", ex.getClass().getSimpleName());
+                boolean vectores = falloDeVectores(ejecucion.modalidad, ex);
+                if (motor != null) {
+                    try {
+                        String motivo = vectores ? "VECTOR"
+                                : ex instanceof FalloCanal canal ? canal.codigo() : "SERVICE";
+                        if (ex instanceof CierreIncierto) throw new CierreIncierto(ex);
+                        var cierre = ex instanceof FalloCanal canal && canal.motivoModelo() != null
+                                ? motor.admision().fallar(ejecucion.reserva, ejecucion.consulta,
+                                        ejecucion.modalidad, motivo, canal.motivoModelo())
+                                : motor.admision().fallar(ejecucion.reserva, ejecucion.consulta,
+                                        ejecucion.modalidad, "CANCELLED".equals(motivo) ? "TIMEOUT" : motivo);
+                        if (cierre.activa() || !"FAILED".equals(cierre.outcome())) throw new CierreIncierto(null);
+                        vectores = "VECTOR".equals(cierre.motivo());
+                    } catch (RuntimeException incierto) {
+                        // La exclusión durable continúa hasta releer el estado. No inventar un terminal.
+                        ejecucion.cerrarCanales();
+                        retirar(ejecucion);
+                        if (!liberar) throw new CierreIncierto(incierto);
+                        return;
+                    }
+                }
+                publicarFallo(ejecucion, vectores);
             }
         } finally {
-            if (!ejecucion.cancelado()) {
+            if (ejecucion.marcaIncierta) {
+                // La próxima consulta relee la reserva durable sin inventar un terminal local.
+                ejecucion.cerrarCanales();
+                retirar(ejecucion);
+            }
+            if (liberar && !ejecucion.cancelada.get()) {
                 liberarPropia(ejecucion);
             }
         }
@@ -413,6 +531,7 @@ public class ServicioEjecucionAgente {
         private final Object decisionAviso = new Object();
         private final AtomicReference<Estado> estado = new AtomicReference<>(Estado.EN_CURSO);
         private @Nullable Thread autorCancelacion;
+        private volatile boolean marcaIncierta;
         private boolean guardando;
         private final AtomicBoolean cancelada = new AtomicBoolean(false);
         private final AtomicBoolean marcaEscrita = new AtomicBoolean(false);
@@ -453,7 +572,9 @@ public class ServicioEjecucionAgente {
             this.reloj = reloj;
         }
 
-        private Referencia referencia() { return new Referencia(this); }
+        private long inicioNanos;
+        private @Nullable Admision reserva;
+        public Referencia referencia() { return new Referencia(this); }
 
         private Arranque arranqueRepetido() {
             return new Arranque(executionId, estado(), true, null, referencia());
@@ -466,12 +587,26 @@ public class ServicioEjecucionAgente {
         public @Nullable Long clienteId() { return clienteId; }
         /** El motivo viaja con el estado atómico, incluso al recuperar un envío reciente. */
         public boolean falloDeVectores() { return estado.get() == Estado.FALLIDA_VECTORES; }
+        /** La reserva recuperada confirma la interrupción, con o sin pregunta en el historial. */
+        public boolean reservaInterrumpida() {
+            return estado.get() == Estado.FALLIDA && reserva != null
+                    && "FAILED".equals(reserva.outcome()) && "INTERRUPTED".equals(reserva.motivo());
+        }
         public String estado() {
             Estado actual = estado.get();
             return actual == Estado.FALLIDA_VECTORES ? Estado.FALLIDA.name() : actual.name();
         }
         public @Nullable VistaTurno resultado() { return resultado; }
-        public boolean cancelado() { return cancelada.get(); }
+        /** En la ola 10 el motor consulta este permiso antes de comprobar el plazo de cada efecto. */
+        @Override
+        public boolean cancelado() {
+            if (reserva == null) return cancelada.get();
+            synchronized (decisionAviso) {
+                esperarMarca();
+                if (marcaIncierta) throw new CierreIncierto(null);
+                return cancelada.get();
+            }
+        }
         public boolean terminal() { return estado.get() != Estado.EN_CURSO; }
 
         public boolean eventosVigentes() {
@@ -501,9 +636,10 @@ public class ServicioEjecucionAgente {
             }
         }
 
-        private void resolverCancelacion(boolean guardada) {
+        private void resolverCancelacion(@Nullable RuntimeException fallo) {
             synchronized (decisionAviso) {
-                if (guardada) {
+                marcaIncierta = fallo instanceof CierreIncierto;
+                if (fallo == null) {
                     cancelada.set(true);
                     estado.set(Estado.CANCELADA);
                 }
@@ -618,25 +754,25 @@ public class ServicioEjecucionAgente {
             abiertas.remove(tipo);
         }
 
+        /** Con decisionAviso adquirido. Esperar no reclama el resultado ni bloquea la escritura de la marca. */
+        private void esperarMarca() {
+            boolean interrumpido = false;
+            while (autorCancelacion != null && autorCancelacion != Thread.currentThread()) {
+                try {
+                    decisionAviso.wait();
+                } catch (InterruptedException ex) {
+                    interrumpido = true;
+                }
+            }
+            if (interrumpido) Thread.currentThread().interrupt();
+        }
+
         /** Una marca en curso solo gana si se persiste. También el camino de fallo espera la decisión. */
         @Override
         public boolean aceptarResultado() {
             synchronized (decisionAviso) {
-                if (autorCancelacion == Thread.currentThread()) {
-                    return false;
-                }
-                boolean interrumpido = false;
-                while (autorCancelacion != null) {
-                    try {
-                        decisionAviso.wait();
-                    } catch (InterruptedException ex) {
-                        interrumpido = true;
-                    }
-                }
-                if (interrumpido) {
-                    Thread.currentThread().interrupt();
-                }
-                if (terminal()) {
+                esperarMarca();
+                if (autorCancelacion != null || marcaIncierta || terminal()) {
                     return false;
                 }
                 guardando = true;
@@ -646,7 +782,7 @@ public class ServicioEjecucionAgente {
 
         boolean aceptarCancelacion() {
             synchronized (decisionAviso) {
-                if (terminal() || guardando || autorCancelacion != null) {
+                if (terminal() || guardando || marcaIncierta || autorCancelacion != null) {
                     return false;
                 }
                 autorCancelacion = Thread.currentThread();

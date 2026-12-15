@@ -1,15 +1,19 @@
 # Wellmart ROC Atlas · Plan de incorporación de LangGraph
 
-**Estado del 14 de diciembre de 2026 · En revisión. Desarrollo en pausa por indicación de Adolfo Orozco.**
+**15 de diciembre de 2026 · [10J · Validación previa al merge](10J.md) · [10I · Correcciones del PR #1](10I.md) · [Cierre técnico de la ola 10](10H-CIERRE.md) · [Preparación de 10H y 10G.5](10H.md) · [Resultados de 10G](10G-VENTANA.md) · [Ensayo local](10G.md) · [10F](10F.md) · [10C–10E](10CDE.md) · [Resultado final y decisiones](10B-RESULTADOS.md) · [Primer ensayo](10B.md) · [Optimizaciones sin infraestructura activa](10B-OPTIMIZACIONES.md) · [Preparación de la segunda ejecución](10B-ETAPA-1.md) · [Diagnóstico del nuevo M10](10B-ETAPA-2.md) · [Control de estabilidad en M20](10B-M20.md).**
 
-La alternativa B está elegida. **Esperar una instrucción expresa del usuario antes de escribir código, preparar entornos, ejecutar pruebas o iniciar agentes de implementación.** Abrir el proyecto en otra sesión, leer este documento o comentar el diseño no levanta la pausa.
+La arquitectura base mantiene LangGraph en Python y los servicios de negocio en Java. Tras revisar 10B se adoptaron D2-C y D3-C para 10C–10E. Toda operación MongoDB de la ola 10 se realizó en Atlas. El ensayo real de 10G se ejecutó dentro de la ventana autorizada. El segundo banco superó el control automático y las dos demostraciones se verificaron en Chromium. La revisión independiente confirmó los cinco dictámenes de cada corrida y se aceptó la segunda conforme a RF-41 v0.61.
+
+**Material para decidir** · [Diseño 10A](10A-DISENO.md) · [Contrato interno v2](10A-CONTRATO.md) · [Validación B1–B12](PRUEBAS.md)
 
 | Decisión | Estado |
 |---|---|
 | Repositorio | [bigfito/wellmart-roc-atlas](https://github.com/bigfito/wellmart-roc-atlas), público, rama principal `main` |
 | Base | [Primer commit e66ac14](https://github.com/bigfito/wellmart-roc-atlas/commit/e66ac14d7810ac9576fc049fe495d1d53656e228), 927 archivos idénticos a [wellmart-roc@365f5de](https://github.com/bigfito/wellmart-roc/commit/365f5de7720530e4e178b34e78b601df242ee49e), historial independiente |
 | Dirección aprobada | LangGraph oficial en un servicio Python. Spring Boot conserva la interfaz y los servicios Java. Spring AI conserva la integración con el modelo. |
-| Por revisar | Contrato interno, transporte, límites de ejecución, pruebas y secuencia de entrega. Ninguna fase de implementación está aceptada. |
+| Validación 10J | [Banco real, control RF-33 y regresión](10J.md). La integración queda sujeta a revisión. |
+| Revisión 10I | [23 correcciones y pruebas](10I.md). La revisión del PR precede al merge. El registro de 10G conserva su valor histórico. |
+| Cierre técnico 10H | [Dos corridas](10G-VENTANA.md) y [dos actas automáticas independientes](10H-CIERRE.md). La segunda corrida cumple RF-41. |
 | Responsables | Adolfo decide el alcance y autoriza el inicio. El líder técnico mantiene este plan, reparte tareas, revisa evidencias y acepta las entregas. |
 
 ## 1. Resultado esperado
@@ -21,85 +25,57 @@ El reto se considerará cubierto cuando se demuestren los cinco puntos siguiente
 1. **Orquestación.** LangGraph decide qué nodo ejecutar según el estado. La traza distingue las decisiones del grafo, las propuestas del modelo y las comprobaciones del servidor. Envolver todo el turno Java en un nodo único sería insuficiente.
 2. **Continuidad.** Un segundo turno recupera el contexto del primero mediante `session` y `session_event`. Se explica la identificación del hilo, su caducidad y el tratamiento de fallos.
 3. **Memoria duradera.** Una conversación nueva recupera una preferencia aprobada de `customer_memory`. Otra persona o un dato rechazado, ajeno o vencido quedan fuera del contexto.
-4. **Dos rutas distintas.** Mostrar una consulta de conocimiento y otra que use una preferencia previa o una herramienta de pedido autorizada. Acreditar la diferencia con las transiciones observadas.
+4. **Rutas distintas.** Mostrar una consulta de conocimiento y otra que use una herramienta de pedido autorizada. Acreditar la diferencia con las transiciones observadas y la correlación entre rondas.
 5. **Búsqueda semántica real.** El nodo de recuperación invoca el servicio Java que ejecuta `$vectorSearch` en Atlas. Mostrar índice, modelo, campo, dimensiones verificadas, filtros y límites. Seguir los fragmentos hasta la cita y demostrar qué ocurre sin evidencia útil.
 
-## 2. Arquitectura propuesta para revisión
+## 2. Arquitectura de la ola 10
 
-```mermaid
-flowchart LR
-    UI[Operador en el navegador] --> J[Spring Boot y control del turno]
-    J --> G[LangGraph oficial en Python]
-    G -->|Operación permitida y referencia de turno| A[Servicios internos de Java]
-    A -->|Resultado del paso| G
-    G -->|Resultado del flujo| J
-    A --> M[(MongoDB Atlas)]
-    A --> S[Spring AI y Claude]
-    A --> P[(PostgreSQL en lectura)]
-    J -->|Respuesta y actividad| UI
-```
+El [diseño 10A](10A-DISENO.md) explica la arquitectura, el grafo, la cancelación y la recuperación. El [contrato v2](10A-CONTRATO.md) muestra un intercambio completo entre dos rondas del modelo.
 
-**Java** mantiene la autenticación, el cliente identificado, los permisos, las reservas, la cancelación y las escrituras. El navegador sigue usando las rutas existentes. Java conserva los filtros de vigencia, las reglas de relevancia y los validadores de citas. El modelo puede proponer herramientas dentro del límite actual de tres llamadas por turno.
+**D2-C.** LangGraph decide cuándo invocar el modelo, validar una solicitud, ejecutar un nodo de pedido o producto, volver al modelo y verificar la respuesta. Java conserva los argumentos y resultados, valida cada permiso, aplica el límite global de tres herramientas y gestiona la memoria.
 
-**Python** mantiene el estado transitorio del grafo y decide la siguiente operación. Recibe solo los datos necesarios para ese paso. La propuesta inicial evita entregar a Python credenciales de las bases de datos o del modelo. Los servicios internos deben autenticar las solicitudes y validar cada operación contra el turno activo.
+**D3-C.** Java admite y cierra el turno en `agent_execution`. Los eventos de conversación siguen en `session_event`. El cierre de la ejecución y su efecto en el historial se confirman en una transacción de Atlas.
 
-**MongoDB Atlas** conserva la base `wellmart`, las colecciones e índices actuales. El modelo de conocimiento sigue siendo `voyage-4` sobre `content`. Los títulos y memorias conservan su vectorización local. Se reutilizará la [persistencia de conversación y memoria](../data-models/mongodb-model/MODELO-MEMORIA-MONGODB.md) y se comprobará su equivalencia funcional para este caso antes de proponer otro almacén de estado.
+**Entorno.** Se propone [reproducir la estructura de wellmart en otro proyecto y clúster de Atlas](10A-DISENO.md#5-entorno-exclusivo-en-mongodb-atlas), con datos sintéticos y permisos independientes. El segundo clúster tendrá una [ventana máxima de 48 horas](10A-DISENO.md#ventana-de-48-horas-y-eliminación) desde su creación. Preparar primero el trabajo que pueda realizarse sin el clúster. Al terminar el ensayo, apagarlo y eliminarlo dentro del plazo. La revisión del diseño precede al aprovisionamiento.
 
-### Flujo de un turno
-
-```mermaid
-flowchart TD
-    A[Validar operador y reservar turno] --> B[Leer hilo y memoria autorizada]
-    B --> C{Qué requiere la pregunta}
-    C -->|Conocimiento| D[Buscar en Atlas mediante Java]
-    C -->|Pedido o producto| E[Validar y consultar herramienta]
-    C -->|Contexto o conversación| F[Preparar contexto permitido]
-    C -->|Fuera de alcance| H[Responder con el límite aplicable]
-    D --> I{Evidencia suficiente}
-    I -->|Sí| F
-    I -->|Hace falta un pedido autorizado| E
-    I -->|Faltan datos| H
-    E --> F
-    F --> G[Redactar y verificar citas]
-    G -->|Válida| K[Evaluar propuesta de memoria]
-    G -->|Sin respaldo| H
-    H --> L[Registrar desenlace único]
-    K --> L
-    L --> N[Mostrar respuesta y fuentes]
-```
-
-La aprobación de una memoria corresponde al operador. En cada paso se comprobará si el turno sigue activo. Un error técnico, una abstención por falta de evidencia y una cancelación son desenlaces distintos. La ruta de fallo debe conservar la pregunta cuando corresponda y evitar efectos tardíos.
+**PostgreSQL 18.** Los proyectos compartirán el equipo en turnos excluyentes. Exportar primero la base del hermano, cerrar su entorno local y después restaurar y validar el [clon independiente](10A-DISENO.md#6-clon-local-de-postgresql-18). Completar estos pasos antes de crear el clúster Atlas temporal. Las herramientas Java consultarán las vistas del clon.
 
 ## 3. Organización y dependencias
 
-**Estimación previa a la prueba de concepto · 6 a 10 jornadas-persona en total.** Es una referencia de esfuerzo. El líder revisará la estimación tras 10B, considerando latencia, volumen de cambios y capacidad de revisión. Aún no hay fecha de entrega comprometida.
+**Alcance del cierre.** Las actas privadas se cotejaron con los expedientes originales. Se conserva la [evidencia agregada](evidencia/10g/revision-independiente.json). La publicación y la aceptación externa quedan fuera del cierre técnico.
 
 ```mermaid
 flowchart LR
     R[Revisión del plan e inicio autorizado] --> A[10A Diseño y contratos]
-    A --> B[10B Prueba de concepto]
-    B --> C[10C Grafo Python]
-    B --> D[10D Servicios Java]
-    B --> E[10E Pruebas y fallos]
+    A --> V{Revisión con Adolfo}
+    V -->|Ajustes| A
+    V -->|Diseño aceptado e inicio autorizado| B[10B Prueba de concepto]
+    B --> X{Revisión de D2 y D3}
+    X -->|Ajustar| A
+    X -->|Aceptación| C[10C Grafo Python]
+    X -->|Aceptación| D[10D Servicios Java]
+    X -->|Aceptación| E[10E Pruebas y fallos]
     C --> F[10F Integración]
     D --> F
     E --> F
     F --> G[10G Evaluación con Atlas]
     G --> H[10H Evidencia y entrega]
+    H --> I[10I Correcciones y revisión del PR 1]
 ```
 
 | Fase | Trabajo y responsable | Condición de salida |
 |---|---|---|
 | 10A · Diseño | Líder y arquitecto. Definir contrato de turno, autenticación interna, rutas, tiempo máximo, cancelación, errores y propiedad de escrituras. | Diagrama y contratos revisados. Resolver cómo preservar el contexto Java y cómo impedir dobles escrituras antes de programar. |
-| 10B · Prueba de concepto | Tres subagentes, cada uno en su área. Resolver la pregunta de plazo de devolución con datos sintéticos y dependencias simuladas. | Pasan B1–B3 y una prueba entre procesos que demuestre una transición real. Medir el coste de comunicación y decidir si se amplía. |
-| 10C · Grafo | Agente 1. Implementar estado, nodos, rutas de memoria, conocimiento, herramientas, fin y error en `langgraph/`. | Pruebas de transiciones, grafo exportado a partir de la implementación y trazas sin datos personales. |
-| 10D · Java | Agente 2. Separar operaciones reutilizables de la coordinación de [CopilotoService](../src/main/java/cloud/bigfito/rag/service/copiloto/CopilotoService.java#L370). Integrar formulario y SSE. | Autoridad de usuario y cliente en Java, herramientas limitadas, memoria y citas verificadas. Compatibilidad de ambas rutas de entrada. |
-| 10E · Pruebas | Agente 3. Preparar casos independientes de aislamiento, reenvío, caída, cancelación, latencia, permisos y caducidad. | Evidencia reproducible de I1–I6, incluyendo fallos provocados y su detección. |
-| 10F · Integración | Líder. Unificar los tres frentes, configurar el servicio local en Compose, comparar con el flujo Java y ensayar reversión. | Regresión aceptada, un único desenlace por turno y retorno comprobado al flujo anterior sin migrar datos. |
+| 10B · Prueba de concepto | Grafo, adaptador Java, Atlas aislado y herramientas reales sobre el clon PostgreSQL. Proveedor conversacional simulado. | Acreditar aislamiento PG1–PG3 e informar B1–B12, veredicto individual por decisión, costo combinado y nueva estimación. Revisar la evidencia antes de ampliar. |
+| 10C · Grafo | Agente 1. Implementar contexto, recuperación, ciclo de modelo y herramientas, verificación y cierre. | Transiciones comprobadas, grafo exportado y trazas sin información privada. |
+| 10D · Java | Agente 2. Separar [CopilotoService](../src/main/java/cloud/bigfito/rag/service/copiloto/CopilotoService.java#L370) por operaciones. Integrar una ronda de Spring AI, autorización, contador del turno, persistencia transaccional, formulario y SSE. | Identidad y datos bajo control de Java. Ambas entradas comparten admisión, memoria y cierre. |
+| 10E · Pruebas | Agente 3. Preparar los casos I1–I9 de aislamiento, reenvío, caída, cancelación, latencia, permisos, caducidad y reversión. | Evidencia reproducible de los casos disponibles y escenarios preparados para completar la integración en 10F. |
+| 10F · Integración | Líder. Integrar servicio Python y Java con el perfil Atlas de pruebas. Ensayar reversión del motor conservando la nueva colección. | I1–I9 y regresión aceptados, un único desenlace por turno y recuperación al volver al motor Java. |
 | 10G · Evaluación | Líder y agente 3. Ejecutar con permisos y presupuesto vigentes las dos rutas en vivo y la evaluación RF-41. | Al menos 27/30, los nueve críticos, cero citas no vigentes y cinco revisiones. Comparar recuperación, latencia y consumo con 8H. |
 | 10H · Entrega | Líder y arquitecto. Actualizar documento base, matriz, README, diagramas y guion en este repositorio. | Las evidencias reproducen el grafo real. Publicar solo material revisado y libre de secretos. Conservar la presentación en local. |
+| 10I · Correcciones | [23 hallazgos del PR #1](10I.md). Seis frentes de implementación y revisión cruzada. | Regresión local, controles de recuperación y evidencia de Q30 y RF-33 diferenciada del informe histórico. Revisión de resultados antes del merge. |
 
-**Ruta crítica.** 10A y 10B preceden a los tres frentes paralelos. El último frente aceptado habilita 10F. Los resultados de 10G condicionan 10H. Si una entrega falla, se devuelve a su responsable con un caso reproducible.
+**Ruta crítica.** La revisión de 10A y los resultados aceptados de 10B preceden a los tres frentes paralelos. El último frente aceptado habilita 10F. Los resultados de 10G condicionan 10H. Si una entrega falla, se devuelve a su responsable con un caso reproducible.
 
 ### Encargos tras recibir autorización
 
@@ -112,25 +88,35 @@ flowchart LR
 
 Cada fase de código comenzará con una tarea de diseño **.0** que delimite archivos, diagrama, entradas, salidas y comprobaciones. El líder fijará primero un contrato común y ejemplos sintéticos para trabajar en paralelo. Cada agente recibirá dos o tres tareas concretas en una sesión nueva, con rutas y líneas, casos límite y una petición de respuesta breve y ahorro de tokens. Ningún agente publicará cambios por su cuenta.
 
-La revisión comprobará las diferencias, el estilo, las pruebas y los fallos intencionales. El líder verificará navegador, integración y regresión. Se abrirán ramas independientes con prefijo `codex/` en el proyecto nuevo cuando comience la implementación.
+La revisión comprobará las diferencias, el estilo, las pruebas y los fallos intencionales. El líder verificará navegador, integración y regresión. Los tres frentes locales comparten `codex/ola10-10cde` con archivos separados por responsable.
 
-## 4. Decisiones que debe resolver 10A
+## 4. Decisiones de 10A
 
-| Riesgo | Propuesta de control | Evidencia para decidir |
+| Tema | Decisión de diseño | Casos de verificación |
 |---|---|---|
-| Pérdida de contexto al cambiar de proceso | Correlacionar ejecución, conversación y turno en el servidor. Evaluar si Java puede ejecutar cada paso en el hilo dueño del turno o si debe reconstruir el ámbito explícitamente. | Prueba con dos operadores y reutilización de hilos. Revisar `ThreadLocal` en actividad y memoria. |
-| Reenvío o respuesta tardía | Identificar cada operación, revisar la versión del turno y conservar en Java la decisión terminal. Evitar reintentos automáticos del modelo o escrituras con resultado incierto. | Cancelación simultánea, doble envío y desconexión SSE. Un solo efecto por acción. |
-| Servicios internos expuestos | Aislar la comunicación, autenticar ambos extremos y limitar operaciones por turno. Rechazar identidades, consultas SQL o MQL libres procedentes del modelo. | Contrato que deniegue operaciones no previstas y no registre credenciales ni conversaciones. |
-| Latencia o indisponibilidad | Medir cada salto y acordar el límite total. Proponer un selector de orquestación independiente de los perfiles de MongoDB. | Comparación de mediana y percentil 95. Reversión entre turnos sin repetir automáticamente uno ya iniciado. |
-| Dos copias contra los mismos datos | Revisar en privado el destino de Atlas, el proyecto Compose, los puertos y los volúmenes antes de arrancar. Aislar las escrituras de evaluación. | Registro de destinos y permisos sin valores sensibles. El clon no hereda archivos locales de conexión. |
+| D1 · Contexto | Canal saliente por turno y ejecución en el hilo Java propietario. | B4 e I1 |
+| D2 · C | LangGraph dirige el ciclo completo y Java valida cada efecto. | B1–B7, B12 e I5–I6 |
+| D3 · C | `agent_execution` en Atlas, reserva por clave y cierre transaccional. | B8–B12, I2–I4 e I7 |
+| D4 · Aislamiento | TLS mutuo, permisos por ejecución, proyecto Atlas de pruebas y clon PostgreSQL independiente. | PG1–PG3, B4, B7, B11 e I8 |
+| D5 · Latencia y reversión | Plazo de 90 s y selector de motor con Atlas en ambas rutas. | B12, I4 e I9 |
 
 ## 5. Estado del trabajo y reanudación
 
-- **Completado:** repositorio público separado, identidad del árbol verificada, revisión inicial de puntos de integración y [matriz de aceptación](PRUEBAS.md).
-- **Pendiente de revisión:** este plan y las decisiones de 10A. Los borradores exploratorios retirados antes de la revisión no acreditan ninguna fase.
-- **Próximo paso:** revisar el plan con Adolfo. Esperar su indicación para iniciar la parte técnica. Sin autorización de gasto para esta etapa, las pruebas futuras con consumo quedan pendientes.
-- **En cada cierre:** registrar aquí fase, responsable, revisión de Git, entorno, pruebas, riesgos, decisión y siguiente acción. Las cifras de [8H](../migration/8H-VERIFICACION.md#rf-41-después-del-corte) pertenecen a la aplicación de origen.
+| Fase | Responsable y base | Resultado y límite de evidencia |
+|---|---|---|
+| 10A · Segunda revisión | Codex, coordinación y arquitectura · `main` en `05252f9` · 14 de diciembre de 2026 | Actualizados D2-C, D3-C, diagramas, protocolo v2 y validación B1–B12. Revisión documental sin aprovisionar recursos ni ejecutar pruebas. |
+| 10B · Revisión | Codex · rama `codex/ola10-10b` | [Informe final](10B-RESULTADOS.md). Pasaron PG1–PG3 y B1–B12 en el alcance del prototipo, con 2 304 turnos finales, cero fallos y 16/16 comparaciones dentro del presupuesto. D2-C y D3-C aceptadas para el siguiente corte. |
+| 10C–10E · Revisión local | Codex · rama `codex/ola10-10cde` | [Implementación y pruebas](10CDE.md) y [cobertura I1–I9](aceptacion/COBERTURA.md). El ensayo local se completó con 761 pruebas. |
+| 10F · Integración | Codex · rama `codex/ola10-10f` | [Informe de integración](10F.md). Formulario y SSE verificados con ambos motores. Interrupción y reversión sobre los mismos datos. El cotejo de 43 ejecuciones de la aplicación encontró cero discrepancias. |
+| 10G · Preparación local | Codex · rama `codex/ola10-10g` | [Cuatro frentes preparados](10G.md). Ambos motores recorrieron 30 casos con proveedor simulado. El ensayo precedió a la ventana de evaluación real. |
+| 10G.5 y 10H · Trabajo local | Codex y cinco frentes en paralelo · rama `codex/ola10-10g` | [Materiales y controles](10H.md) y [auditoría](10H-AUDITORIA.md). Se adelantaron los controles locales antes de activar infraestructura. |
+| 10G · Ejecución real | Codex y cinco frentes en paralelo · rama `codex/ola10-10g` | [Resultados reales](10G-VENTANA.md). Primero 29/30 con fallo crítico en Q27. Tras corregir el control de enlaces, 30/30, 9/9 críticos, cero citas vencidas, dos rutas web y 36 cierres sin discrepancias. Retirada comprobada con cero clústeres y cero recursos de Terraform. |
+| 10H · Cierre técnico | Codex y dos sesiones aisladas del segundo modelo | [RF-41 v0.61, alternativa B](10H-CIERRE.md). Coincidencia de 5/5 por corrida. Se mantuvo el rechazo por Q27 de la primera y se aceptó la segunda. |
+
+**Observaciones históricas de 10G.** Revisar los matices de Q04 y Q09 y el aumento de la mediana y del p95 por pregunta respecto de 8H. Las cifras de [8H](../migration/8H-VERIFICACION.md#rf-41-después-del-corte) son históricas. Su réplica local queda excluida de la ola 10.
+
+En cada cierre se registrarán fase, responsable, revisión de Git, entorno, pruebas, riesgos, decisión y siguiente acción.
 
 ### Mensaje para una sesión nueva de Codex
 
-> Trabaja exclusivamente en el proyecto abierto de Wellmart ROC Atlas. Lee `langgraph/PLAN-LANGGRAPH.md` y `langgraph/PRUEBAS.md`. Verifica que el remoto sea `bigfito/wellmart-roc-atlas`. Asume la coordinación técnica y resume el estado y las decisiones de 10A. Mantén la implementación en pausa hasta que yo la autorice expresamente. No arranques servicios, no uses credenciales ni generes consumo.
+> Consulta [10J](10J.md) y el [registro de fase](../docs/implementation/phase-progress.md) antes de continuar. Conserva el clúster M20 de la demo, el clon local y los expedientes privados. La decisión de integrar el PR #1 en main queda reservada al usuario.

@@ -64,7 +64,7 @@ try {
         $resultado = $coincidencia.Groups[1].Value | ConvertFrom-Json
         if ([string]$resultado.cliente -cne $ClienteId) { throw "El resultado no corresponde al cliente solicitado." }
 
-        Write-Host "Cliente $($resultado.cliente) | modo: $($resultado.modo) | memorias: $($resultado.memorias) | conversaciones: $($resultado.conversaciones) | eventos: $($resultado.eventos)"
+        Write-Host "Cliente $($resultado.cliente) | modo: $($resultado.modo) | memorias: $($resultado.memorias) | conversaciones: $($resultado.conversaciones) | eventos: $($resultado.eventos) | ejecuciones: $($resultado.ejecuciones)"
     } finally {
         [void](Nativo "Limpiar archivos temporales" @("compose", "exec", "-T", "-u", "root", "mongod", "sh", "-c", "rm -rf $temp"))
     }

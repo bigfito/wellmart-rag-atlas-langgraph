@@ -1,0 +1,22 @@
+[
+ {
+  "utc": "2026-12-15T08:00:29Z",
+  "event": "CLUSTER_UPDATE_SUBMITTED"
+ },
+ {
+  "utc": "2026-12-15T07:39:16Z",
+  "event": "CLUSTER_UPDATE_COMPLETED"
+ },
+ {
+  "utc": "2026-12-15T07:38:49Z",
+  "event": "CLUSTER_UPDATE_STARTED"
+ },
+ {
+  "utc": "2026-12-15T07:37:53Z",
+  "event": "CLUSTER_READY"
+ },
+ {
+  "utc": "2026-12-15T07:17:26Z",
+  "event": "CLUSTER_CREATED"
+ }
+]

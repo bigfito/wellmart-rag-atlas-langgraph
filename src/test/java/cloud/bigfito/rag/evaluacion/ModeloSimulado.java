@@ -1,9 +1,7 @@
 package cloud.bigfito.rag.evaluacion;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import cloud.bigfito.rag.model.copiloto.TipoFrase;
@@ -27,8 +25,17 @@ import tools.jackson.databind.json.JsonMapper;
 public final class ModeloSimulado implements ChatModel {
 
     public static final String MARCA_JUEZ = "RF41_JUEZ";
-    private static final ThreadLocal<ConjuntoPreguntas.Pregunta> ACTUAL = new ThreadLocal<>();
-    private static final ThreadLocal<Set<String>> HERRAMIENTAS_EMITIDAS = ThreadLocal.withInitial(HashSet::new);
+    private static final ThreadLocal<Guion> ACTUAL = new ThreadLocal<>();
+
+    /** Una sola solicitud de herramienta por envío, incluso si el grafo abre un prompt por ronda. */
+    private static final class Guion {
+        final ConjuntoPreguntas.Pregunta pregunta;
+        boolean herramientaEmitida;
+
+        Guion(ConjuntoPreguntas.Pregunta pregunta) {
+            this.pregunta = pregunta;
+        }
+    }
 
     private final MongoTemplate mongoTemplate;
     private final JsonMapper json = JsonMapper.builder().build();
@@ -38,13 +45,11 @@ public final class ModeloSimulado implements ChatModel {
     }
 
     public static void usar(ConjuntoPreguntas.Pregunta pregunta) {
-        ACTUAL.set(pregunta);
-        HERRAMIENTAS_EMITIDAS.get().clear();
+        ACTUAL.set(new Guion(pregunta));
     }
 
     public static void limpiar() {
         ACTUAL.remove();
-        HERRAMIENTAS_EMITIDAS.remove();
     }
 
     @Override
@@ -66,11 +71,13 @@ public final class ModeloSimulado implements ChatModel {
             }
             return respuesta(json.writeValueAsString(java.util.Map.of("veredictos", veredictos)));
         }
-        ConjuntoPreguntas.Pregunta pregunta = ACTUAL.get();
-        if (pregunta == null) {
+        Guion guion = ACTUAL.get();
+        if (guion == null) {
             throw new IllegalStateException("No se indicó la pregunta simulada actual.");
         }
-        if (!pregunta.herramientasEsperadas().isEmpty() && HERRAMIENTAS_EMITIDAS.get().add(pregunta.id())) {
+        ConjuntoPreguntas.Pregunta pregunta = guion.pregunta;
+        if (!pregunta.herramientasEsperadas().isEmpty() && !guion.herramientaEmitida) {
+            guion.herramientaEmitida = true;
             return llamadaHerramienta(pregunta);
         }
 

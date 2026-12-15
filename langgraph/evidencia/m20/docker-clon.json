@@ -1,0 +1,26 @@
+{
+  "mongodb-search-fechas-1": {
+    "status": "exited",
+    "health": "unhealthy",
+    "started": "2026-12-15T07:10:23.617469068Z",
+    "finished": "2026-12-15T09:28:49.84861267Z"
+  },
+  "mongodb-search-embeddings-1": {
+    "status": "exited",
+    "health": "unhealthy",
+    "started": "2026-12-15T07:10:17.64293231Z",
+    "finished": "2026-12-15T09:28:50.309874876Z"
+  },
+  "mongodb-search-postgres-1": {
+    "status": "exited",
+    "health": "unhealthy",
+    "started": "2026-12-15T07:10:17.341033015Z",
+    "finished": "2026-12-15T09:28:51.033760788Z"
+  },
+  "wellmart-roc-ola10-postgres-1": {
+    "status": "running",
+    "health": "healthy",
+    "started": "2026-12-15T09:28:51.815786999Z",
+    "finished": "2026-12-15T07:07:39.647107404Z"
+  }
+}

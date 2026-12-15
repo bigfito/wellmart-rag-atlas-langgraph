@@ -28,6 +28,11 @@ public record InformeEvaluacion(
         BigDecimal costoUsd,
         BigDecimal costoEstimadoCorridaCompletaUsd
 ) {
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public Corrida10G getOrigen10G() {
+        return Corrida10G.actual(modo);
+    }
+
     public record MetricaRecuperacion(int evaluadas, double recall3, double mrr, List<String> fueraDelTop3) {
     }
 
@@ -96,11 +101,65 @@ public record InformeEvaluacion(
     }
 
     public void escribir() throws IOException {
-        Path directorio = Path.of("target", "evaluacion");
+        escribir(Path.of("target", "evaluacion"), null);
+    }
+
+    /** Conserva los dos archivos privados de 8H y agrega las métricas de RF-41 por motor. */
+    public void escribir(MetricasEvaluacion metricas) throws IOException {
+        escribir(Path.of("target", "evaluacion"), metricas);
+    }
+
+    void escribir(Path directorio, MetricasEvaluacion metricas) throws IOException {
         Files.createDirectories(directorio);
         JsonMapper json = JsonMapper.builder().build();
         Files.writeString(directorio.resolve(modo + ".json"), json.writerWithDefaultPrettyPrinter().writeValueAsString(this), StandardCharsets.UTF_8);
         Files.writeString(directorio.resolve(modo + ".md"), markdown(), StandardCharsets.UTF_8);
+        if (metricas != null) {
+            var informe = metricas.informe();
+            String nombre = modo + "-metricas-" + informe.motor();
+            Files.writeString(directorio.resolve(nombre + ".json"),
+                    json.writerWithDefaultPrettyPrinter().writeValueAsString(informe), StandardCharsets.UTF_8);
+            Files.writeString(directorio.resolve(nombre + ".md"), markdownMetricas(informe), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static String markdownMetricas(MetricasEvaluacion.Informe informe) {
+        var consumo = informe.consumo();
+        StringBuilder md = new StringBuilder("# Métricas RF-41 — ").append(informe.motor())
+                .append(informe.simulado() ? " (simulación)" : "").append("\n\n")
+                .append("En total se hicieron ").append(consumo.llamadas()).append(" llamadas, con ")
+                .append(consumo.correctas()).append(" correctas y ").append(consumo.fallidas()).append(" fallidas. ")
+                .append("Se registraron ").append(consumo.tokensEntrada()).append(" tokens de entrada y ")
+                .append(consumo.tokensSalida()).append(" de salida por un costo estimado de ")
+                .append(consumo.costoUsd()).append(" USD. Faltó el uso completo en ")
+                .append(consumo.sinUsoInformado()).append(" llamadas.\n\n")
+                .append("El costo incluye solo los tokens informados. El total ya incluye las llamadas del informe por pregunta. ")
+                .append("Cada llamada fuera de un turno se cuenta como una medición auxiliar.\n\n")
+                .append("## Por etapa\n\n")
+                .append("| Etapa | Mediciones | p50 ms | p95 ms | Rondas principales | Correctas | Fallidas | Sin uso completo | Entrada | Salida | USD | Herramientas solicitadas | Ejecutadas | Turnos sin conteo |\n")
+                .append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n");
+        for (var r : informe.resumen()) {
+            md.append("| ").append(r.etapa()).append(" | ").append(r.turnos()).append(" | ")
+                    .append(r.p50Ms()).append(" | ").append(r.p95Ms()).append(" | ")
+                    .append(r.rondasPrincipales()).append(" | ").append(r.correctas()).append(" | ")
+                    .append(r.fallidas()).append(" | ").append(r.sinUsoInformado()).append(" | ")
+                    .append(r.tokensEntrada()).append(" | ").append(r.tokensSalida()).append(" | ")
+                    .append(r.costoUsd()).append(" | ").append(r.herramientasSolicitadas()).append(" | ")
+                    .append(r.herramientas()).append(" | ").append(r.turnosSinConteoHerramientas()).append(" |\n");
+        }
+        md.append("\n## Por turno\n\n")
+                .append("| N.º | Caso | Etapa | Duración ms | Correctas | Fallidas | Sin uso completo | Entrada | Salida | USD | Herramientas solicitadas | Ejecutadas |\n")
+                .append("|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n");
+        for (var t : informe.turnos()) {
+            md.append("| ").append(t.numero()).append(" | ").append(t.id() == null ? "—" : t.id())
+                    .append(" | ").append(t.etapa()).append(" | ").append(t.duracionMs()).append(" | ")
+                    .append(t.correctas()).append(" | ").append(t.fallidas()).append(" | ")
+                    .append(t.sinUsoInformado()).append(" | ").append(t.tokensEntrada()).append(" | ")
+                    .append(t.tokensSalida()).append(" | ").append(t.costoUsd()).append(" | ")
+                    .append(t.herramientasSolicitadas()).append(" | ")
+                    .append(t.herramientas() == null ? "—" : t.herramientas()).append(" |\n");
+        }
+        return md.toString();
     }
 
     private String markdown() {

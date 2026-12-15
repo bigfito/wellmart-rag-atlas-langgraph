@@ -9,6 +9,7 @@ import cloud.bigfito.rag.model.busqueda.ColeccionConocimiento;
 import cloud.bigfito.rag.model.busqueda.ResultadoFuente;
 import cloud.bigfito.rag.model.conversacion.VistaFrase;
 import cloud.bigfito.rag.model.copiloto.TipoFrase;
+import cloud.bigfito.rag.service.busqueda.BusquedaConocimientoService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -18,6 +19,7 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.session.SessionEvent;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 /**
  * Pruebas de las comprobaciones de RF-08: frase copiada, frases de enlace y cifras.
@@ -96,6 +98,71 @@ class VerificadorRespuestaTests {
         VerificadorRespuesta.Resultado r = verificar("hola",
                 new SalidaModelo.FraseModelo("Hola, con gusto te ayudo.", TipoFrase.ENLACE, null, null));
         assertThat(r.tieneRespaldo()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Por el tipo de incidencia, la solicitud debe escalarse.",
+            "Hay que escalar el reclamo al equipo correspondiente.",
+            "Se deberá derivar la consulta a supervisión.",
+            "Es imprescindible que se escale la incidencia.",
+            "Es necesario remitirlo al área responsable.",
+            "EL ESCALAMIENTO ES OBLIGATORIO.",
+            "Esto requiere revisión humana.",
+            "El caso necesita escalarse.",
+            "¿El caso necesita escalarse?",
+            "¿Necesita ayuda para escalar el caso de forma obligatoria?",
+            "¿El cliente necesita ayuda para escalar el caso? Hay que escalarlo.",
+            "El caso debe escalarse. ¿Requiere apoyo para derivarlo?",
+            "La solicitud tiene que ser canalizada a otro equipo.",
+            "Por favor, escala el reporte a supervisión."
+    })
+    void descartaLaObligacionDeEscalarSinCitaEnCualquierSeccion(String texto) {
+        var enlace = new SalidaModelo.FraseModelo(texto, TipoFrase.ENLACE, null, null);
+        var documentada = deFuente("El reembolso tarda hasta 10 días hábiles.",
+                "se emiten en un máximo de 10 días hábiles");
+        var salida = new SalidaModelo(true, List.of(documentada, enlace), List.of(enlace), List.of(enlace),
+                null, null, "conflicto_politicas");
+
+        var r = verificador.verificar(salida, "reembolso", List.of(fuente), f -> true);
+
+        assertThat(r.tieneRespaldo()).isTrue();
+        assertThat(r.respuestaDirecta()).extracting(f -> f.texto()).containsExactly(documentada.texto());
+        assertThat(r.detalles()).isEmpty();
+        assertThat(r.condiciones()).isEmpty();
+        assertThat(r.descartes()).hasSize(3).allSatisfy(motivo ->
+                assertThat(motivo).contains("escalamiento sin cita").doesNotContain(texto));
+        var decisor = new DecisorEscalamiento(mock(BusquedaConocimientoService.class));
+        assertThat(decisor.decidir(salida.motivoEscalamiento(), r.citas()).orElseThrow().motivo())
+                .isEqualTo("un conflicto entre políticas");
+    }
+
+    @Test
+    void conservaEscalamientoDocumentadoCortesiaYPreguntasSinImponerLaDerivacion() {
+        String regla = "El informe debe escalarse a supervisión.";
+        var politica = new ResultadoFuente(
+                1, 0.8d, "POL-TEST-001#1", ColeccionConocimiento.POLICY, "POL-TEST-001", 1,
+                "Atención", "Informes", regla, null, regla,
+                "policy", "service", 1, "global", "es", "2026-12-10", null, null, "active", 1, false, null);
+        var salida = new SalidaModelo(true,
+                List.of(new SalidaModelo.FraseModelo(regla, TipoFrase.FUENTE, politica.id(), regla)),
+                List.of(new SalidaModelo.FraseModelo("Gracias por avisarnos.", TipoFrase.ENLACE, null, null),
+                        new SalidaModelo.FraseModelo("¿El cliente necesita ayuda para escalar el caso?",
+                                TipoFrase.ENLACE, null, null),
+                        new SalidaModelo.FraseModelo("¿Requiere apoyo para derivarlo?",
+                                TipoFrase.ENLACE, null, null),
+                        new SalidaModelo.FraseModelo("¿Quieres que te explique cómo escalarlo?",
+                                TipoFrase.ENLACE, null, null)),
+                List.of(new SalidaModelo.FraseModelo("Debes confirmar el folio. ¿Deseas solicitar una derivación?",
+                        TipoFrase.ENLACE, null, null)), null);
+
+        var r = verificador.verificar(salida, "informe", List.of(politica), f -> true);
+
+        assertThat(r.descartes()).isEmpty();
+        assertThat(r.citas()).containsExactly(politica);
+        assertThat(r.respuestaDirecta()).extracting(f -> f.texto()).containsExactly(regla);
+        assertThat(r.detalles()).hasSize(4);
+        assertThat(r.condiciones()).hasSize(1);
     }
 
     @Test

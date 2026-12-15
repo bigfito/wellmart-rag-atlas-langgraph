@@ -1,0 +1,57 @@
+{
+  "moneda": "USD",
+  "estimacion": true,
+  "autorizaGasto": false,
+  "modelo": "claude-opus-5-5",
+  "limiteActualPorProceso": "0.50",
+  "tarifasPorMillon": {
+    "entrada": "4.0",
+    "salida": "20.0"
+  },
+  "referencia8H": {
+    "costoUsd": "4.215484",
+    "solicitudes": 69,
+    "tokensEntrada": 823861,
+    "tokensSalida": 46002
+  },
+  "rf41": {
+    "llamadasPrincipales": 41,
+    "llamadasPrevias": 2,
+    "llamadasJuez": 30,
+    "totalLlamadas": 73,
+    "costoPorGeneracion": "0.088",
+    "costoPorJuicio": "0.098",
+    "subtotal": "6.724"
+  },
+  "demostracion": {
+    "llamadas": {
+      "saludos": 2,
+      "documental": 1,
+      "sin_evidencia": 1,
+      "preferencia": 1,
+      "pedido_y_resultado": 2,
+      "aislamiento": 1
+    },
+    "subtotal": "0.704"
+  },
+  "inferencia": {
+    "llamadas": 81,
+    "subtotal": "7.428",
+    "conMargen25": "9.28500",
+    "siDuplicaSalidaGeneracion": "9.468"
+  },
+  "infraestructuraIlustrativa": {
+    "horas": 4,
+    "precioHoraM20": "0.20",
+    "computo": "0.80",
+    "tokensVoyage4": 1000000,
+    "vectoresSinCredito": "0.06"
+  },
+  "totalOrientativo": "8.288",
+  "excluidos": [
+    "transferencia",
+    "impuestos",
+    "almacenamiento adicional",
+    "repeticiones"
+  ]
+}

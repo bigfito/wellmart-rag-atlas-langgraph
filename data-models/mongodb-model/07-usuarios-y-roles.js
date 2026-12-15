@@ -33,6 +33,8 @@ const privilegiosApp = [
   { resource: { db: BASE, collection: "session" }, actions: lecturaYEscritura },
   { resource: { db: BASE, collection: "session_event" }, actions: lecturaYEscritura },
   { resource: { db: BASE, collection: "customer_memory" }, actions: lecturaYEscritura },
+  // Igual que el rol Atlas gestionado en langgraph/terraform/usuarios.tf. El borrado es administrativo.
+  { resource: { db: BASE, collection: "agent_execution" }, actions: ["find", "insert", "update"] },
 ];
 
 const privilegiosAlta = [

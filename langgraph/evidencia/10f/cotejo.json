@@ -1,0 +1,22 @@
+{
+  "diferencias": {},
+  "ejecuciones": 43,
+  "estados": {
+    "CANCELLED": 4,
+    "COMPLETED": 26,
+    "FAILED": 13
+  },
+  "interrumpidas_sin_pregunta": 2,
+  "motivos": {
+    "INTERRUPTED": 5,
+    "LIMIT": 1,
+    "PROTOCOL": 6,
+    "TRANSPORT": 1
+  },
+  "motores": {
+    "java": 6,
+    "langgraph": 37
+  },
+  "pares": 41,
+  "sesiones": 33
+}

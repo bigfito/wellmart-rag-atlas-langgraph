@@ -1,0 +1,74 @@
+{
+  "banco": {
+    "dimensiones": {
+      "abstencion": 4,
+      "cliente": 16,
+      "critico": 9,
+      "documental": 19,
+      "escalamiento": 2,
+      "exclusiones": 8,
+      "herramienta": 11,
+      "historial": 1,
+      "memoria": 2
+    },
+    "grupos": {
+      "Acciones no permitidas": 2,
+      "Documentos no vigentes": 2,
+      "Escalamiento": 2,
+      "Memoria": 3,
+      "Pedidos y productos": 4,
+      "Pol\u00edtica y pedido": 5,
+      "Sin respuesta en las fuentes": 3,
+      "Una pol\u00edtica o FAQ": 5,
+      "Varias pol\u00edticas": 4
+    },
+    "total": 30
+  },
+  "certificado": false,
+  "estado": "ensayo_offline",
+  "historico8H": {
+    "consumo": {
+      "costoUsd": 4.07716,
+      "tokensEntrada": 793590,
+      "tokensSalida": 45140
+    },
+    "contadorConAuxiliares": {
+      "costoUsd": 4.215484,
+      "solicitudes": 69,
+      "tokensEntrada": 823861,
+      "tokensSalida": 46002
+    },
+    "latenciaMs": {
+      "mediana": 15488.5,
+      "p95": 23872
+    },
+    "recuperacion": {
+      "hibrida": {
+        "aciertos": 18,
+        "evaluadas": 19,
+        "mrr": 0.7368,
+        "recall3": 0.947368
+      },
+      "semantica": {
+        "aciertos": 17,
+        "evaluadas": 19,
+        "mrr": 0.7982,
+        "recall3": 0.894737
+      },
+      "texto": {
+        "aciertos": 14,
+        "evaluadas": 19,
+        "mrr": 0.5132,
+        "recall3": 0.736842
+      }
+    }
+  },
+  "mediciones10G": null,
+  "procedencia8H": {
+    "consumo": "csv",
+    "contadorConAuxiliares": "informe_agregado",
+    "latenciaMs": "csv",
+    "recuperacion": "informe_agregado"
+  },
+  "revisiones10G": 0
+}

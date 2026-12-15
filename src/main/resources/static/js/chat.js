@@ -419,10 +419,13 @@
     fijarOcupado(false);
     texto.focus({ preventScroll: true });
   }
-  function ofrecerTexto(e, mensaje) {
-    // El fallo quedó confirmado. Tanto reintentar en híbrida como elegir texto son envíos nuevos.
+  function renovarEnvio() {
     document.getElementById("envio-id").value = nuevoEnvioId();
     huellaEnvio = null;
+  }
+  function ofrecerTexto(e, mensaje) {
+    // El fallo quedó confirmado. Tanto reintentar en híbrida como elegir texto son envíos nuevos.
+    renovarEnvio();
     quitarAvisoRed();
     quitarAvisosServicioObsoletos();
     var aviso = crear("li", "alert alert-warning");
@@ -447,6 +450,14 @@
     quitarPendientes();
     terminarEjecucion(e);
     nuevoAviso.hidden = true;
+    if (datos && datos.motivo === "INTERRUMPIDA_SIN_PREGUNTA") {
+      renovarEnvio();
+      var aviso = crear("div", "alert alert-warning", datos.mensaje || "El envío se interrumpió. Puedes volver a enviar tu consulta.");
+      aviso.id = "thread-system-error";
+      aviso.setAttribute("role", "alert");
+      mostrarErrorGeneral(aviso);
+      return;
+    }
     if (datos && datos.motivo === "VECTORES_NO_DISPONIBLES" && e.modo !== "texto") {
       ofrecerTexto(e, datos.mensaje);
       return;
@@ -593,8 +604,7 @@
     var fuentesAnteriores = document.getElementById("retrieved-sources");
     if (fuentesAnteriores) { fuentesAnteriores.remove(); }
     if (window.WellmartFuentes) { window.WellmartFuentes.preparar(); }
-    document.getElementById("envio-id").value = nuevoEnvioId();
-    huellaEnvio = null;
+    renovarEnvio();
     anunciarActividad("Turno cancelado. Tu pregunta se ha conservado.");
     terminarEjecucion(e);
     refrescarIconos();

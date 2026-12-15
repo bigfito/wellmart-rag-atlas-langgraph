@@ -37,7 +37,7 @@ import org.springframework.ai.session.SessionEvent;
  *       oración de la memoria que la respalda, toda cifra suya está en esa
  *       memoria y no afirma reglas, permisos, obligaciones, costos, plazos ni derechos.
  *       Si no, se quita.</li>
- *   <li>Una frase de enlace no puede llevar cifras. Si las lleva, se quita.</li>
+ *   <li>Un enlace no puede llevar cifras, rectificar respuestas ni imponer un escalamiento.</li>
  *   <li>Una frase de recuerdo ({@code CONVERSACION}, RF-56) se comprueba contra los eventos
  *       originales de turnos anteriores de la conversación activa: frase, autor, orden, negación
  *       y cifras. Ni el resumen ni el modelo bastan como prueba, y la pregunta del turno en curso
@@ -54,6 +54,21 @@ public class VerificadorRespuesta {
     /** Números escritos con dígitos, con separadores de miles o decimales: 30, 1,250.00, 2.5. */
     private static final Pattern NUMERO = Pattern.compile("\\d+(?:[.,]\\d+)*");
     private static final Pattern DIGITO = Pattern.compile("\\d");
+    // El motivo estructurado de RF-21 no acredita por sí solo una obligación en el texto.
+    private static final Pattern OBLIGACION = Pattern.compile(
+            "\\b(?:deb(?:o|es?|emos|en|era[ns]?|eria[ns]?)|tiene[ns]? que|tenemos que|hay que|han? de"
+            + "|obligatori[oa]s?|obligacion|necesari[oa]s?|imprescindible|es preciso|indispensable"
+            + "|requieren?|exigen?|necesitan?|corresponde|procede|amerita)\\b");
+    private static final Pattern ESCALAMIENTO = Pattern.compile(
+            "\\b(?:(?:escala|deriva|canaliza|remiti)(?:r(?:se|l[oa]s?)?|d[oa]s?)"
+            + "|se (?:escale|derive|canalice|remita)n?"
+            + "|escalamientos?|escalacion(?:es)?|derivacion(?:es)?|canalizacion|remision"
+            + "|(?:revision|intervencion|atencion) humana)\\b");
+    private static final Pattern ORDEN_DE_ESCALAR = Pattern.compile(
+            "^(?:por favor )?(?:escala|escale|deriva|derive|canaliza|canalice|remite|remita)"
+            + "(?:l[oa]s?| (?:el|la|este|esta|al|a))\\b");
+    private static final Pattern PREGUNTA_DE_AYUDA = Pattern.compile(
+            "\\b(?:necesitan?|requieren?)\\s+(?=(?:ayuda|apoyo|asistencia|orientacion)\\s+para\\b[^¿?!.;]*\\?)");
     /**
      * Fórmulas con las que una frase ENLACE corrige o rectifica una respuesta anterior. Una
      * corrección es un dato y requiere cita.
@@ -485,6 +500,10 @@ public class VerificadorRespuesta {
                 }
                 if (esCorreccionDeRespuestaAnterior(texto)) {
                     descartes.add(donde + ": frase de enlace que corrige o desmiente sin cita");
+                    continue;
+                }
+                if (imponeEscalamiento(texto)) {
+                    descartes.add(donde + ": frase de enlace que exige escalamiento sin cita");
                     continue;
                 }
                 aprobadas.add(FraseRespuesta.enlace(texto));
@@ -1035,6 +1054,19 @@ public class VerificadorRespuesta {
                 .replaceAll("\\s+", " ")
                 .trim();
         return t.replaceAll("^[\\s.,;:\"'¡!¿?()]+|[\\s.,;:\"'¡!¿?()]+$", "");
+    }
+
+    static boolean imponeEscalamiento(String texto) {
+        // En «¿necesita ayuda para…?» la necesidad se refiere a la ayuda. Conservamos cualquier
+        // otra obligación, incluso dentro de la misma pregunta, antes de retirar los signos.
+        String limpio = PREGUNTA_DE_AYUDA.matcher(quitarAcentos(texto.toLowerCase(ESPANOL))).replaceAll("");
+        for (String clausula : dividirClausulas(normalizar(limpio))) {
+            if (ORDEN_DE_ESCALAR.matcher(clausula).find()
+                    || (OBLIGACION.matcher(clausula).find() && ESCALAMIENTO.matcher(clausula).find())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean esCorreccionDeRespuestaAnterior(String texto) {

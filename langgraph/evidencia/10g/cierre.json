@@ -1,0 +1,33 @@
+{
+  "fecha": "2026-12-15",
+  "zona": "America/Mexico_City",
+  "inicioTerraform": "12:34:43",
+  "altaConfirmada": "12:47:31",
+  "inicioRetirada": "13:21:16",
+  "retiradaConfirmada": "13:25:31",
+  "infraestructura": {
+    "nivel": "M20",
+    "proveedor": "GCP",
+    "region": "CENTRAL_US",
+    "estadoTerraform": "DESTROY_OK",
+    "recursosTerraform": 0,
+    "clustersProyectoTemporal": 0,
+    "operadoresTemporales": 0,
+    "ejecucionesActivas": 0
+  },
+  "local": {
+    "clonPostgres18Detenido": true,
+    "volumenConservado": true,
+    "serviciosRestauradosSanos": 3
+  },
+  "costosUSD": {
+    "autorizado": 12,
+    "estimadoInferencia": 7.995676,
+    "referenciaM20UnaHora": 0.19,
+    "escenarioVoyageUnMillon": 0.06,
+    "estimadoEscenario": 8.245676,
+    "facturaFinal": null
+  },
+  "revisionesHumanas": 0,
+  "certificado": false
+}

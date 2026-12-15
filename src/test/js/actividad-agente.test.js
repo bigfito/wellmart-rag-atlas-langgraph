@@ -870,6 +870,84 @@ test("preguntas repetidas solo se recuperan con una respuesta o instante inequí
   }
 });
 
+const interrupcionSinPregunta = {
+  motivo: "INTERRUMPIDA_SIN_PREGUNTA",
+  mensaje: "El envío se interrumpió. Conservamos tu consulta para que puedas volver a enviarla."
+};
+
+test("I05 solo el reenvío voluntario de una reserva interrumpida sin pregunta usa otro UUID", async () => {
+  const env = entorno();
+  const doc = env.contexto.document;
+  const anterior = env.lista.appendChild(new Elemento("li"));
+  anterior.className = "thread-item-operator";
+  env.texto.value = "  consulta  ";
+  await iniciarRepetido(env, "FALLIDA", interrupcionSinPregunta);
+
+  assert.equal(env.peticiones.length, 2);
+  assert.equal(doc.getElementById("envio-id").value, "uuid-1");
+  assert.equal(doc.getElementById("thread-system-error").textContent, interrupcionSinPregunta.mensaje);
+  assert.equal(doc.getElementById("chat-error-red"), null);
+  assert.equal(doc.getElementById("chat-historial"), env.historial);
+  assert.deepEqual(env.lista.children, [anterior]);
+  assert.equal(doc.getElementById("retrieved-sources"), env.fuentes);
+  assert.equal(env.actividad.hidden, true);
+  assert.equal(env.aviso.hidden, true);
+  assert.equal(env.texto.value, "  consulta  ");
+  assert.equal(env.texto.disabled, false);
+  assert.equal(env.boton.disabled, false);
+
+  env.enviar();
+  assert.equal(env.peticiones.length, 3);
+  assert.equal(env.peticiones[2].opciones.method, "POST");
+  assert.equal(env.peticiones[2].opciones.body.datos.envioId, "uuid-1");
+  assert.equal(env.peticiones[2].opciones.body.datos.consulta, "  consulta  ");
+  assert.equal(env.peticiones[2].opciones.body.datos.modo, "hibrida");
+  assert.equal(doc.getElementById("thread-system-error"), null);
+});
+
+test("I05 recuperar tras expirar el canal respeta el borrador editado y no reenvía la pregunta", async () => {
+  const env = entorno();
+  const canal = await iniciar(env);
+  canal.terminar();
+  await asentar();
+  env.peticiones[2].resolve({ ok: false, status: 410 });
+  await asentar();
+  env.texto.value = "borrador nuevo";
+  env.recuperar.click();
+  respuestaJson(env, 3, 200, estadoEjecucion("FALLIDA", interrupcionSinPregunta));
+  await asentar();
+  assert.equal(env.texto.value, "borrador nuevo");
+  assert.equal(env.contexto.document.getElementById("envio-id").value, "uuid-1");
+  assert.equal(env.lista.children.length, 0);
+  assert.equal(env.peticiones.length, 4);
+  assert.equal(env.peticiones.filter(p => p.opciones.method === "POST").length, 1);
+  env.enviar();
+  assert.equal(env.peticiones[4].opciones.body.datos.envioId, "uuid-1");
+  assert.equal(env.peticiones[4].opciones.body.datos.consulta, "borrador nuevo");
+});
+
+test("I05 un fallo genérico conserva el UUID y un GET obsoleto no autoriza renovarlo", async () => {
+  for (const caso of ["generico", "desconectado", "cliente", "conversacion", "ejecucion"]) {
+    const env = entorno();
+    env.enviar();
+    respuestaJson(env, 0, 202, { ...ejecucion("FALLIDA"), repetido: true });
+    await asentar();
+    const datos = estadoEjecucion("FALLIDA", caso === "generico" ? {} : interrupcionSinPregunta);
+    if (caso === "cliente") env.panel.dataset.clienteId = "8";
+    if (caso === "conversacion") env.panel.dataset.conversacionId = "conv-B";
+    if (caso === "ejecucion") datos.executionId = "otra";
+    if (caso === "desconectado") respuestaJson(env, 1, 409, { error: "desconectado" });
+    else respuestaJson(env, 1, 200, datos);
+    await asentar();
+    assert.equal(env.peticiones.length, 2);
+    assert.equal(env.contexto.document.getElementById("envio-id").value, "envio-1");
+    assert.equal(env.contexto.document.getElementById("thread-system-error"), null);
+    assert.equal(env.texto.value, "consulta");
+    assert.equal(env.lista.querySelector("[data-envio-pendiente]"), null);
+    assert.equal(env.boton.disabled, false);
+  }
+});
+
 test("un fallo persistido mantiene la consulta editable y quita fuentes antiguas", async () => {
   const env = entorno();
   const turno = turnoFallido();

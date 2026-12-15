@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import cloud.bigfito.rag.config.memoria.MemoriaProperties;
+import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.MessageType;
@@ -46,6 +47,16 @@ public class TurnoMemoriaSessionService implements SessionService {
     );
 
     private final SessionService delegado;
+    private @Nullable ServicioAdmisionEjecucion admision;
+
+    @Autowired(required = false)
+    void configurarAdmision(ServicioAdmisionEjecucion admision) {
+        this.admision = admision;
+    }
+
+    @Nullable ServicioAdmisionEjecucion admision() {
+        return admision;
+    }
     private final ThreadLocal<ContextoTurnoActivo> contextoActual = new ThreadLocal<>();
 
     @Autowired
@@ -105,33 +116,48 @@ public class TurnoMemoriaSessionService implements SessionService {
     @Override
     public void appendEvent(SessionEvent event) {
         ContextoTurnoActivo ctx = contextoActual.get();
-        SessionEvent enriquecido = event;
-        boolean pregunta = false;
-        if (ctx != null && ctx.sessionId().equals(event.getSessionId())) {
-            enriquecido = enriquecerConTurno(event, ctx);
-            pregunta = enriquecido.hasMessage() && enriquecido.getMessageType() == MessageType.USER;
-        }
-        if (!pregunta) {
-            delegado.appendEvent(enriquecido);
+        if (ctx == null || !ctx.sessionId().equals(event.getSessionId())) {
+            if (admision == null || !event.hasMessage()) {
+                delegado.appendEvent(event);
+            }
             return;
         }
-        SessionEvent preguntaEvento = enriquecido;
-        ContextoTurnoActivo ambito = ctx;
+        // El filtro USER de Spring AI también puede entregar llamadas de herramienta como ASSISTANT.
+        if (!event.hasMessage() || event.getMessageType() != MessageType.USER) {
+            if (admision == null && (!event.hasMessage() || event.getMessageType() != MessageType.ASSISTANT
+                    || event.hasToolCalls())) {
+                delegado.appendEvent(enriquecerConTurno(event, ctx));
+            }
+            return;
+        }
+        SessionEvent preguntaEvento = enriquecerConTurno(event, ctx);
         cloud.bigfito.rag.service.actividad.ActividadTurno.actual().enExclusiva(
-                () -> confirmarPregunta(ambito, preguntaEvento));
+                () -> confirmarPregunta(ctx, preguntaEvento));
     }
 
     private void confirmarPregunta(ContextoTurnoActivo ctx, SessionEvent evento) {
-        if (cloud.bigfito.rag.service.actividad.ActividadTurno.actual().marcaTomada()) {
+        if (ctx.preguntaGuardada().get() || cloud.bigfito.rag.service.actividad.ActividadTurno.actual().marcaTomada()) {
             return;
         }
-        delegado.appendEvent(evento);
+        if (admision == null) {
+            delegado.appendEvent(evento);
+        } else {
+            admision.preguntar(ctx.turnId(), evento);
+        }
         ctx.preguntaGuardada().set(true);
         cloud.bigfito.rag.service.actividad.ActividadTurno.actual().preguntaGuardada(true);
     }
 
     @Override
     public boolean appendEvents(String sessionId, List<SessionEvent> events, long expectedVersion) {
+        ContextoTurnoActivo ctx = contextoActual.get();
+        if (admision != null && ctx != null && events.stream().anyMatch(SessionEvent::hasMessage)) {
+            if (!ctx.sessionId().equals(sessionId) || delegado.getEventVersion(sessionId) != expectedVersion) {
+                return false;
+            }
+            events.stream().filter(SessionEvent::hasMessage).forEach(this::appendEvent);
+            return true;
+        }
         return delegado.appendEvents(sessionId, events, expectedVersion);
     }
 
@@ -167,11 +193,12 @@ public class TurnoMemoriaSessionService implements SessionService {
 
     private static SessionEvent enriquecerConTurno(SessionEvent event, ContextoTurnoActivo ctx) {
         Map<String, Object> meta = new LinkedHashMap<>(event.getMetadata());
-        meta.putIfAbsent("turn_id", ctx.turnId());
-        meta.putIfAbsent("search_type", ctx.searchType());
+        meta.put("turn_id", ctx.turnId());
+        meta.put("search_type", ctx.searchType());
 
         SessionEvent.Builder builder = SessionEvent.builder()
-                .id(event.getId())
+                .id(event.hasMessage() && event.getMessageType() == MessageType.USER
+                        ? "question/" + ctx.turnId() : event.getId())
                 .sessionId(event.getSessionId())
                 .timestamp(event.getTimestamp())
                 .type(event.getType())

@@ -1,0 +1,30 @@
+{
+  "active": 0,
+  "checks": {
+    "busqueda": 7,
+    "ordinarios": 19,
+    "ttl": 3
+  },
+  "collections": {
+    "USUARIO": 0,
+    "agent_execution": 0,
+    "customer_memory": 0,
+    "faq": 87,
+    "policy": 228,
+    "session": 0,
+    "session_event": 0
+  },
+  "corte": {
+    "faq": "e3bbb1aaf95cdd5895d2903e0d66bca1ccf5126456bd6bd89d39b26386d3ff23",
+    "policy": "ad7346c3b998f9a0f5e448e0e84fbea24e18aad9e4f176b59fe6ff25a4faa0e1"
+  },
+  "ready": [
+    "faq_text_index",
+    "faq_vector_index",
+    "memory_vector_index",
+    "policy_text_index",
+    "policy_vector_index",
+    "session_text_index",
+    "session_vector_index"
+  ]
+}

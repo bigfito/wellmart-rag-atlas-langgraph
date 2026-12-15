@@ -1,0 +1,213 @@
+{
+  "options": {
+    "validator": {
+      "$and": [
+        {
+          "$jsonSchema": {
+            "bsonType": "object",
+            "properties": {
+              "_id": {
+                "bsonType": "string",
+                "minLength": 1
+              },
+              "session_id": {
+                "bsonType": "string",
+                "minLength": 1
+              },
+              "turn_id": {
+                "bsonType": "string",
+                "minLength": 1
+              },
+              "created_at": {
+                "bsonType": "date"
+              },
+              "updated_at": {
+                "bsonType": "date"
+              },
+              "deadline_at": {
+                "bsonType": "date"
+              },
+              "expires_at": {
+                "bsonType": "date"
+              },
+              "idempotency_key": {
+                "bsonType": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "engine": {
+                "enum": [
+                  "java",
+                  "langgraph"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "RUNNING",
+                  "RECONCILING",
+                  "COMPLETED",
+                  "CANCELLED",
+                  "FAILED"
+                ]
+              },
+              "active": {
+                "bsonType": "bool"
+              },
+              "version": {
+                "bsonType": "long",
+                "minimum": 1
+              },
+              "protocol": {
+                "enum": [
+                  2
+                ]
+              },
+              "model_rounds": {
+                "bsonType": "int",
+                "minimum": 0,
+                "maximum": 4
+              },
+              "tool_calls": {
+                "bsonType": "int",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "outcome": {
+                "enum": [
+                  "LOCAL",
+                  "ANSWER",
+                  "ABSTAIN",
+                  "FAILED",
+                  "CANCELLED"
+                ]
+              },
+              "reason": {
+                "enum": [
+                  "AUTH",
+                  "PROTOCOL",
+                  "LIMIT",
+                  "GRAPH",
+                  "TRANSPORT",
+                  "TIMEOUT",
+                  "SERVICE",
+                  "MODEL",
+                  "VECTOR",
+                  "STORE",
+                  "INTERRUPTED"
+                ]
+              }
+            },
+            "required": [
+              "_id",
+              "session_id",
+              "turn_id",
+              "created_at",
+              "updated_at",
+              "deadline_at",
+              "expires_at",
+              "idempotency_key",
+              "engine",
+              "status",
+              "active",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "$or": [
+            {
+              "engine": "java",
+              "protocol": {
+                "$exists": false
+              }
+            },
+            {
+              "engine": "langgraph",
+              "protocol": 2
+            }
+          ]
+        },
+        {
+          "$or": [
+            {
+              "active": true,
+              "status": {
+                "$in": [
+                  "RUNNING",
+                  "RECONCILING"
+                ]
+              },
+              "outcome": {
+                "$exists": false
+              }
+            },
+            {
+              "active": false,
+              "status": "COMPLETED",
+              "outcome": {
+                "$in": [
+                  "LOCAL",
+                  "ANSWER",
+                  "ABSTAIN"
+                ]
+              }
+            },
+            {
+              "active": false,
+              "status": "FAILED",
+              "outcome": "FAILED"
+            },
+            {
+              "active": false,
+              "status": "CANCELLED",
+              "outcome": "CANCELLED"
+            }
+          ]
+        }
+      ]
+    },
+    "validationLevel": "strict",
+    "validationAction": "error"
+  },
+  "indexes": [
+    {
+      "key": {
+        "idempotency_key": 1
+      },
+      "name": "envio_unico",
+      "unique": true
+    },
+    {
+      "key": {
+        "turn_id": 1
+      },
+      "name": "turno_unico",
+      "unique": true
+    },
+    {
+      "key": {
+        "session_id": 1
+      },
+      "name": "activa_por_hilo",
+      "unique": true,
+      "partialFilterExpression": {
+        "active": true
+      }
+    },
+    {
+      "key": {
+        "session_id": 1,
+        "created_at": -1
+      },
+      "name": "ejecuciones_hilo"
+    },
+    {
+      "key": {
+        "expires_at": 1
+      },
+      "name": "ejecucion_ttl",
+      "expireAfterSeconds": 0
+    }
+  ],
+  "search": []
+}

@@ -42,6 +42,7 @@ import cloud.bigfito.rag.model.memoriacliente.RecuperacionMemorias;
 import cloud.bigfito.rag.model.memoriacliente.VistaPropuestaMemoria;
 import cloud.bigfito.rag.repository.memoria.MongoSessionRepository;
 import cloud.bigfito.rag.service.cliente.ClienteService;
+import cloud.bigfito.rag.service.copiloto.CopilotoService;
 import cloud.bigfito.rag.service.copiloto.MensajeConexion;
 import cloud.bigfito.rag.service.embeddings.EmbeddingsService;
 import org.jspecify.annotations.Nullable;
@@ -527,11 +528,16 @@ public class ConversacionMemoriaService {
         if (!cloud.bigfito.rag.service.actividad.ActividadTurno.actual().aceptarResultado()) {
             return;
         }
+        if (sessionService.admision() != null && respuesta.estado() == EstadoRespuestaCopiloto.FALLO_MODELO) {
+            registrarTurnoFallido(conversacionId, turnId, false, respuesta.consulta(), respuesta.tipoBusqueda(),
+                    MotivoFalloTurno.MODEL_ERROR, respuesta.fuentesEnviadas(), inicioTurno, mensajesPreviosVista, List.of());
+            return;
+        }
         String searchType = codigoSearchType(respuesta.tipoBusqueda());
         Instant fin = respuesta.instante();
 
         SessionEvent eventoPregunta = SessionEvent.builder()
-                .id(UUID.randomUUID().toString())
+                .id("question/" + turnId)
                 .sessionId(conversacionId)
                 .timestamp(inicioTurno)
                 .message(new UserMessage(respuesta.consulta()))
@@ -551,14 +557,17 @@ public class ConversacionMemoriaService {
                 busqueda
         );
         SessionEvent eventoRespuesta = SessionEvent.builder()
-                .id(UUID.randomUUID().toString())
+                .id("end/" + turnId)
                 .sessionId(conversacionId)
                 .timestamp(fin)
                 .message(new AssistantMessage(textoMostrado))
                 .metadata(metaRespuesta)
                 .build();
 
-        escribirEventosConReintento(conversacionId, List.of(eventoPregunta, eventoRespuesta));
+        boolean local = busqueda == BusquedaConocimiento.OMITIDA
+                || CopilotoService.MENSAJE_TEMA_AJENO.equals(respuesta.mensaje());
+        cerrarTurno(conversacionId, turnId, List.of(eventoPregunta, eventoRespuesta),
+                local ? "LOCAL" : "ABSTAIN", null);
         lineaTurno(turnId, respuesta.estado().name(), inicioTurno, fin, searchType, 0,
                 respuesta.citasVerificadas().size(), respuesta.descartes().size(),
                 respuesta.escalamiento() != null, null);
@@ -579,9 +588,9 @@ public class ConversacionMemoriaService {
     ) {
         String searchType = codigoSearchType(modalidad);
         List<SessionEvent> lote = new ArrayList<>(2);
-        if (!preguntaYaGuardada) {
+        if (!preguntaYaGuardada || sessionService.admision() != null) {
             lote.add(SessionEvent.builder()
-                    .id(UUID.randomUUID().toString())
+                    .id("question/" + turnId)
                     .sessionId(conversacionId)
                     .timestamp(inicioTurno)
                     .message(new UserMessage(consulta))
@@ -592,7 +601,7 @@ public class ConversacionMemoriaService {
                     .build());
         }
         lote.add(SessionEvent.builder()
-                .id(UUID.randomUUID().toString())
+                .id("end/" + turnId)
                 .sessionId(conversacionId)
                 .timestamp(Instant.now(clock))
                 .type(EVENTO_TURN_CANCELLED)
@@ -601,7 +610,7 @@ public class ConversacionMemoriaService {
                 .metadata("cancelled", true)
                 .metadata("mark", MARCA_PREGUNTA_CANCELADA)
                 .build());
-        escribirEventosConReintento(conversacionId, lote);
+        cerrarTurno(conversacionId, turnId, lote, "CANCELLED", null);
     }
 
     /**
@@ -624,9 +633,9 @@ public class ConversacionMemoriaService {
         }
         List<SessionEvent> lote = new ArrayList<>(2);
         String searchType = codigoSearchType(respuesta.tipoBusqueda());
-        if (!preguntaYaGuardada) {
+        if (!preguntaYaGuardada || sessionService.admision() != null) {
             lote.add(SessionEvent.builder()
-                    .id(UUID.randomUUID().toString())
+                    .id("question/" + turnId)
                     .sessionId(conversacionId)
                     .timestamp(inicioTurno)
                     .message(new UserMessage(respuesta.consulta()))
@@ -647,14 +656,15 @@ public class ConversacionMemoriaService {
                 BusquedaConocimiento.REALIZADA
         );
         lote.add(SessionEvent.builder()
-                .id(UUID.randomUUID().toString())
+                .id("end/" + turnId)
                 .sessionId(conversacionId)
                 .timestamp(respuesta.instante())
                 .message(new AssistantMessage(textoVerificado))
                 .metadata(metaRespuesta)
                 .build());
 
-        escribirEventosConReintento(conversacionId, lote);
+        cerrarTurno(conversacionId, turnId, lote,
+                respuesta.estado() == EstadoRespuestaCopiloto.CON_FUENTES ? "ANSWER" : "ABSTAIN", null);
         lineaTurno(turnId, respuesta.estado().name(), inicioTurno, respuesta.instante(), searchType,
                 llamadasHerramientas == null ? 0 : llamadasHerramientas.size(),
                 respuesta.citasVerificadas().size(), respuesta.descartes().size(),
@@ -706,9 +716,9 @@ public class ConversacionMemoriaService {
         String searchType = codigoSearchType(modalidad);
         List<SessionEvent> lote = new ArrayList<>(2);
 
-        if (!preguntaYaGuardada) {
+        if (!preguntaYaGuardada || sessionService.admision() != null) {
             lote.add(SessionEvent.builder()
-                    .id(UUID.randomUUID().toString())
+                    .id("question/" + turnId)
                     .sessionId(conversacionId)
                     .timestamp(inicioTurno)
                     .message(new UserMessage(consulta))
@@ -729,7 +739,7 @@ public class ConversacionMemoriaService {
                 memorias));
 
         lote.add(SessionEvent.builder()
-                .id(UUID.randomUUID().toString())
+                .id("end/" + turnId)
                 .sessionId(conversacionId)
                 .timestamp(fin)
                 .type(EVENTO_TURN_FAILED)
@@ -737,7 +747,12 @@ public class ConversacionMemoriaService {
                 .metadata(metaFallo)
                 .build());
 
-        escribirEventosConReintento(conversacionId, lote);
+        String codigo = switch (motivo) {
+            case TIMEOUT -> "TIMEOUT";
+            case ORCHESTRATION_ERROR -> "GRAPH";
+            default -> "MODEL";
+        };
+        cerrarTurno(conversacionId, turnId, lote, "FAILED", codigo);
         lineaTurno(turnId, "FALLO_MODELO", inicioTurno, fin, searchType,
                 llamadasHerramientas == null ? 0 : llamadasHerramientas.size(),
                 0, 0, false, motivo.codigo());
@@ -1149,10 +1164,29 @@ public class ConversacionMemoriaService {
     }
 
     private void compactarSiSuperaUmbral(String conversacionId) {
-        CompactionResult resultado = sessionService.compact(conversacionId, compactionTrigger, compactionStrategy);
+        CompactionResult resultado;
+        try {
+            resultado = sessionService.compact(conversacionId, compactionTrigger, compactionStrategy);
+        } catch (RuntimeException ex) {
+            if (sessionService.admision() == null) {
+                throw ex;
+            }
+            log.warn("No se pudo compactar después de confirmar el turno ({})", ex.getClass().getSimpleName());
+            return;
+        }
         if (!resultado.isUnchanged()) {
             log.info("Conversación {} compactada: {} eventos cubiertos, {} conservados en la vista activa.",
                     conversacionId, resultado.coveredEvents().size(), resultado.preservedEvents().size());
+        }
+    }
+
+    private void cerrarTurno(String conversacionId, String turnId, List<SessionEvent> lote,
+                             String outcome, @Nullable String motivo) {
+        var admision = sessionService.admision();
+        if (admision == null) {
+            escribirEventosConReintento(conversacionId, lote);
+        } else {
+            admision.cerrar(turnId, lote, outcome, motivo);
         }
     }
 

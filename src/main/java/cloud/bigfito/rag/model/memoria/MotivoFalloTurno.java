@@ -9,6 +9,7 @@ public enum MotivoFalloTurno {
     MODEL_ERROR("model_error", "El modelo de lenguaje no pudo completar la respuesta"),
     REFUSAL("refusal", "El modelo rechazó responder la consulta"),
     TRUNCATED("truncated", "La respuesta del modelo quedó truncada por límite de tokens"),
+    ORCHESTRATION_ERROR("orchestration_error", "No se pudo completar la coordinación del turno"),
     TIMEOUT("timeout", "El copiloto no respondió a tiempo");
 
     private final String codigo;

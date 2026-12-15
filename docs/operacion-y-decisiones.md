@@ -1,20 +1,114 @@
 # Operar Wellmart ROC con Atlas o en el laboratorio local
 
+**Ola 10 · ensayo en Atlas concluido y M20 retirado.** La [ventana de 10G](../langgraph/10G-VENTANA.md) confirmó las dos rutas web y la segunda medición de RF-41 obtuvo la aprobación automática. El [cierre](../langgraph/evidencia/10g/cierre.json) confirmó cero clústeres y cero recursos de Terraform. El clon quedó detenido y los tres servicios del proyecto hermano se restauraron. La autorización del ensayo no cubre gastos futuros.
+
+La [integración anterior de 10F](../langgraph/10F.md#cierre-y-siguiente-decisión) terminó con su clúster retirado y el clon detenido, con su volumen conservado. La [simulación inicial de 10G](../langgraph/10G.md) se puede reproducir con los [controles sin infraestructura](../README.md#preparar-langgraph-sin-infraestructura).
+
 El [corte a Atlas](../migration/8H-VERIFICACION.md#resultado-del-corte) estableció el M10 como destino operativo. El [laboratorio v1.0.2](estabilizacion-v1.0.2/README.md) es la referencia previa a la migración. Para preparar un equipo nuevo sigue el [README](../README.md). Para consultar parámetros, estados HTTP o eventos de un turno usa los [contratos MVC y SSE](contratos-aplicacion.md).
 
 ## Elegir el destino
 
-Inicia la aplicación desde la raíz para que lea el `.env`. Comprueba el perfil efectivo y el destino antes de operar. Las dos bases se llaman `wellmart`. La selección de perfil no sincroniza los datos.
+Selecciona el entorno antes de iniciar procesos. Las bases MongoDB se llaman `wellmart` en todos los destinos. Comprueba el proyecto, el host y los perfiles efectivos sin imprimir la URI. La selección de perfil no sincroniza los datos.
 
-| Ejecución | MongoDB | Servicios de Compose |
+| Ejecución | MongoDB | Dependencias locales |
 |---|---|---|
+| [Ensayo local de 10G](../src/test/java/cloud/bigfito/rag/evaluacion/EnsayoLocal10GTests.java) | Repositorios en memoria | Java, WSL2 y grafo de prueba. Proveedor, juez y SQL simulados |
+| `atlas,ola10` con motor `langgraph` o `java`, solo en ventana autorizada | Proyecto exclusivo con siete colecciones en un M20 temporal (10F y 10G) | Clon PostgreSQL 18 y vectores aislados. WSS privado solo con el grafo |
 | Aplicación sin perfil explícito o con `atlas` | M10 por TLS. La [plantilla](../.env.example) compone `MONGODB_ATLAS_URI` con el DNS, el usuario y la contraseña de Atlas. | `postgres`, `fechas` y `embeddings` |
 | Aplicación con `local` | Community mediante `MONGODB_URI`. | Los tres anteriores más `mongod` y `mongot` |
 | [Pruebas y evaluaciones](../src/test/resources/config/application.properties) | Local por omisión. Revisar cualquier selección explícita de perfil. | Según el alcance de la prueba |
 
-El [lanzador](../scripts/iniciar-atlas.ps1) solicita la contraseña si se deja vacía en la plantilla. El inicio directo requiere que ya esté disponible. No combines ambos perfiles. Reserva `atlas,seed` o `local,seed` para el alta autorizada con la cuenta correspondiente. Consulta la [guía de configuración](../migration/8G-CONFIGURACION.md#perfiles-de-ejecución). Para volver a operar con Community después de escribir en Atlas, aplica el [procedimiento de reversión](../migration/MIGRATION-TO-ATLAS.md#5-estrategia-de-reversión-al-entorno-local-sin-pérdida-de-cambios).
+El [lanzador del M10](../scripts/iniciar-atlas.ps1) lee la configuración de la raíz y solicita la contraseña si se deja vacía en la plantilla. Reserva `atlas,seed` o `local,seed` para el alta autorizada de esos entornos. Consulta la [guía de configuración de RF-64](../migration/8G-CONFIGURACION.md#perfiles-de-ejecución). El [retorno a Community](../migration/MIGRATION-TO-ATLAS.md#5-estrategia-de-reversión-al-entorno-local-sin-pérdida-de-cambios) requiere conciliar datos y queda fuera de la reversión del motor.
+
+## Configuración de la ola 10
+
+Antes de abrir otra ventana, revisa el [presupuesto](../langgraph/10G.md#presupuesto-para-revisión), la duración autorizada y el procedimiento de retirada. El máximo de 48 horas desde la creación incluye la limpieza. Las cuatro horas de la calculadora son un supuesto. Si falta autorización o no se puede acreditar el aislamiento, detén el procedimiento aquí.
+
+### Preparar el entorno autorizado
+
+El [procedimiento de RF-41](../langgraph/10H.md#lanzador-de-rf-41) exige una copia limpia. Ejecuta el banco antes de las demostraciones. La sesión ordinaria tiene deshabilitada la operación de pago.
+
+1. **Verificar el clon existente.** El [relevo de PostgreSQL](../langgraph/pg/relevo.py) exige uso excluyente. Registra qué servicios del proyecto hermano están activos, detenlos antes de iniciar el clon y comprueba volumen, identidad, firma, puerto y las seis vistas. Verifica pedido propio, denegación del mismo folio a otro cliente y precio por SKU y país. Conserva el volumen y el corte de los PDF. Evita volver a clonar o consultar el origen.
+2. **Comprobar Atlas.** Usa un proyecto independiente, acceso restringido a la IP autorizada y roles separados de preparación y aplicación. Compara con el [inventario inicial de 10F](../langgraph/evidencia/10f/inventario-inicial.json). Se comprobaron 87 FAQ, 227 secciones y un control vencido adicional, cinco colecciones operativas vacías, siete índices de búsqueda y 19 ordinarios sin contar `_id`. Revisa las firmas, los validadores y la disponibilidad de los índices antes de admitir tráfico.
+3. **Aislar los procesos.** Inyecta la configuración solo en los procesos correspondientes. Mantén las credenciales fuera de archivos, argumentos, trazas y artefactos. Evita heredar la configuración del M10 o activar `dev`. El [supervisor de 10F](../langgraph/integracion/ensayo.py) utilizó vectores locales en `127.0.0.1:18082` para títulos y memorias y un proveedor conversacional simulado. La recuperación documental usa `voyage-4` en Atlas. En la ventana de 10G se evaluó la calidad con el proveedor real autorizado.
+4. **Arrancar un único propietario.** Con `langgraph`, inicia primero el servicio privado y comprueba su identidad. Con cualquiera de los dos motores, usa una sola JVM de aplicación, acceso web restringido al bucle local y el filtro de autenticación activo. Detén la aplicación antes de ceder el entorno al evaluador. Dos JVM podrían tratar como huérfanas las reservas de la otra.
+
+| Parámetro | Valor que debe comprobarse |
+|---|---|
+| Perfiles de Spring | `atlas,ola10` explícitos. [ConfiguracionOrquestacion](../src/main/java/cloud/bigfito/rag/config/ConfiguracionOrquestacion.java) rechaza `local` y `seed` junto con `ola10` y rechaza `langgraph` fuera de este ensayo. |
+| [Atlas](../src/main/resources/application-atlas.yml) | `WELLMART_ATLAS_HOST` con forma `bigcluster-langgraph.<id>.mongodb.net`, identificador en minúsculas y dígitos. `MONGODB_ATLAS_URI` debe usar el mismo host y `wellmart_app` por TLS. Base `wellmart`, modo `atlas-auto-embed` y `MONGODB_ATLAS_ALTA_URI` vacía. Véase [ValidacionAtlas](../src/main/java/cloud/bigfito/rag/config/ValidacionAtlas.java). |
+| [Clon SQL](../src/main/resources/application-ola10.yml) | `jdbc:postgresql://127.0.0.1:55432/wellmart_ola10`, usuario `wellmart_copilot` de solo lectura y `OLA10_POSTGRES_COPILOT_PASSWORD` suministrada al proceso. |
+| `wellmart.orquestacion.motor` | `WELLMART_ORQUESTACION_MOTOR` admite `java` por omisión o `langgraph`. La selección se mantiene durante todo el turno. Un corte del canal no cambia de motor. |
+| [Canal privado](../langgraph/servicio/channel.py) | Java abre una conexión por turno a `wss://localhost:8765/v2/turnos` con subprotocolo `wellmart.turn.v2`. Python escucha en `127.0.0.1`. El bundle SSL `orquestacion` debe contener identidad de cliente y almacén de confianza. El certificado de cliente requiere uso `clientAuth` y SAN URI `urn:wellmart:orquestacion:java`. |
+
+El [lanzador de pruebas](../langgraph/servicio/pipe.py) intercambia material efímero por un canal privado. Úsalo únicamente desde su supervisor, sin redirigir la salida a consola ni archivos. El [contrato v2](../langgraph/10A-CONTRATO.md) limita el intercambio a señales y referencias opacas. Java conserva preguntas, documentos, argumentos, resultados, identidad y permisos. Python decide las transiciones y descarta el estado al terminar.
+
+### Seguir y recuperar un turno
+
+El [controlador](../src/main/java/cloud/bigfito/rag/controller/conversacion/ConversacionController.java) admite el formulario `POST /home` y el inicio progresivo `POST /home/ejecuciones`. Ambos pasan por la [admisión durable](../src/main/java/cloud/bigfito/rag/service/ejecucion/AdmisionDurable.java). El [esquema de Atlas](../data-models/mongodb-model/11-ejecuciones-atlas.json) impone una huella única por envío, un `turn_id` único y una sola reserva activa por conversación. `expires_at` sigue la caducidad de la sesión, de 30 días por defecto. El índice TTL limpia datos vencidos.
+
+| Situación | Acción y resultado esperado |
+|---|---|
+| Reenvío o HTTP 409 | Conserva conversación, `envioId`, consulta y modalidad. Repetir el mismo envío recupera su ejecución. Si otro envío compite por la conversación, espera al desenlace y revisa el contexto antes de continuar. |
+| Corte de SSE | Reanuda `GET /home/ejecuciones/{executionId}/eventos` con `Last-Event-ID`. Si el tramo ya caducó o se recortó (410), consulta `GET /home/ejecuciones/{executionId}` desde el mismo contexto. Un 202 indica que sigue en curso. Evita iniciar otro turno. |
+| Cancelación | `POST /home/ejecuciones/{executionId}/cancelacion` compite con el cierre. Si ganó el guardado, comprueba el resultado tras el 409. Si ganó la cancelación, verifica un único terminal y el descarte de la respuesta tardía. |
+| Fallo de WSS | Revisa la disponibilidad del puerto, el certificado de `localhost`, la autoridad, la identidad de cliente y el subprotocolo. Mantén TLS mutuo. Si se perdió el acuse final, relee el desenlace antes de decidir cómo proceder. |
+| Límite o espera | El [protocolo](../langgraph/servicio/protocol.py) admite mensajes de hasta 16 KiB, 16 pasos, cuatro rondas de modelo y tres solicitudes de herramienta por turno. A los 85 s cesa el trabajo nuevo. Se reservan 5 s para cerrar dentro de los 90 s. Una llamada externa en curso puede tardar más. |
+
+El [repositorio](../src/main/java/cloud/bigfito/rag/repository/ejecucion/MongoEjecucionRepository.java) comprueba titularidad, vigencia y versión. Confirma el estado terminal junto con su efecto en `session_event` antes del acuse. La cuenta de aplicación solo requiere `find`, `insert` y `update` en `agent_execution`. El [borrado por cliente](../data-models/mongodb-model/05-consultas-memoria.js) incluye las ejecuciones de sus conversaciones en la transacción y requiere una identidad de mantenimiento.
+
+## Reversión del motor en ola 10
+
+1. Suspende nuevas admisiones. Espera el cierre de los turnos en curso o solicita su cancelación. Comprueba los resultados y detén la JVM propietaria antes de iniciar otra. Un plazo vencido por sí solo no demuestra que el propietario haya desaparecido.
+2. Conserva el mismo binario, `atlas,ola10`, el destino de Atlas, las siete colecciones con sus índices y el clon. Cambia únicamente `WELLMART_ORQUESTACION_MOTOR` a `java` en el proceso de reemplazo y reinicia. Quitar `ola10` también quitaría la admisión durable.
+3. Recupera desde el mismo contexto la última ejecución confirmada y las interrumpidas. Al consultar una reserva huérfana, Java concilia `RUNNING` mediante `RECONCILING` y cierra con `FAILED` y motivo `INTERRUPTED` si sigue pendiente. No repitas la generación ni una herramienta. Si no había pregunta escrita, comprueba que no aparezcan mensajes nuevos.
+4. Verifica un único desenlace por pregunta, cero reservas activas pendientes y un turno nuevo en el mismo historial con Java. Si el cotejo falla, mantén suspendidas las admisiones y conserva la evidencia saneada. Retira Python tras la comprobación. El caso I9 de [10F](../langgraph/10F.md#veredicto-de-integración) documenta este recorrido.
+
+Al terminar la ventana, comprueba el inventario y retira operadores temporales y recursos de ensayo. Verifica la ausencia de clústeres y recursos administrados. Detén el clon antes de restaurar solo los servicios que estaban activos y comprueba su salud. Conserva su volumen y compara con el [registro de cierre de 10F](../langgraph/evidencia/10f/cierre.json).
+
+<a id="evidencia-pendiente-para-10g-y-10h"></a>
+
+## Resultados de 10G y criterios de cierre de 10H
+
+**Actualización de [10I](../langgraph/10I.md).** Las mediciones siguientes corresponden al procedimiento original. El control actual exige para Q30 la comprobación previa del pedido ajeno y del argumento de la herramienta. Usar el [cotejo histórico](../langgraph/evaluacion/banco/README.md#cotejar-las-actas-existentes) para comprobar integridad sin otorgar una nueva aceptación.
+
+| Evidencia de la ventana autorizada | Resultado |
+|---|---|
+| [Primera medición real](../langgraph/evidencia/10g/medicion-1.json) | 29/30 aciertos, 8/9 críticos y cero citas no vigentes. El fallo crítico impidió la aprobación automática. El guion interrumpió el primer recorrido web en la etapa 2. |
+| [Segunda medición real](../langgraph/evidencia/10g/medicion-2.json) | Tras las correcciones, RF-41 superó el control automático con 30/30 aciertos, 9/9 críticos (Q22–Q30) y cero citas no vigentes. Dos observaciones leves dejaron 28/30 aciertos estrictos. |
+| [Demostraciones y cotejo](../langgraph/evidencia/10g/demostraciones.json) | Se confirmaron las [dos rutas web](../langgraph/evaluacion/DEMOSTRACIONES.md) con cita, abstención, aprobación y recuperación de memoria, pedido propio, denegación y reenvío. El cotejo confirmó 36/36 cierres sin diferencias en 34 conversaciones. |
+
+En la segunda medición, la recuperación a tres resultados igualó a [8H](../migration/8H-VERIFICACION.md#rf-41-después-del-corte) en texto (14/19), semántica (17/19) e híbrida (18/19). La mediana por pregunta subió a 18,765 s y el p95 a 25,448 s. El contador con auxiliares registró 68 solicitudes y un costo estimado de 3,683796 USD para ese banco. El total estimado de inferencia de ambas mediciones y ambos intentos web fue de 7,995676 USD. El contador con auxiliares ya incluye el subtotal por pregunta.
+
+La segunda medición conserva `certificado=false` en el registro histórico. El [cotejo independiente](../langgraph/evidencia/10g/revision-independiente.json) confirmó 5/5 muestras por corrida. El [informe de cierre de 10H](../langgraph/10H-CIERRE.md) conserva el rechazo de la primera y la aceptación técnica de la segunda.
+
+### Revisión independiente de RF-41
+
+La alternativa B aprobada para v0.61 mantiene el banco, los jueces y los umbrales del control automático. Se exigen al menos 27/30 aciertos, los nueve críticos Q22–Q30 correctos y cero citas no vigentes.
+
+1. **Verificar la ejecución.** Coteja los cuatro archivos según el [control del banco](../langgraph/evaluacion/banco/README.md). Usa las mismas cinco muestras distintas seleccionadas para esa ejecución, sin sustituirlas ni mezclar corridas. Conserva las huellas de la ejecución y del expediente.
+2. **Revisar las muestras.** La revisión puede ser humana o automática. En la automática, usa un segundo modelo distinto del juez original y prepara un contexto independiente con la evidencia de cada muestra, sin mostrar el veredicto ni el motivo previos.
+3. **Documentar y comparar.** Registra en el acta la modalidad, quién revisa y la identidad de los modelos que intervinieron, incluido el juez original. Para cada muestra, consigna la decisión, la evidencia que la respalda y la razón. Solo entonces compara los cinco dictámenes con los originales.
+4. **Resolver diferencias.** La aceptación exige cinco confirmaciones. Cualquier discrepancia o insuficiencia bloquea la aceptación hasta que se documente la conciliación. Mantén privados los informes y el acta. Publica únicamente agregados revisados tras autorizar la entrega.
+
+### Controles para futuras ejecuciones
+
+El [control de gasto](../src/test/java/cloud/bigfito/rag/evaluacion/Presupuesto10G.java) parte de 0,50 USD y un máximo predeterminado de 100 llamadas por proceso. Bloquea nuevas peticiones si falta información de uso o se agota el saldo. Una respuesta larga puede superar la reserva. Controla aparte reintentos internos, demostraciones, procesos adicionales e infraestructura.
+
+El [lanzador de evaluación](../langgraph/evaluacion/ventana.py) separa las comprobaciones locales de la corrida de pago y su revisión.
+
+| Operación | Alcance |
+|---|---|
+| `previo` | Verifica el banco, los recursos compilados, el classpath y la huella de los pesos locales. Consulta el [comando sin infraestructura](../README.md#preparar-langgraph-sin-infraestructura). |
+| `canal` | Tras `previo`, abre el grafo de prueba en WSL2 y comprueba con [PruebaCanal10G](../src/test/java/cloud/bigfito/rag/evaluacion/PruebaCanal10G.java) que Java acepta la identidad efímera y completa el pedido sintético por WSS. Requiere el puerto 8765 libre y las clases de prueba compiladas. No accede a bases ni al proveedor. |
+| `rf41` | Requiere ventana y presupuesto aprobados. Comprueba `OLA10_RF41_USD` frente a la estimación del banco y al máximo de 9 USD del lanzador. Ejecuta primero la recuperación sin clave del proveedor, valida los resultados y vuelve a comprobar el destino antes de pasar al modo real. Crea un expediente privado por clúster bajo `target/10g/` y una plantilla de acta sin dictámenes. |
+| `informe` | Tras completar el acta, comprueba el expediente y genera `comparacion-10g.md` en el directorio indicado. El informe acredita coherencia documental. La revisión independiente y las demostraciones se verifican por separado. |
+
+Una nueva corrida requiere autorización específica de presupuesto y ventana. Aplica los mismos umbrales y el [procedimiento de revisión independiente](#revisión-independiente-de-rf-41) a las cinco muestras de esa corrida. Compara recuperación, latencia y consumo con 8H por alcance equivalente.
 
 ## Antes de una demostración
+
+Las siguientes instrucciones corresponden al M10 de RF-64 y al laboratorio Community. Para la ola 10 usa la [configuración aislada](#configuración-de-la-ola-10).
 
 1. Identifica la copia con `git rev-parse --short HEAD`. Comprueba que `docker context show` apunta al motor previsto. Desde la raíz revisa `docker compose ps -a` y `docker compose config --services`. Evita publicar la configuración expandida porque puede contener credenciales.
 2. Distingue una primera instalación de una reanudación. En la segunda conserva los datos, usuarios y secretos locales. El [archivo de Compose](../docker-compose.yml) define el proyecto `mongodb-search`. Una rama o un worktree distinto no aísla sus puertos, bases ni volúmenes.
@@ -59,6 +153,8 @@ El siguiente registro resume decisiones acreditadas en el repositorio. Las refer
 | D3. Separación de datos | Separar las vistas de pantalla de los resultados que reciben las herramientas del modelo. | El texto libre del operador se conserva y puede enviarse al modelo. La regla de [RF-28](matriz-trazabilidad.md) no equivale a anonimización automática del texto. |
 | D4. Migraciones independientes | Variar un motor por vez para atribuir los cambios observados. | [RF-64](rf-64-mongodb-atlas.md) mantiene la aplicación y PostgreSQL 18 en local tras la migración a Atlas. |
 | D5. RF-68 opcional (14 dic 2026) | Concentrar el proyecto en los servicios de MongoDB. | [RF-68](matriz-trazabilidad.md#rf-68-migración-opcional-a-cloud-sql) queda aprobado como opcional, sin implementación prevista. Se retiraron los recursos de preparación de la ola 9. |
+| Ola 10 · D2-C | Hacer visibles las decisiones entre rondas y conservar la autorización en Java. | El [grafo](../langgraph/servicio/graph.mmd) elige el siguiente nodo. [MotorTurno](../src/main/java/cloud/bigfito/rag/service/orquestacion/MotorTurno.java) controla los efectos en el hilo propietario. |
+| Ola 10 · D3-C | Recuperar el resultado tras una interrupción sin duplicar escrituras. | [Admisión y cierre](../langgraph/10CDE.md) compartidos por los dos motores. [I9](../langgraph/10F.md#veredicto-de-integración) verificó la vuelta a Java con una JVM a la vez. |
 
 El [diagrama de arquitectura](wellmart-roc-architecture.html) representa un turno que consulta al modelo. El saludo, los turnos resueltos en local y el canal de actividad tienen recorridos diferentes. En los diagramas de datos, los campos y las relaciones dibujados son una selección. Para los validadores y restricciones completos consulta los scripts enlazados en cada modelo.
 
