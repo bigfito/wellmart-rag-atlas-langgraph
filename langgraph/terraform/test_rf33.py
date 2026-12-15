@@ -68,7 +68,27 @@ class Database:
             self.writes.append((name, query['_id'], count))
             return SimpleNamespace(deleted_count=count)
 
-        return SimpleNamespace(insert_one=insert_one, find_one=find_one, delete_one=delete_one)
+        def find(query, projection=None, *, session):
+            if session is not self or self.writes is None:
+                raise AssertionError('Consulta fuera de la transacción')
+            (field, condition), = query.items()
+            for row in self.rows[name].values():
+                value = row
+                for part in field.split('.'):
+                    value = value[part]
+                match = value in condition['$in'] if isinstance(condition, dict) else value == condition
+                if match:
+                    yield {'_id': row['_id']} if projection else deepcopy(row)
+
+        def delete_many(query, *, session):
+            selected = list(find(query, session=session))
+            count = sum(delete_one(row, session=session).deleted_count for row in selected)
+            if not selected:
+                self.writes.append((name, None, 0))
+            return SimpleNamespace(deleted_count=count)
+
+        return SimpleNamespace(insert_one=insert_one, find_one=find_one, delete_one=delete_one,
+                               find=find, delete_many=delete_many)
 
 
 class RemovalTest(TestCase):
@@ -130,11 +150,21 @@ class RemovalTest(TestCase):
         self.assertEqual([status for status, _ in self.db.transactions],
                          ['commit', 'abort', 'commit', 'commit', 'commit'])
         inserted, aborted, removed, repeated, cleanup = [ops for _, ops in self.db.transactions]
-        self.assertEqual([name for name, _, _ in inserted], list(COLLECTIONS) * 2)
-        self.assertEqual(aborted, inserted[:2])
-        self.assertEqual(removed, inserted[:4])
-        self.assertEqual(repeated, [(name, key, 0) for name, key, _ in removed])
-        self.assertEqual(cleanup, repeated + inserted[4:])
+        self.assertEqual([name for name, _, _ in inserted], list(COLLECTIONS) * 3)
+        self.assertEqual(aborted, removed[:4])
+        self.assertCountEqual(removed, inserted[:8])
+        self.assertEqual(repeated, [(name, None, 0) for name in COLLECTIONS])
+        self.assertEqual(cleanup, [(name, key, 0) for name, key, _ in inserted[:8]] + inserted[8:])
+
+    def test_no_borra_una_sesion_preexistente_del_mismo_cliente(self):
+        # Forzar la colisión solo en el ID de cliente, nunca en los UUID.
+        new_id = prepare.uuid.uuid4
+        first = [SimpleNamespace(int=6)]
+        with patch.object(prepare.uuid, 'uuid4', side_effect=lambda: first.pop() if first else new_id()):
+            with self.assertRaisesRegex(ValueError, 'RF-33: selección inesperada'):
+                prepare.customer_removal(self.db)
+        self.assertEqual(self.before, self.db.rows)
+        self.assertEqual(self.db.transactions[1], ('abort', []))
 
     def test_rechaza_aborto_sin_reversion(self):
         self.db.rollback = False

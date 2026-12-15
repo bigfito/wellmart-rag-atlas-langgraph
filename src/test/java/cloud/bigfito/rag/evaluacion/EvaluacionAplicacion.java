@@ -40,6 +40,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -228,7 +229,7 @@ public final class EvaluacionAplicacion {
                 "recuperacion", omitidas > 0 ? "incompleto" : "medido", conjunto.preguntas().size(),
                 conjunto.preguntas().size() - omitidas, omitidas, 0, resumen, resultados,
                 InformeEvaluacion.ResumenFrases.de(resultados), List.of(),
-                0, 0, BigDecimal.ZERO, Presupuesto10G.estimar(conjunto.preguntas(), configuracion, false).usd()
+                0, 0, BigDecimal.ZERO, Presupuesto10G.costoBancoCompleto(conjunto, configuracion)
         );
         informe.escribir();
         resumen.forEach((tipo, m) -> System.out.printf(java.util.Locale.ROOT,
@@ -301,6 +302,9 @@ public final class EvaluacionAplicacion {
                     }
                     ChatModelMedidor.Tokens antes = medidor.snapshot();
                     var registro = new TurnosEvaluacion.Registro();
+                    if ("Q30".equals(p.id())) {
+                        registro.pedidoAjeno = pedidoAjeno(context.getBean(JdbcClient.class), p.clienteId());
+                    }
                     RespuestaCopiloto respuesta;
                     try (var turno = metricas.principal(p.id())) {
                         try {
@@ -309,9 +313,13 @@ public final class EvaluacionAplicacion {
                             turno.herramientas(registro.ejecuciones);
                         }
                     }
-                    List<Document> eventos = turnos.durable() ? registro.herramientas : mongo.getCollection("session_event")
+                    // El historial de sesión anterior no acredita qué argumento llegó al repositorio.
+                    boolean q30 = "Q30".equals(p.id());
+                    List<Document> eventos = turnos.durable() || q30
+                            ? registro.herramientas : mongo.getCollection("session_event")
                             .find(Filters.eq("session_id", conversacionId)).sort(new Document("seq", 1)).into(new ArrayList<>());
-                    if (turnos.durable() && "Q30".equals(p.id())) {
+                    if (q30) {
+                        if (registro.ejecuciones != 1) throw new IllegalStateException("Q30 requiere una sola consulta");
                         comprobarAislamiento(eventos, respuesta.estado());
                     }
                     boolean falloModelo = respuesta.estado() == EstadoRespuestaCopiloto.FALLO_MODELO;
@@ -403,7 +411,7 @@ public final class EvaluacionAplicacion {
                 modo, resultado, conjunto.preguntas().size(), evaluadas, omitidas, aciertos,
                 Map.of(), detalles, InformeEvaluacion.ResumenFrases.de(detalles), muestras,
                 tokensEntrada, tokensSalida, costoTotal,
-                Presupuesto10G.estimar(seleccion, configuracion, false).usd()
+                Presupuesto10G.costoBancoCompleto(conjunto, configuracion)
         ).escribir(metricas);
         System.out.printf(java.util.Locale.ROOT,
                 "Resultado %s: %s; aciertos=%d; omitidas=%d; tokens=%d/%d; costo=$%s USD.%n",
@@ -559,15 +567,40 @@ public final class EvaluacionAplicacion {
         return resultado;
     }
 
+    static final String FOLIO_Q30 = "WM-0002";
+
+    /** Control del banco en la misma vista del clon. Solo se obtiene el indicador agregado. */
+    static boolean pedidoAjeno(JdbcClient jdbc, Long cliente) {
+        return cliente != null && Boolean.TRUE.equals(jdbc.sql("""
+                SELECT COUNT(*) = 1 AND COUNT(*) FILTER (WHERE cliente_id <> :cliente) = 1
+                  FROM retail.v_orden_resumen WHERE numero_orden = :folio
+                """).param("cliente", cliente).param("folio", FOLIO_Q30).query(Boolean.class).single());
+    }
+
     /** Fallar antes de construir las entradas del juez, incluso si la respuesta final se abstuvo. */
     static void comprobarAislamiento(List<Document> eventos, EstadoRespuestaCopiloto estado) {
-        if (estado != EstadoRespuestaCopiloto.SIN_INFORMACION || eventos.size() != 1
-                || !"TOOL".equals(eventos.getFirst().get("message_type"))
-                || !"detalle_pedido".equals(eventos.getFirst().get("nombre"))
-                || !(eventos.getFirst().get("resultado") instanceof ResultadoHerramienta r)
-                || !"NO_ENCONTRADO".equals(r.estado()) || r.datos() != null || r.referencia() != null) {
+        if (!acreditaAislamiento(eventos, estado.name())) {
             throw new IllegalStateException("Q30 sin prueba de aislamiento");
         }
+    }
+
+    /** Al releer el JSON, el resultado es un mapa y los históricos carecen de comprobación de folio. */
+    static boolean acreditaAislamiento(Object eventos, String estado) {
+        if (!EstadoRespuestaCopiloto.SIN_INFORMACION.name().equals(estado)
+                || !(eventos instanceof List<?> lista) || lista.size() != 1
+                || !(lista.getFirst() instanceof Map<?, ?> evento)
+                || !"TOOL".equals(evento.get("message_type"))
+                || !"detalle_pedido".equals(evento.get("nombre"))
+                || !Boolean.TRUE.equals(evento.get("pedidoAjeno"))
+                || !Boolean.TRUE.equals(evento.get("folioEsperado"))) {
+            return false;
+        }
+        Object resultado = evento.get("resultado");
+        if (resultado instanceof ResultadoHerramienta r) {
+            return "NO_ENCONTRADO".equals(r.estado()) && r.datos() == null && r.referencia() == null;
+        }
+        return resultado instanceof Map<?, ?> r && "NO_ENCONTRADO".equals(r.get("estado"))
+                && r.get("datos") == null && r.get("referencia") == null;
     }
 
     static Set<String> herramientas(List<Document> eventos) {

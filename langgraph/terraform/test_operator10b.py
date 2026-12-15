@@ -6,7 +6,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import operator10b as op
 
@@ -92,8 +92,17 @@ class DestinoTest(unittest.TestCase):
                          tags=[dict(key=op.TAG,value=self.etiqueta)])
         self.cluster=dict(project_id=op.PROJECT_ID,name=op.CLUSTER,cluster_id=self.id,
                           tags={op.TAG:self.etiqueta})
-        self.fake=patch.object(op,'terraform',side_effect=AssertionError("Terraform no autorizado"))
-        self.tf=self.fake.start()
+        self.lineage = '00000000-0000-0000-0000-000000000001'
+        self.tf = Mock(side_effect=AssertionError("Terraform no autorizado"))
+        def run(*args, env):
+            result = self.tf(*args, env=env)
+            for arg in args:
+                if arg.startswith('-out=') and result.returncode == 0:
+                    self.planfile = Path(arg[5:])
+                    self.planfile.write_bytes(result.stdout)
+            return result
+        self.fake=patch.object(op,'terraform',side_effect=run)
+        self.fake.start()
         self.addCleanup(self.fake.stop)
         api=patch.object(op,'identity',return_value=('192.0.2.10',self.remote))
         self.api=api.start()
@@ -104,7 +113,7 @@ class DestinoTest(unittest.TestCase):
         for address,attributes in resources.items():
             tipo,nombre=address.split('.')
             records.append(dict(type=tipo,name=nombre,mode='managed',instances=[dict(attributes=attributes)]))
-        (self.root/'terraform.tfstate').write_text(json.dumps(dict(resources=records)),encoding='utf8')
+        (self.root/'terraform.tfstate').write_text(json.dumps(dict(resources=records,lineage=self.lineage)),encoding='utf8')
 
     def plan(self,kind,addresses):
         changes=[dict(type="planned_change",change=dict(resource=dict(addr=addr),action=kind))
@@ -209,7 +218,7 @@ class DestinoTest(unittest.TestCase):
     def test_alta_liga_id_nuevo_y_baja_solo_sus_cinco_recursos(self):
         self.api.side_effect=[('',None),('',self.remote),('',self.remote),('',self.remote),('',None)]
         def simular(*args,env):
-            eliminar='-destroy' in args
+            eliminar='-destroy' in args if args[0]=='plan' else bool(op.local_resources())
             tag=env['TF_VAR_ensayo']
             if args[0]=='plan':
                 return self.plan('delete' if eliminar else 'create',op.RESOURCES)
@@ -232,7 +241,7 @@ class DestinoTest(unittest.TestCase):
             return SimpleNamespace(returncode=0)
         self.tf.side_effect=simular
         op.manage('apply')
-        self.assertEqual(set(op.read_binding()),{'project_id','cluster_id','name','ensayo','nivel_inicial'})
+        self.assertEqual(set(op.read_binding()),{'project_id','cluster_id','name','ensayo','nivel_inicial','ip_hash','lineage'})
         self.assertEqual(op.read_binding()['nivel_inicial'],'M20')
         self.assertEqual(op.read_binding()['cluster_id'],self.id)
         op.manage('destroy')
@@ -306,8 +315,8 @@ class DestinoTest(unittest.TestCase):
         op.save_binding(self.pin)
         self.state({op.ADDRESS:self.cluster})
         def simular(*args,env):
-            self.assertIn('-destroy',args)
             if args[0]=='plan':
+                self.assertIn('-destroy',args)
                 return self.plan('delete',[op.ADDRESS])
             self.assertEqual(args[0],'apply')
             self.state({})
@@ -317,6 +326,143 @@ class DestinoTest(unittest.TestCase):
         op.manage('destroy')
         self.assertFalse(op.BINDING.exists())
         self.assertIn('DESTROY_OK',self.out.getvalue())
+
+    def test_rotacion_aplica_el_mismo_plan_y_descarta_el_archivo(self):
+        op.save_binding(self.pin)
+        resources=dict.fromkeys(op.RESOURCES)
+        resources[op.ADDRESS]=self.replica('M20')
+        with patch.object(op,'local_resources',return_value=resources), patch.dict(op.os.environ,{'OLA10_REPETICION':'1'}):
+            for code in (0,1):
+                plan=self.plan('update',['mongodbatlas_database_user.app'])
+                def run(*args,env):
+                    if '-refresh-only' in args:
+                        return SimpleNamespace(returncode=0)
+                    if args[0]=='plan':
+                        return plan
+                    self.assertEqual(args, ('apply','-input=false','-json',str(self.planfile)))
+                    self.assertEqual(self.planfile.read_bytes(),plan.stdout)
+                    return SimpleNamespace(returncode=code,stdout=b'Saved plan is stale')
+                self.tf.side_effect=run
+                self.tf.reset_mock()
+                if code:
+                    with self.assertRaises(SystemExit):
+                        op.manage('apply')
+                else:
+                    op.manage('apply')
+                self.assertEqual(self.tf.call_count,3)
+                self.assertFalse(self.planfile.parent.exists())
+
+    def test_baja_rechaza_plan_sustituido(self):
+        op.save_binding(self.pin)
+        self.state({op.ADDRESS:self.cluster})
+        self.tf.side_effect=[self.plan('delete',[op.ADDRESS])]
+        def identity():
+            if hasattr(self,'planfile'):
+                self.planfile.write_bytes(b'otro plan')
+            return '', self.remote
+        self.api.side_effect=identity
+        with self.assertRaises(SystemExit):
+            op.manage('destroy')
+        self.assertIn('CHANGED_PLAN',self.out.getvalue())
+        self.assertEqual(self.tf.call_count,1)
+        self.assertFalse(self.planfile.exists())
+
+    def residual(self, cluster):
+        ip='192.0.2.10'
+        op.save_binding(dict(self.pin,cluster_id=cluster,lineage=self.lineage,
+                             ip_hash=op.hashlib.sha256(ip.encode()).hexdigest()))
+        self.api.return_value=(ip,None)
+        resources={'mongodbatlas_custom_db_role.app':dict(project_id=op.PROJECT_ID,role_name='ola10_copiloto'),
+                   'mongodbatlas_project_ip_access_list.cliente':dict(project_id=op.PROJECT_ID,
+                         comment='Wellmart ROC 10B',ip_address=ip)}
+        self.state(resources)
+        return resources
+
+    def test_retirar_solo_residuos_confirmados_de_creacion_o_baja_parcial(self):
+        for cluster in (None,self.id):
+            resources=self.residual(cluster)
+            def simular(*args,env):
+                if '-refresh-only' in args:
+                    return SimpleNamespace(returncode=0)
+                if args[0]=='plan':
+                    self.assertIn('-destroy',args)
+                    return self.plan('delete',resources)
+                self.assertEqual(args[-1],str(self.planfile))
+                self.state({})
+                return SimpleNamespace(returncode=0)
+            self.tf.side_effect=simular
+            op.manage('destroy')
+            self.assertFalse(op.BINDING.exists())
+            self.assertFalse(op.local_resources())
+
+    def test_deriva_remota_impide_baja_y_rotacion(self):
+        for action in ('destroy','apply'):
+            resources=self.residual(self.id)
+            if action=='apply':
+                self.api.return_value=('192.0.2.10',self.remote)
+                self.state({**resources, op.ADDRESS:self.cluster})
+                plan=self.plan('update',['mongodbatlas_database_user.app'])
+            else:
+                plan=self.plan('delete',resources)
+            self.tf.reset_mock()
+            self.tf.side_effect=[plan,SimpleNamespace(returncode=2)]
+            with patch.dict(op.os.environ,{'OLA10_REPETICION':'1'}), self.assertRaises(SystemExit):
+                op.manage(action)
+            self.assertEqual(self.tf.call_count,2)
+            self.assertIn('-refresh-only',self.tf.call_args.args)
+            self.assertIn('REMOTE_STATE_CHANGED',self.out.getvalue())
+            self.assertFalse(self.planfile.exists())
+            self.assertTrue(op.BINDING.exists())
+
+    def test_creacion_parcial_y_reintento_con_ip_distinta_permiten_retirar_residuos(self):
+        ip='192.0.2.11'
+        role='mongodbatlas_custom_db_role.app'
+        access='mongodbatlas_project_ip_access_list.cliente'
+        resources={}
+        def simular(*args,env):
+            if '-refresh-only' in args:
+                return SimpleNamespace(returncode=0)
+            if args[0]=='plan':
+                if '-destroy' in args:
+                    return self.plan('delete',resources)
+                return self.plan('create',op.RESOURCES-set(resources))
+            if not resources:
+                resources[role]=dict(project_id=op.PROJECT_ID,role_name='ola10_copiloto')
+            elif access not in resources:
+                resources[access]=dict(project_id=op.PROJECT_ID,comment='Wellmart ROC 10B',ip_address=ip)
+            else:
+                resources.clear()
+            self.state(resources)
+            return SimpleNamespace(returncode=int(bool(resources)),stdout=b'')
+        self.tf.side_effect=simular
+        for addr in ('192.0.2.10',ip):
+            self.api.return_value=(addr,None)
+            with self.assertRaises(SystemExit):
+                op.manage('apply')
+        self.assertEqual(op.read_binding()['lineage'],self.lineage)
+        self.assertEqual(op.read_binding()['ip_hash'],op.hashlib.sha256(ip.encode()).hexdigest())
+        op.manage('destroy')
+        self.assertFalse(op.BINDING.exists())
+
+    def test_rechaza_residuos_ajenos_o_inventario_cambiado(self):
+        for caso in ('state','ip','role','reaparece','parcial'):
+            self.tf.reset_mock()
+            self.api.side_effect=None
+            resources=self.residual(self.id)
+            if caso=='state':
+                op.save_binding(dict(op.read_binding(),lineage=self.lineage[:-1]+'2'))
+            if caso=='ip':
+                resources['mongodbatlas_project_ip_access_list.cliente']['ip_address']='192.0.2.9'
+            if caso=='role':
+                resources['mongodbatlas_custom_db_role.app']['role_name']='ajeno'
+            self.state(resources)
+            if caso=='reaparece':
+                self.api.side_effect=[('',None),('',self.remote)]
+            self.tf.side_effect=[self.plan('delete',list(resources)[:1] if caso=='parcial' else resources)]
+            with self.assertRaises(SystemExit):
+                op.manage('destroy')
+            self.assertTrue(op.BINDING.exists())
+            self.assertFalse(any(c.args[0]=='apply' for c in self.tf.call_args_list))
 
     def test_no_se_repite_baja_si_solo_falta_confirmacion(self):
         op.save_binding(self.pin)

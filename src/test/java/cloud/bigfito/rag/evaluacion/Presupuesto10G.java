@@ -40,6 +40,11 @@ final class Presupuesto10G {
                 Math.max(tarifa.tokensSalidaEstimadosPorLlamada(), tarifa.maxTokensJuez()));
     }
 
+    /** Referencia del informe con copiloto y juez, independiente del permiso de gasto de la selección. */
+    static BigDecimal costoBancoCompleto(ConjuntoPreguntas banco, ConfiguracionEvaluacion tarifa) {
+        return estimar(banco.preguntas(), tarifa, false).usd();
+    }
+
     static Estimacion estimar(List<Pregunta> casos, ConfiguracionEvaluacion tarifa, boolean soloJuez) {
         long modelo = 0;
         long juez = 0;

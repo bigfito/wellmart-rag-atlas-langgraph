@@ -36,7 +36,7 @@ public class PedidoHerramientas {
             return ResultadoHerramienta.sinCliente();
         }
         String folioNormalizado = normalizar(folio);
-        return ejecutor.ejecutar(contexto, DETALLE_PEDIDO, () -> {
+        return ejecutor.ejecutar(contexto, DETALLE_PEDIDO, folioNormalizado, () -> {
             Optional<PedidoDetalle> pedido = repository.pedidoPorFolio(folioNormalizado, clienteId);
             if (pedido.isEmpty()) {
                 return ResultadoHerramienta.noEncontrado();

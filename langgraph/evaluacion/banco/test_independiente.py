@@ -12,7 +12,7 @@ from langgraph.evaluacion.banco.independiente import (
     ACTA_AUTO, INSTRUCCIONES, JUEZ, PAQUETE, RESPUESTA, REVISOR,
     contrastar, preparar, verificar_automatica,
 )
-from langgraph.evaluacion.banco.revision import verificar
+from langgraph.evaluacion.banco.revision import plantilla, verificar
 from langgraph.evaluacion.banco.test_banco import _acta, _expediente
 
 
@@ -40,6 +40,46 @@ class IndependienteTests(TestCase):
         for clave in ("motivo", "gravedad", "veredicto", "acierto", "ejecucion", "clienteId", "revisor"):
             self.assertNotIn('"'+clave+'"', datos)
         self.assertNotIn("1"*32, datos)
+
+    def test_cinco_huellas_de_cuatro_preguntas_no_son_una_seleccion(self):
+        real, juez = self.docs[:2]
+        fila, entrada = real["preguntas"][0], juez["entradas"][0]
+        voto = dict(fila["veredictos"][0], frase="Otra frase.")
+        fila["veredictos"].append(voto)
+        entrada["datos"]["frases"].append(dict(entrada["datos"]["frases"][0], texto=voto["frase"]))
+        fila["respuesta"] += " " + voto["frase"]
+        entrada["datos"]["respuesta"] = entrada["respuesta"] = fila["respuesta"]
+        real["frases"].update(juzgadas=27, respaldada=27)
+        real["muestrasJuez"][-1] = dict(real["muestrasJuez"][0], veredicto=voto)
+        self.assertEqual(len({huella(m) for m in real["muestrasJuez"]}), 5)
+        for accion in (lambda: plantilla(*self.docs), lambda: preparar(self.docs)):
+            with self.assertRaisesRegex(ValueError, "cinco preguntas distintas"):
+                accion()
+
+    def test_q13_proyecta_solo_el_precio_del_producto_consultado(self):
+        real, juez = self.docs[:2]
+        fila = real["preguntas"][12]
+        fuente = fila["citas"][0]
+        real["muestrasJuez"][0] = dict(id="Q13", veredicto=fila["veredictos"][0], fuente=fuente)
+        resultado = juez["entradas"][12]["datos"]["eventosHerramientas"][0]["resultado"]
+        campos = dict(sku=fuente.split(":")[1], moneda="MXN", precioLista=312.75)
+        producto = dict(campos, precio=999, clienteId="privado", pagos=["privado"])
+        resultado["datos"] = producto
+        caso = preparar(self.docs)["muestras"][0]
+        self.assertEqual(caso["evidencia"]["resultados"], [dict(consulta="precio_producto", campos=campos)])
+        self.assertEqual(caso["evidencia"]["resultados"][0]["campos"]["precioLista"],
+                         resultado["datos"]["precioLista"])
+        for cambio in (dict(precioLista=None), dict(precioLista=True), dict(precioLista=""),
+                       dict(precioLista=-1), dict(sku="otro"), dict(moneda=" ")):
+            resultado["datos"] = dict(producto, **cambio)
+            with self.subTest(cambio=cambio), self.assertRaisesRegex(ValueError, "precio insuficiente"):
+                preparar(self.docs)
+        resultado["datos"] = producto
+        producto.pop("precioLista")
+        with self.assertRaisesRegex(ValueError, "precio insuficiente"):
+            preparar(self.docs)
+        with self.assertRaisesRegex(ValueError, "precio insuficiente"):
+            plantilla(*self.docs)
 
     def test_perfiles_y_procedencia(self):
         for cambio in (dict(modeloRevisor=JUEZ), dict(modeloJuez=REVISOR), dict(modeloRevisor="desconocido"),

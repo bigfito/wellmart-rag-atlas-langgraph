@@ -58,7 +58,7 @@ public class MongoEjecucionRepository {
     /** La reserva hereda el TTL sin tocar la bitácora ni renovar la conversación. */
     public void insertar(Titular titular, Admision a, String huella, String motor) {
         historial.enTransaccion((tx, db) -> {
-            Document sesion = autorizar(tx, db, titular);
+            Document sesion = autorizar(tx, db, titular, ahora());
             Date inicio = Date.from(a.inicio());
             Document doc = new Document("_id", a.executionId()).append("session_id", titular.sesion())
                     .append("turn_id", a.turnId()).append("idempotency_key", huella)
@@ -87,9 +87,10 @@ public class MongoEjecucionRepository {
 
     private Optional<Admision> buscar(Titular titular, Bson criterio) {
         return historial.enTransaccion((tx, db) -> {
-            autorizar(tx, db, titular);
+            Date instante = ahora();
+            autorizar(tx, db, titular, instante);
             Document doc = db.getCollection(COLECCION_EJECUCION).find(tx, and(criterio,
-                    eq("session_id", titular.sesion()), gt("expires_at", ahora()))).first();
+                    eq("session_id", titular.sesion()), gt("expires_at", instante))).first();
             if (doc == null) {
                 return Optional.empty();
             }
@@ -101,15 +102,14 @@ public class MongoEjecucionRepository {
                 throw new IllegalStateException("Estado de ejecución inconsistente");
             }
             if (!a.activa()) {
-                verificarTerminal(tx, db, a);
+                verificarTerminal(tx, db, a, instante);
             }
             return Optional.of(a);
         });
     }
 
     /** Las lecturas y las escrituras verifican la identidad en su propia transacción. */
-    private Document autorizar(ClientSession tx, MongoDatabase db, Titular titular) {
-        Date instante = ahora();
+    private Document autorizar(ClientSession tx, MongoDatabase db, Titular titular, Date instante) {
         Document sesion = db.getCollection(COLECCION_SESSION).find(tx, and(
                 eq("_id", titular.sesion()), eq("metadata.principal_name", titular.operador()),
                 eq("metadata.customer_id", titular.clienteId()), gt("expires_at", instante))).first();
@@ -121,22 +121,23 @@ public class MongoEjecucionRepository {
         return sesion;
     }
 
-    private Bson condicion(Admision a) {
+    private Bson condicion(Admision a, Date instante) {
         return and(eq("_id", a.executionId()), eq("turn_id", a.turnId()), eq("session_id", a.conversacionId()),
                 eq("version", a.version()), eq("status", a.estado().name()), eq("active", true),
-                gt("expires_at", ahora()));
+                gt("expires_at", instante));
     }
 
     /** Una pregunta repetida queda confirmada por el registro del mismo turno. */
     public void preguntar(Titular titular, Admision a, SessionEvent pregunta) {
         historial.enTransaccion((tx, db) -> {
-            Document sesion = autorizar(tx, db, titular);
-            if (db.getCollection(COLECCION_EJECUCION).find(tx, and(condicion(a),
-                    gt("deadline_at", Date.from(reloj.instant().plusSeconds(5))))).first() == null) {
+            Date instante = ahora();
+            Document sesion = autorizar(tx, db, titular, instante);
+            if (db.getCollection(COLECCION_EJECUCION).find(tx, and(condicion(a, instante),
+                    gt("deadline_at", Date.from(instante.toInstant().plusSeconds(5))))).first() == null) {
                 throw new IllegalStateException("El turno ya no admite preguntas");
             }
-            if (pregunta(tx, db, a) == null) {
-                anexar(tx, db, sesion, List.of(pregunta));
+            if (pregunta(tx, db, a, instante) == null) {
+                anexar(tx, db, sesion, List.of(pregunta), instante);
             }
             return null;
         });
@@ -145,9 +146,10 @@ public class MongoEjecucionRepository {
     /** Invalida al trabajador previo sin soltar la exclusión parcial por sesión. */
     public void conciliar(Titular titular, Admision a) {
         historial.enTransaccion((tx, db) -> {
-            autorizar(tx, db, titular);
-            db.getCollection(COLECCION_EJECUCION).updateOne(tx, and(condicion(a), eq("status", "RUNNING")),
-                    combine(set("status", "RECONCILING"), inc("version", 1L), set("updated_at", ahora())));
+            Date instante = ahora();
+            autorizar(tx, db, titular, instante);
+            db.getCollection(COLECCION_EJECUCION).updateOne(tx, and(condicion(a, instante), eq("status", "RUNNING")),
+                    combine(set("status", "RECONCILING"), inc("version", 1L), set("updated_at", instante)));
             return null;
         });
     }
@@ -156,10 +158,10 @@ public class MongoEjecucionRepository {
     public void cerrar(Titular titular, Admision a, List<SessionEvent> lote, String outcome,
                        @Nullable String motivo, @Nullable Contadores contadores) {
         historial.enTransaccion((tx, db) -> {
-            Document sesion = autorizar(tx, db, titular);
-            boolean interrumpida = a.estado() == Estado.RECONCILING;
             Date instante = ahora();
-            Bson filtro = condicion(a);
+            Document sesion = autorizar(tx, db, titular, instante);
+            boolean interrumpida = a.estado() == Estado.RECONCILING;
+            Bson filtro = condicion(a, instante);
             if (!interrumpida) {
                 filtro = and(filtro, gt("deadline_at", instante));
             }
@@ -181,47 +183,48 @@ public class MongoEjecucionRepository {
                     .getModifiedCount() != 1) {
                 throw new IllegalStateException("El turno perdió la reserva o agotó el plazo");
             }
-            Document pregunta = pregunta(tx, db, a);
+            Document pregunta = pregunta(tx, db, a, instante);
             if (interrumpida) {
-                if (fin(tx, db, a) != null || !"INTERRUPTED".equals(motivo) || !"FAILED".equals(outcome)) {
+                if (fin(tx, db, a, instante) != null || !"INTERRUPTED".equals(motivo) || !"FAILED".equals(outcome)) {
                     throw new IllegalStateException("La interrupción requiere revisión");
                 }
                 if (pregunta != null) {
                     String tipo = pregunta.get("metadata", Document.class).getString("search_type");
                     SessionEvent fallo = SessionEvent.builder().id("end/" + a.turnId())
-                            .sessionId(a.conversacionId()).timestamp(reloj.instant()).type(EventType.of("TURN_FAILED"))
+                            .sessionId(a.conversacionId()).timestamp(instante.toInstant()).type(EventType.of("TURN_FAILED"))
                             .metadata("turn_id", a.turnId()).metadata("search_type", tipo)
                             .payload("reason", "orchestration_error").build();
-                    anexar(tx, db, sesion, List.of(fallo));
+                    anexar(tx, db, sesion, List.of(fallo), instante);
                 }
             } else {
-                anexar(tx, db, sesion, pregunta == null ? lote : List.of(lote.getLast()));
+                anexar(tx, db, sesion, pregunta == null ? lote : List.of(lote.getLast()), instante);
             }
             return null;
         });
     }
 
-    private void anexar(ClientSession tx, MongoDatabase db, Document sesion, List<SessionEvent> eventos) {
-        if (!historial.anexarEnTransaccion(tx, db, sesion.getString("_id"), eventos, sesion.getLong("event_version"))) {
+    private void anexar(ClientSession tx, MongoDatabase db, Document sesion, List<SessionEvent> eventos, Date instante) {
+        if (!historial.anexarEnTransaccion(tx, db, sesion.getString("_id"), eventos,
+                sesion.getLong("event_version"), instante.toInstant())) {
             throw new IllegalStateException("La sesión venció o cambió su versión");
         }
     }
 
-    private @Nullable Document pregunta(ClientSession tx, MongoDatabase db, Admision a) {
+    private @Nullable Document pregunta(ClientSession tx, MongoDatabase db, Admision a, Date instante) {
         return db.getCollection(COLECCION_SESSION_EVENT).find(tx, and(eq("_id", "question/" + a.turnId()),
                 eq("session_id", a.conversacionId()), eq("metadata.turn_id", a.turnId()),
-                eq("message_type", "USER"), gt("expires_at", ahora()))).first();
+                eq("message_type", "USER"), gt("expires_at", instante))).first();
     }
 
-    private @Nullable Document fin(ClientSession tx, MongoDatabase db, Admision a) {
+    private @Nullable Document fin(ClientSession tx, MongoDatabase db, Admision a, Date instante) {
         return db.getCollection(COLECCION_SESSION_EVENT).find(tx, and(eq("_id", "end/" + a.turnId()),
                 eq("session_id", a.conversacionId()), eq("metadata.turn_id", a.turnId()),
-                gt("expires_at", ahora()))).first();
+                gt("expires_at", instante))).first();
     }
 
-    private void verificarTerminal(ClientSession tx, MongoDatabase db, Admision a) {
-        Document pregunta = pregunta(tx, db, a);
-        Document fin = fin(tx, db, a);
+    private void verificarTerminal(ClientSession tx, MongoDatabase db, Admision a, Date instante) {
+        Document pregunta = pregunta(tx, db, a, instante);
+        Document fin = fin(tx, db, a, instante);
         if (pregunta == null && fin == null && a.estado() == Estado.FAILED && "INTERRUPTED".equals(a.motivo())) {
             return;
         }

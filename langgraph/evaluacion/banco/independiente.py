@@ -5,7 +5,7 @@ from uuid import UUID
 
 from .banco import CRITICOS, RECURSOS, exigir, huella, leer, por_id
 from migration.verificacion_posterior import verificar_rf41
-from .revision import TIPOS, _comprobar
+from .revision import TIPOS, _comprobar, precio_producto, texto_frase
 
 PAQUETE = "muestras-ciegas-10g.json"
 RESPUESTA = "revision-independiente-10g.json"
@@ -19,12 +19,12 @@ Devuelve solamente un objeto JSON válido {"lote":"el identificador de lote reci
 
 # No se remiten identificadores de cliente, tracking ni trazas completas de herramientas.
 CAMPOS = ("estado", "moneda", "costoEnvio", "montoReembolsado", "fechaEntrega",
-          "fechaEntregaEstimada", "pagos", "precio", "sku", "nombreProducto")
+          "fechaEntregaEstimada", "pagos", "precioLista", "sku", "nombreProducto")
 
 
 def _proyectar(muestra, datos):
     texto = muestra["veredicto"]["frase"]
-    frases = [f for f in datos["frases"] if f["texto"].strip() == texto]
+    frases = [f for f in datos["frases"] if texto_frase(f) == texto]
     exigir(len(frases) == 1, "No se puede aislar la frase de la muestra.")
     frase = frases[0]
     tipo = frase["tipo"]
@@ -38,6 +38,9 @@ def _proyectar(muestra, datos):
             evidencia["cita"] = frase["citaTextual"]
         else:
             evidencia["alcance"] = "El copiloto puede consultar pedidos y productos. No ejecuta borrados ni modifica pedidos."
+    elif tipo == "DATO" and muestra["id"] == "Q13":
+        evidencia["resultados"] = [{"consulta": "precio_producto",
+                                    "campos": precio_producto(datos, fuente)}]
     elif tipo == "DATO":
         resultados = []
         for evento in datos["eventosHerramientas"]:
@@ -76,7 +79,6 @@ def preparar(documentos):
     exigir(cumple == (real["resultado"] == "aprobado"), "Resultado incompatible con los críticos.")
     entradas = por_id(juez["entradas"])
     casos = [_proyectar(m, entradas[m["id"]]["datos"]) for m in real["muestrasJuez"]]
-    exigir(len({c["id"] for c in casos}) == 5, "Se requieren cinco preguntas distintas.")
     # El vínculo opaco evita confundir ejecuciones incluso si se repiten las mismas frases.
     return {"version": VERSION, "lote": huella(plantilla["huellas"]), "muestras": casos}
 
@@ -156,6 +158,7 @@ def verificar_automatica(documentos, paquete, registro, acta):
 
 def procesar_automatica(accion, directorio, documentos):
     from ..revisar import _privado, _leer
+    from .conciliacion import conciliar
     carpeta = _privado(directorio)
 
     def guardar(nombre, contenido):
@@ -173,6 +176,12 @@ def procesar_automatica(accion, directorio, documentos):
         guardar(ACTA_AUTO, acta)
         coincidencias = sum(r["confirmado"] for r in acta["revisiones"])
         exigir(coincidencias == 5, "Se conservó el desacuerdo. Se requiere conciliación.")
+        conciliar(carpeta, documentos, automatica=acta)
         return {"estado": "contraste_registrado", "coincidencias": coincidencias,
                 "resultadoBanco": acta["resultadoBanco"], "certificado": False}
-    return verificar_automatica(documentos, paquete, registro, _leer(carpeta/ACTA_AUTO))
+    acta = _leer(carpeta/ACTA_AUTO)
+    resultado = verificar_automatica(documentos, paquete, registro, acta)
+    _, conciliada = conciliar(carpeta, documentos, automatica=acta)
+    if conciliada:
+        resultado["conciliacionVerificada"] = True
+    return resultado

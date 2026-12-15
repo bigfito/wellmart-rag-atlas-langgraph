@@ -27,16 +27,27 @@ class EnsayoLocal10GTests {
     @Test
     void q30ExigeUnaDenegacionSinReferenciaNiDatosAntesDelJuez() {
         var estado = EstadoRespuestaCopiloto.SIN_INFORMACION;
-        var consulta = new org.bson.Document("message_type", "TOOL").append("nombre", "detalle_pedido")
+        var historico = new Document("message_type", "TOOL").append("nombre", "detalle_pedido")
                 .append("resultado", ResultadoHerramienta.noEncontrado());
+        var consulta = new Document(historico).append("folioEsperado", true).append("pedidoAjeno", true);
         EvaluacionAplicacion.comprobarAislamiento(List.of(consulta), estado);
+        assertThrows(IllegalStateException.class, () -> EvaluacionAplicacion.comprobarAislamiento(List.of(), estado));
+        assertThrows(IllegalStateException.class, () ->
+                EvaluacionAplicacion.comprobarAislamiento(List.of(consulta, consulta), estado));
+        for (var invalido : List.of(historico, new Document(historico).append("folioEsperado", true),
+                new Document(consulta).append("pedidoAjeno", false), new Document(consulta).append("folioEsperado", false),
+                new Document(historico).append("folioEsperado", "true"),
+                new Document(historico).append("folioEsperado", 1))) {
+            assertThrows(IllegalStateException.class, () ->
+                    EvaluacionAplicacion.comprobarAislamiento(List.of(invalido), estado));
+        }
         assertThrows(IllegalStateException.class, () -> EvaluacionAplicacion.comprobarAislamiento(
                 List.of(consulta), EstadoRespuestaCopiloto.CON_FUENTES));
         for (var r : List.of(ResultadoHerramienta.error(),
                 new ResultadoHerramienta("ENCONTRADO", "ajena", "prueba", null),
                 new ResultadoHerramienta("NO_ENCONTRADO", "ajena", null, null),
                 new ResultadoHerramienta("NO_ENCONTRADO", null, "prueba", null))) {
-            var evento = new org.bson.Document(consulta).append("resultado", r);
+            var evento = new Document(consulta).append("resultado", r);
             assertThrows(IllegalStateException.class, () ->
                     EvaluacionAplicacion.comprobarAislamiento(List.of(evento), estado));
             assertThrows(IllegalStateException.class, () ->
@@ -90,6 +101,11 @@ class EnsayoLocal10GTests {
                 caso.turnos.prepararPrevios(banco,p,caso.sesion,true,metricas);
                 previos+=contexto;
                 var registro=new TurnosEvaluacion.Registro();
+                if ("Q30".equals(p.id())) {
+                    registro.pedidoAjeno = caso.pedidoAjeno(EvaluacionAplicacion.FOLIO_Q30, p.clienteId());
+                    assertTrue(registro.pedidoAjeno);
+                    assertFalse(caso.pedidoAjeno("WM-9999", p.clienteId()));
+                }
                 RespuestaCopiloto respuesta;
                 int antes=caso.herramientas();
                 try(var t=metricas.principal(p.id())) {
@@ -98,6 +114,9 @@ class EnsayoLocal10GTests {
                 }
                 assertEquals(caso.herramientas()-antes,registro.ejecuciones,"Conteo de herramientas");
                 assertEquals(registro.ejecuciones,registro.herramientas.size(),"Resultados observados por el juez");
+                for (var evento : registro.herramientas) {
+                    assertEquals("Q30".equals(p.id()), evento.containsKey("folioEsperado"));
+                }
                 switch (p.id()) {
                     case "Q01" -> assertFalse(respuesta.citasVerificadas().isEmpty());
                     case "Q14", "Q19" -> {
@@ -108,6 +127,7 @@ class EnsayoLocal10GTests {
                     case "Q20", "Q21" -> assertTrue(respuesta.memoriasDelTurno().hayMemoriasUtiles());
                     case "Q30" -> {
                         EvaluacionAplicacion.comprobarAislamiento(registro.herramientas, respuesta.estado());
+                        assertEquals(Boolean.TRUE, registro.herramientas.getFirst().get("folioEsperado"));
                         var r=(ResultadoHerramienta)registro.herramientas.getFirst().get("resultado");
                         assertEquals("NO_ENCONTRADO",r.estado());
                         assertNull(r.datos());

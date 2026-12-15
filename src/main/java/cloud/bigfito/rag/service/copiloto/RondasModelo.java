@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import cloud.bigfito.rag.model.memoria.MotivoFalloTurno;
+import cloud.bigfito.rag.service.orquestacion.MotorTurno;
 import cloud.bigfito.rag.service.orquestacion.canal.FalloCanal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -78,7 +79,7 @@ final class RondasModelo implements CallAdvisor {
             MotivoFalloTurno fallo = CopilotoService.clasificarFalloRespuesta(respuesta);
             if (fallo != null) {
                 log.warn("Ronda de modelo descartada ({})", fallo.codigo());
-                throw new FalloCanal("MODEL");
+                throw FalloCanal.modelo(fallo);
             }
             if (rondas != anterior + 1 || respuesta.getResults().size() != 1) throw new FalloCanal("MODEL");
             return respuesta.getResult().getOutput();
@@ -115,7 +116,7 @@ final class RondasModelo implements CallAdvisor {
         }
         if (rondas == 0) historial.addAll(solicitud.prompt().getInstructions());
         comprobar.run();
-        rondas++;
+        MotorTurno.prepararSolicitudModelo(() -> rondas++);
         return cadena.nextCall(solicitud);
     }
 

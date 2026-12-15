@@ -17,6 +17,14 @@ class Presupuesto10GTests {
     private final ConfiguracionEvaluacion c = ConfiguracionEvaluacion.cargar();
     private final List<ConjuntoPreguntas.Pregunta> banco = ConjuntoPreguntas.cargar().preguntas();
 
+    @Test void elPermisoSoloCubreLaSeleccion() {
+        var q01 = banco.getFirst();
+        assertThat(q01.id()).isEqualTo("Q01");
+        var parcial = Presupuesto10G.estimar(List.of(q01), c, false);
+        assertThat(parcial.usd()).isEqualByComparingTo("0.186");
+        Presupuesto10G.validar(parcial, c.limiteCostoUsd(), 2);
+    }
+
     @Test void recalculaElBancoConPrevioYJuezSinElevarElLimite() {
         var plan = Presupuesto10G.estimar(banco, c, false);
         assertThat(plan.modelo()).isEqualTo(43);

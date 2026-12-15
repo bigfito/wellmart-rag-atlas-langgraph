@@ -3,14 +3,16 @@ package cloud.bigfito.rag.repository.memoria;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import cloud.bigfito.rag.model.memoria.ExcepcionConversacionAjena;
+import cloud.bigfito.rag.model.memoria.ExcepcionTurnoEnCurso;
 import cloud.bigfito.rag.repository.ejecucion.MongoEjecucionRepository;
 import cloud.bigfito.rag.repository.ejecucion.MongoEjecucionRepository.Contadores;
 import cloud.bigfito.rag.repository.ejecucion.MongoEjecucionRepository.Titular;
+import cloud.bigfito.rag.service.ejecucion.AdmisionDurable;
 import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion.Admision;
 import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion.Estado;
 import com.mongodb.ClientSessionOptions;
@@ -25,9 +27,13 @@ import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.session.EventType;
+import org.springframework.ai.session.Session;
 import org.springframework.ai.session.SessionEvent;
 import org.springframework.core.env.Environment;
 import org.springframework.data.mongodb.MongoDatabaseFactory;
@@ -51,6 +57,9 @@ class CierreEjecucionTests {
     private final ClientSession tx = mock(ClientSession.class);
     private final FindIterable<Document> sesion = mock(FindIterable.class);
     private final FindIterable<Document> evento = mock(FindIterable.class);
+    private final Clock reloj = mock(Clock.class);
+    private final AtomicReference<Instant> instante = new AtomicReference<>(AHORA);
+    private MongoSessionRepository historial;
     private MongoEjecucionRepository repo;
 
     @BeforeEach
@@ -69,8 +78,8 @@ class CierreEjecucionTests {
                 .append("last_seq", 5L).append("expires_at", TTL).append("metadata", new Document()));
         when(ejecuciones.updateOne(same(tx), any(Bson.class), any(Bson.class)))
                 .thenReturn(UpdateResult.acknowledged(1, 1L, null));
-        Clock reloj = Clock.fixed(AHORA, ZoneOffset.UTC);
-        var historial = new MongoSessionRepository(factory, Duration.ofDays(30), reloj);
+        when(reloj.instant()).thenAnswer(i -> instante.get());
+        historial = new MongoSessionRepository(factory, Duration.ofDays(30), reloj);
         Environment entorno = mock(Environment.class);
         when(entorno.matchesProfiles("ola10")).thenReturn(true);
         historial.configurarEjecuciones(entorno);
@@ -106,10 +115,16 @@ class CierreEjecucionTests {
     @Test
     void pedidoConPreguntaPreviaGuardaUnSoloFinYRenuevaLasTresColeccionesEnLaMismaTransaccion() {
         when(evento.first()).thenReturn(null, new Document("_id", "question/turno"));
+        when(ejecuciones.updateOne(same(tx), any(Bson.class), any(Bson.class))).thenAnswer(i -> {
+            // Se cruza el TTL entre la autorización de la ejecución y el anexo al historial.
+            instante.set(TTL.toInstant().plusMillis(1));
+            return UpdateResult.acknowledged(1, 1L, null);
+        });
         when(sesiones.findOneAndUpdate(same(tx), any(Bson.class), any(Bson.class),
                 any(FindOneAndUpdateOptions.class))).thenReturn(new Document("last_seq", 6L));
         repo.cerrar(TITULAR, RESERVA, pedido(), "ANSWER", null, new Contadores(2, 1));
 
+        verify(reloj).instant();
         verify(tx).withTransaction(any(TransactionBody.class));
         var cambio = ArgumentCaptor.forClass(Bson.class);
         verify(ejecuciones).updateOne(same(tx), any(Bson.class), cambio.capture());
@@ -124,6 +139,88 @@ class CierreEjecucionTests {
                 .containsEntry("seq", 6L).containsEntry("expires_at", Date.from(AHORA.plus(Duration.ofDays(30)))));
         verify(eventos).updateMany(same(tx), any(Bson.class), any(Bson.class));
         verify(ejecuciones).updateMany(same(tx), any(Bson.class), any(Bson.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"save", "appendEvent", "appendEvents"})
+    void cruzarElTtlDuranteLaRenovacionConservaLaClaveTrasPerderElIndice(String operacion) {
+        var documento = sesion.first().append("created_at", Date.from(AHORA));
+        when(evento.projection(any(Bson.class))).thenReturn(evento);
+        FindIterable<Document> resultado = mock(FindIterable.class);
+        when(ejecuciones.find(same(tx), any(Bson.class))).thenReturn(resultado);
+        var original = new AdmisionDurable(repo, reloj).admitir("ana", 4L, "hilo", "envio", "java");
+        var insertada = ArgumentCaptor.forClass(Document.class);
+        verify(ejecuciones).insertOne(same(tx), insertada.capture());
+        var terminal = new Document(insertada.getValue()).append("active", false).append("status", "FAILED")
+                .append("version", 3L).append("outcome", "FAILED").append("reason", "INTERRUPTED");
+
+        Instant antes = TTL.toInstant().minusMillis(1);
+        instante.set(antes);
+        Date esperada = Date.from(antes.plus(Duration.ofDays(30)));
+        when(sesiones.findOneAndUpdate(same(tx), any(Bson.class), any(Bson.class),
+                any(FindOneAndUpdateOptions.class))).thenAnswer(i -> {
+            instante.set(TTL.toInstant().plusMillis(1));
+            return documento.append("expires_at", caducidad(i.getArgument(2))).append("last_seq", 7L);
+        });
+        switch (operacion) {
+            case "save" -> historial.save(Session.builder().id("hilo").createdAt(AHORA)
+                    .expiresAt(esperada.toInstant()).metadata("principal_name", "ana").metadata("customer_id", 4L).build());
+            case "appendEvent" -> historial.appendEvent(pedido().getFirst());
+            case "appendEvents" -> assertThat(historial.appendEvents("hilo", pedido(), 3L)).isTrue();
+            default -> throw new AssertionError(operacion);
+        }
+        var filtro = ArgumentCaptor.forClass(Bson.class);
+        var cambioEventos = ArgumentCaptor.forClass(Bson.class);
+        var cambioEjecuciones = ArgumentCaptor.forClass(Bson.class);
+        verify(eventos).updateMany(same(tx), any(Bson.class), cambioEventos.capture());
+        verify(ejecuciones).updateMany(same(tx), filtro.capture(), cambioEjecuciones.capture());
+        assertThat(documento.getDate("expires_at")).isEqualTo(esperada);
+        assertThat(caducidad(cambioEventos.getValue())).isEqualTo(esperada);
+        assertThat(caducidad(cambioEjecuciones.getValue())).isEqualTo(esperada);
+        var condiciones = Document.parse(filtro.getValue().toBsonDocument().toJson()).getList("$and", Document.class);
+        // Aplicar el filtro de vigencia y simular la limpieza TTL antes de una admisión en frío.
+        Date corte = condiciones.stream().map(c -> c.get("expires_at", Document.class))
+                .filter(c -> c != null && c.containsKey("$gt")).findFirst().orElseThrow().getDate("$gt");
+        assertThat(corte).isEqualTo(Date.from(antes));
+        if (terminal.getDate("expires_at").after(corte)) {
+            terminal.put("expires_at", caducidad(cambioEjecuciones.getValue()));
+        }
+        when(ejecuciones.find(same(tx), any(Bson.class))).thenAnswer(i -> {
+            var lectura = Document.parse(i.<Bson>getArgument(1).toBsonDocument().toJson());
+            assertThat(lectura.getList("$and", Document.class)).contains(
+                    new Document("idempotency_key", terminal.getString("idempotency_key")),
+                    new Document("session_id", "hilo"), new Document("expires_at", new Document("$gt", Date.from(instante.get()))));
+            return resultado;
+        });
+        when(resultado.first()).thenReturn(terminal.getDate("expires_at").after(Date.from(instante.get())) ? terminal : null);
+        var repetida = new AdmisionDurable(repo, reloj).admitir("ana", 4L, "hilo", "envio", "java");
+        assertThat(repetida.executionId()).isEqualTo(original.executionId());
+        assertThat(repetida.nueva()).isFalse();
+        verify(ejecuciones).insertOne(same(tx), any(Document.class));
+    }
+
+    private static Date caducidad(Bson cambio) {
+        return Document.parse(cambio.toBsonDocument().toJson()).get("$set", Document.class).getDate("expires_at");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void reservaActivaImpideLaDespedidaDentroDeLaTransaccion(boolean lote) {
+        FindIterable<Document> activa = mock(FindIterable.class);
+        when(ejecuciones.find(same(tx), any(Bson.class))).thenReturn(activa);
+        when(activa.first()).thenReturn(new Document("active", true));
+        when(evento.projection(any(Bson.class))).thenReturn(evento);
+        var despedida = SessionEvent.builder().id("fin").sessionId("hilo").timestamp(AHORA)
+                .type(EventType.of("AGENT_DISCONNECTED")).payload("texto", "Hasta pronto.").build();
+        assertThatThrownBy(() -> {
+            if (lote) {
+                historial.appendEvents("hilo", List.of(despedida), 3L);
+            } else {
+                historial.appendEvent(despedida);
+            }
+        }).isInstanceOf(ExcepcionTurnoEnCurso.class);
+        verify(sesiones, never()).findOneAndUpdate(any(ClientSession.class), any(Bson.class),
+                any(Bson.class), any(FindOneAndUpdateOptions.class));
     }
 
     @Test

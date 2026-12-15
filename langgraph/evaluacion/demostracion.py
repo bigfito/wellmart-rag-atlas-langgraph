@@ -46,7 +46,7 @@ def resumen_uso(linea):
     exigir(m, "Sin reporte de consumo")
     n, entrada, salida = map(int, m.groups()[:3])
     costo = Decimal(m[4])
-    exigir(0 < n <= 10 and entrada > 0 and salida > 0 and 0 < costo <= 1
+    exigir(n > 0 and entrada > 0 and salida > 0 and costo > 0
            and costo == (4*Decimal(entrada)+20*Decimal(salida))/1000000, "Saldo de demo sin conciliar")
     return dict(llamadas=n, tokensEntrada=entrada, tokensSalida=salida, costoUsd=str(costo))
 
@@ -79,7 +79,11 @@ def servidor(s, carpeta, env, cert, reporte):
         finally:
             p.stdin.write(b"EXIT\n")
             p.stdin.flush()
-            reporte["consumo"] = resumen_uso(cola.get(timeout=120))
+            uso = resumen_uso(cola.get(timeout=120))
+            reporte["consumo"] = uso
+            limite = Decimal("0.90") if env.get("OLA10_DEMO_USD") == "0.90" else Decimal("1.00")
+            exigir(uso["llamadas"] <= 10 and Decimal(uso["costoUsd"]) <= limite,
+                   "Límite de demostración rebasado")
     finally:
         s.terminar(p)
         lector.join(5)
@@ -145,6 +149,8 @@ def ejecutar(s):
             exigir(db.agent_execution.count_documents({"active": True}) == 0, "Ejecuciones pendientes")
         exigir(s.destino() == host and all(v is not False for v in reporte["controles"].values()),
                "Revisar controles")
+        exigir(reporte["controles"].get("llamadas") == reporte["consumo"]["llamadas"] in (9, 10),
+               "Llamadas de la demostración sin conciliar")
         reporte["completa"] = True
     finally:
         with (demo/"resultado.json").open("x", encoding="ascii") as out:

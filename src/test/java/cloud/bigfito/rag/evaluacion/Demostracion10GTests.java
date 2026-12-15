@@ -16,6 +16,7 @@ import cloud.bigfito.rag.config.copiloto.CopilotoAiConfig;
 import cloud.bigfito.rag.config.copiloto.CopilotoProperties;
 import cloud.bigfito.rag.evaluacion.Demostracion10G.Control;
 import cloud.bigfito.rag.evaluacion.EvaluacionAplicacion.LimiteCostoException;
+import cloud.bigfito.rag.service.actividad.FallosModeloGrafoTests;
 import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion;
 import cloud.bigfito.rag.service.orquestacion.MotorTurno;
 import cloud.bigfito.rag.service.orquestacion.canal.CanalGrafo;
@@ -116,6 +117,20 @@ class Demostracion10GTests {
         for (int i = 0; i < 10; i++) (i % 2 == 0 ? medidor : ronda).call(PETICION);
         assertThatThrownBy(() -> medidor.call(PETICION)).isInstanceOf(LimiteCostoException.class);
         verify(proveedor, times(10)).call(PETICION);
+        var salida = new ByteArrayOutputStream();
+        assertThat(control.informar(new PrintStream(salida))).isFalse();
+        assertThat(salida.toString().strip()).isEqualTo("G10 USO 10 1000 200 0.008000");
+    }
+
+    @Test void laUndecimaSolicitudNoSumaOtraRondaDurableTrasLaHerramienta() {
+        var control = new Control();
+        var medidor = instalar(control, proveedor());
+        for (int i = 0; i < 9; i++) medidor.call(PETICION);
+
+        new FallosModeloGrafoTests().comprobarConMedidor(1, 1,
+                motor -> (MotorTurno) control.postProcessAfterInitialization(motor, "motor"), medidor::envolver);
+
+        assertThat(medidor.cantidadLlamadas()).isEqualTo(10);
         var salida = new ByteArrayOutputStream();
         assertThat(control.informar(new PrintStream(salida))).isFalse();
         assertThat(salida.toString().strip()).isEqualTo("G10 USO 10 1000 200 0.008000");

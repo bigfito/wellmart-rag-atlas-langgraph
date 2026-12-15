@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 import cloud.bigfito.rag.config.copiloto.CopilotoProperties;
 import cloud.bigfito.rag.config.memoria.MemoriaProperties;
@@ -17,7 +18,10 @@ import cloud.bigfito.rag.model.busqueda.OrigenHibrido;
 import cloud.bigfito.rag.model.busqueda.ResultadoFuente;
 import cloud.bigfito.rag.model.busqueda.ResultadosBusqueda;
 import cloud.bigfito.rag.model.busqueda.TipoBusqueda;
+import cloud.bigfito.rag.model.conversacion.VistaTurno;
 import cloud.bigfito.rag.model.copiloto.EstadoRespuestaCopiloto;
+import cloud.bigfito.rag.model.copiloto.MotivoEscalamiento;
+import cloud.bigfito.rag.model.copiloto.RespuestaCopiloto;
 import cloud.bigfito.rag.model.pedido.PedidoDetalle;
 import cloud.bigfito.rag.repository.copiloto.herramientas.CopilotoPedidoRepository;
 import cloud.bigfito.rag.service.actividad.ActividadTurno;
@@ -32,6 +36,9 @@ import cloud.bigfito.rag.service.memoria.TurnoMemoriaSessionService;
 import cloud.bigfito.rag.service.orquestacion.OperacionesTurno;
 import cloud.bigfito.rag.service.orquestacion.canal.FalloCanal;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
@@ -123,6 +130,125 @@ class TurnoGrafoTests {
         return (String) ((Map<?, ?>) pendientes.get(posicion)).get("ref");
     }
 
+    @ParameterizedTest
+    @CsvSource({"java, TIMEOUT", "langgraph, CANCELLED", "langgraph, TRANSPORT", "langgraph, TIMEOUT"})
+    void revocarTrasLaPrimeraBusquedaImpideLaContextualizadaYLaRedaccion(String motor, String fallo) {
+        var servicio = servicio();
+        hilo = memoria.asegurarConversacionActiva(null, "ana.operadora", null).id();
+        servicio.responder("Gracias", TipoBusqueda.HIBRIDA, null, hilo);
+        String consulta = "¿Cuánto tarda el envío?";
+        assertThat(memoria.obtenerConsultaContextualizada(hilo, consulta)).isPresent();
+        when(busqueda.buscar(any(), any(), anyInt())).thenAnswer(inv -> {
+            vigente = false;
+            return new ResultadosBusqueda(consulta, TipoBusqueda.HIBRIDA, List.of(), List.of());
+        });
+        if ("java".equals(motor)) {
+            assertThatThrownBy(() -> PermisoTurnoJava.ejecutar(() -> vigente,
+                    () -> servicio.responder(consulta, TipoBusqueda.HIBRIDA, null, hilo)))
+                    .isInstanceOf(FalloCanal.class).hasMessage(fallo);
+        } else {
+            BooleanSupplier permiso = () -> {
+                if (!vigente && !"CANCELLED".equals(fallo)) throw new FalloCanal(fallo);
+                return vigente;
+            };
+            try (var t = servicio.abrirTurno(consulta, TipoBusqueda.HIBRIDA, null, hilo, permiso)) {
+                t.ejecutar("CONTEXT", "");
+                assertThatThrownBy(() -> t.ejecutar("SEARCH", "")).isInstanceOf(FalloCanal.class).hasMessage(fallo);
+                vigente = true;
+                assertThatThrownBy(() -> t.ejecutar("CALL_MODEL", "KNOWLEDGE")).hasMessage("PROTOCOL");
+            }
+        }
+        verify(busqueda).buscar(any(), any(), anyInt());
+        assertThat(entradas).isEmpty();
+        assertThat(eventos()).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"java, false", "langgraph, false", "java, true", "langgraph, true"})
+    void abstencionConservaElAvisoVerificadoEnVistaEHistorial(String motor, boolean rechazo) {
+        String consulta = "Tuve una reacción al usar el producto";
+        var motivo = MotivoEscalamiento.REACCION_SALUD;
+        String canal = motivo.equipo() + " (" + motivo.correo() + ")";
+        if (!rechazo) {
+            var destino = new ResultadoFuente(1, 0.9, motivo.seccion(), ColeccionConocimiento.POLICY,
+                    "POL-ATEN-002", 2, "Atención", "Equipos", canal, null, canal, "policy", "service",
+                    1, "global", "es", "2026-12-10", null, null, "active", 1, false, null);
+            when(busqueda.politicaVigente(motivo.seccion())).thenReturn(Optional.of(destino));
+        }
+        respuestas.add(new AssistantMessage("""
+                {"informacionSuficiente":%s,"respuestaDirecta":[
+                  {"texto":"Borrador sin respaldo.","tipo":"FUENTE","fuenteId":"POL-INVE-999#1","citaTextual":"texto inventado"}
+                ],"detalles":[],"condiciones":[],"explicacion":"No consta el dato solicitado.",
+                "motivoEscalamiento":"reaccion_salud"}
+                """.formatted(rechazo)));
+        RespuestaCopiloto respuesta;
+        if ("java".equals(motor)) {
+            hilo = memoria.asegurarConversacionActiva(null, "ana.operadora", null).id();
+            respuesta = servicio().responder(consulta, TipoBusqueda.HIBRIDA, null, hilo);
+        } else {
+            try (var t = abrir(consulta, null)) {
+                t.ejecutar("CONTEXT", "");
+                t.ejecutar("SEARCH", "");
+                assertThat(t.ejecutar("CALL_MODEL", "KNOWLEDGE")).isEqualTo(Map.of(
+                        "kind", rechazo ? "FINAL" : "INSUFFICIENT", "round", 1, "calls", 0, "pending", List.of()));
+                if (rechazo) {
+                    assertThat(t.ejecutar("VERIFY", "")).isEqualTo(Map.of("supported", false, "citedRefs", List.of()));
+                }
+                assertThat(eventos()).hasSize(1);
+                respuesta = t.respuesta("ABSTAIN");
+            }
+        }
+        assertThat(respuesta.estado()).isEqualTo(EstadoRespuestaCopiloto.SIN_INFORMACION);
+        assertThat(respuesta.respuestaDirecta()).isEmpty();
+        assertThat(respuesta.descartes().isEmpty()).isEqualTo(!rechazo);
+        assertThat(respuesta.mensaje()).isEqualTo(rechazo ? CopilotoService.MENSAJE_SIN_INFORMACION_POR_OMISION
+                : "No consta el dato solicitado.");
+        assertThat(respuesta.escalamiento().motivo()).isEqualTo(motivo.motivo());
+        assertThat(respuesta.escalamiento().canal()).isEqualTo(rechazo ? null : canal);
+        var vista = VistaTurno.desde(respuesta, reloj.getZone());
+        assertThat(vista.avisoEscalamiento().motivo()).isEqualTo(motivo.motivo());
+        assertThat(vista.avisoEscalamiento().canal()).isEqualTo(respuesta.escalamiento().canal());
+        assertThat(memoria.listarTurnosDeConversacion(hilo, reloj.getZone())).singleElement()
+                .extracting(VistaTurno::avisoEscalamiento).isEqualTo(vista.avisoEscalamiento());
+        assertThat(eventos().getLast().getMessage().getText()).isEqualTo(respuesta.mensaje());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"java, Falta el precio., true", "langgraph, Falta el precio., true",
+            "java, Cuesta 123 pesos., false", "langgraph, Cuesta 123 pesos., false",
+            "java, El caso necesita escalarse., false", "langgraph, El caso necesita escalarse., false",
+            "java, Escribe a prueba@example.invalid., false", "langgraph, Escribe a prueba@example.invalid., false"})
+    void precioSinResultadoSoloGuardaExplicacionesSeguras(String motor, String explicacion, boolean segura) {
+        String consulta = "Precio de WM-AB-2301 en México";
+        respuestas.add(lote(producto("precio")));
+        respuestas.add(new AssistantMessage("""
+                {"informacionSuficiente":false,"respuestaDirecta":[],"detalles":[],"condiciones":[],
+                 "explicacion":"%s"}
+                """.formatted(explicacion)));
+        RespuestaCopiloto respuesta;
+        if ("java".equals(motor)) {
+            hilo = memoria.asegurarConversacionActiva(null, "ana.operadora", null).id();
+            respuesta = servicio().responder(consulta, TipoBusqueda.HIBRIDA, null, hilo);
+        } else {
+            try (var t = abrir(consulta, null)) {
+                t.ejecutar("CONTEXT", "");
+                t.ejecutar("SEARCH", "");
+                String ref = referencia(t.ejecutar("CALL_MODEL", "DATA"), 0);
+                t.ejecutar("VALIDATE_TOOL", ref);
+                assertThat(t.ejecutar("EXECUTE_PRODUCT", ref)).containsEntry("result", "EMPTY");
+                assertThat(t.ejecutar("CALL_MODEL", "DATA")).containsEntry("kind", "INSUFFICIENT");
+                respuesta = t.respuesta("ABSTAIN");
+            }
+        }
+        verify(datos).precioPorSkuYPais("WM-AB-2301", "MX");
+        String aviso = segura ? explicacion : CopilotoService.MENSAJE_SIN_INFORMACION_POR_OMISION;
+        assertThat(respuesta.estado()).isEqualTo(EstadoRespuestaCopiloto.SIN_INFORMACION);
+        assertThat(respuesta.mensaje()).isEqualTo(aviso);
+        assertThat(eventos().getLast().getMessage().getText()).isEqualTo(aviso);
+        assertThat(memoria.listarTurnosDeConversacion(hilo, reloj.getZone())).singleElement()
+                .extracting(VistaTurno::mensaje).isEqualTo(aviso);
+    }
+
     @Test
     void ejemploPedidoV2CorrelacionaDosRondasYSoloRegistraLaRespuestaAlConfirmar() {
         when(datos.pedidoPorFolio("WM-0010", 1L)).thenReturn(Optional.of(new PedidoDetalle(
@@ -209,16 +335,32 @@ class TurnoGrafoTests {
         verifyNoInteractions(datos);
     }
 
-    @Test
-    void pedidoAjenoConsumeUnIntentoYDeniegaSinRevelarSiExiste() {
+    @ParameterizedTest
+    @ValueSource(strings = {"java", "langgraph"})
+    void pedidoAjenoConsumeUnIntentoYDeniegaSinRevelarSiExiste(String motor) {
         respuestas.add(lote(PEDIDO));
-        try (var t = pedido()) {
-            String ref = referencia(t.ejecutar("CALL_MODEL", "DATA"), 0);
-            t.ejecutar("VALIDATE_TOOL", ref);
-            assertThat(t.ejecutar("EXECUTE_ORDER", ref)).containsEntry("result", "DENIED").containsEntry("calls", 1);
-            t.respuesta("ABSTAIN");
+        RespuestaCopiloto respuesta;
+        if ("java".equals(motor)) {
+            respuestas.add(new AssistantMessage("""
+                    {"informacionSuficiente":false,"respuestaDirecta":[],"detalles":[],"condiciones":[],
+                     "explicacion":"Pedido extraviado.","motivoEscalamiento":" pedido_no_localizado "}
+                    """));
+            hilo = memoria.asegurarConversacionActiva(null, "ana.operadora", 1L).id();
+            respuesta = servicio().responder(CONSULTA, TipoBusqueda.HIBRIDA, 1L, hilo);
+        } else {
+            try (var t = pedido()) {
+                String ref = referencia(t.ejecutar("CALL_MODEL", "DATA"), 0);
+                t.ejecutar("VALIDATE_TOOL", ref);
+                assertThat(t.ejecutar("EXECUTE_ORDER", ref)).containsEntry("result", "DENIED").containsEntry("calls", 1);
+                respuesta = t.respuesta("ABSTAIN");
+            }
+            assertThat(entradas).hasSize(1);
         }
         verify(datos).pedidoPorFolio("WM-0010", 1L);
+        assertThat(respuesta.mensaje()).isEqualTo(RespuestaCopiloto.AVISO_PRIVACIDAD_PEDIDOS);
+        assertThat(respuesta.escalamiento()).isNull();
+        assertThat(eventos().getLast().getMessage().getText()).isEqualTo(RespuestaCopiloto.AVISO_PRIVACIDAD_PEDIDOS);
+        assertThat(memoria.listarTurnosDeConversacion(hilo, reloj.getZone()).getLast().avisoEscalamiento()).isNull();
     }
 
     @Test
@@ -265,13 +407,53 @@ class TurnoGrafoTests {
         assertThat(entradas).hasSize(4);
     }
 
-    @Test
-    void soloExponeElAliasDocumentalYCompruebaOtraVezLaVigenciaAlCerrar() {
-        String id = "FAQ-DEVO-001";
+    @ParameterizedTest
+    @ValueSource(strings = {"java", "langgraph"})
+    void conservaLaOfertaDeAyudaPeroNoLaObligacionSinCita(String motor) {
+        var servicio = servicio();
+        hilo = memoria.asegurarConversacionActiva(null, "ana.operadora", null).id();
+        String pregunta = "¿El cliente necesita ayuda para escalar el caso?";
         String texto = "Puedes devolver compras hechas en tienda o en línea dentro del plazo de la política.";
-        var faq = new ResultadoFuente(1, 0.85, id, ColeccionConocimiento.FAQ, id, null,
+        var faq = faqDevoluciones(texto);
+        when(busqueda.buscar(any(), any(), anyInt()))
+                .thenReturn(new ResultadosBusqueda(faq.id(), TipoBusqueda.HIBRIDA, List.of(faq), List.of()));
+        when(busqueda.esFuenteVigente(any(), any())).thenReturn(true);
+        respuestas.add(new AssistantMessage("""
+                {"informacionSuficiente":true,"respuestaDirecta":[
+                  {"texto":"%s","tipo":"FUENTE","fuenteId":"%s","citaTextual":"%s"}
+                ],"detalles":[{"texto":"%s","tipo":"ENLACE"},{"texto":"El caso necesita escalarse.","tipo":"ENLACE"}],
+                "condiciones":[],"explicacion":""}
+                """.formatted(texto, faq.id(), texto, pregunta)));
+        RespuestaCopiloto respuesta;
+        if ("java".equals(motor)) {
+            respuesta = servicio.responder(faq.id(), TipoBusqueda.HIBRIDA, null, hilo);
+        } else {
+            try (var t = servicio.abrirTurno(faq.id(), TipoBusqueda.HIBRIDA, null, hilo, () -> vigente)) {
+                t.ejecutar("CONTEXT", "");
+                t.ejecutar("SEARCH", "");
+                t.ejecutar("CALL_MODEL", "KNOWLEDGE");
+                assertThat(t.ejecutar("VERIFY", "")).containsEntry("supported", true);
+                t.ejecutar("REVIEW", "");
+                respuesta = t.respuesta("ANSWER");
+            }
+        }
+        assertThat(respuesta.detalles()).extracting(f -> f.texto()).containsExactly(pregunta);
+        assertThat(respuesta.descartes()).singleElement().asString().contains("escalamiento sin cita");
+        assertThat(eventos().getLast().getMessage().getText()).contains(pregunta).doesNotContain("necesita escalarse");
+    }
+
+    private static ResultadoFuente faqDevoluciones(String texto) {
+        String id = "FAQ-DEVO-001";
+        return new ResultadoFuente(1, 0.85, id, ColeccionConocimiento.FAQ, id, null,
                 "Devoluciones", null, texto, null, texto, "faq", "returns", null, null, "es",
                 "2026-12-10", null, null, "activo", 5, false, new OrigenHibrido(1, 1, 0.85));
+    }
+
+    @Test
+    void soloExponeElAliasDocumentalYCompruebaOtraVezLaVigenciaAlCerrar() {
+        String texto = "Puedes devolver compras hechas en tienda o en línea dentro del plazo de la política.";
+        var faq = faqDevoluciones(texto);
+        String id = faq.id();
         respuestas.add(new AssistantMessage("""
                 {"informacionSuficiente":true,"respuestaDirecta":[
                   {"texto":"%s","tipo":"FUENTE","fuenteId":"%s","citaTextual":"devolver compras hechas en tienda o en línea dentro del plazo"}

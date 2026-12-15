@@ -44,9 +44,12 @@ def procesar(accion: str, directorio: Path) -> dict:
             json.dump(pendiente, salida, indent=2, ensure_ascii=False)
             salida.write("\n")
         return {"estado": "pendiente_de_revision", "revisiones": 0, "certificado": False}
-    # La revisión web se descarga por separado. El acta original permanece como plantilla.
-    revisada = directorio / "acta-10g-revisada.json"
-    return verificar(*documentos, leer(revisada if revisada.exists() else acta))
+    from .conciliacion import conciliar
+    seleccion, conciliada = conciliar(directorio, documentos)
+    resultado = verificar(*documentos, seleccion)
+    if conciliada:
+        resultado["conciliacionVerificada"] = True
+    return resultado
 
 
 def main() -> int:

@@ -128,7 +128,7 @@ public final class CanalGrafo {
                         seq = p.seq();
                         aristas.comprobar(p);
                         comprobar();
-                        buzon.validarPendiente(run, p);
+                        buzon.validarPendiente(p);
                         if ("FINISH".equals(p.op())) return finalizar(p.argumento(), confirmar);
                         long servicio = ahora();
                         hechos = operar(pasos, p);
@@ -143,7 +143,8 @@ public final class CanalGrafo {
             } catch (CierreIncierto e) {
                 desenlace = "STORE";
                 throw e;
-            } catch (FalloCanal e) {
+            } catch (FalloCanal local) {
+                var e = buzon.primerFallo(local);
                 desenlace = e.codigo();
                 if (iniciado && buzon.abierto()) {
                     if ("CANCELLED".equals(desenlace)) avisar("CANCEL", Map.of());
@@ -186,10 +187,9 @@ public final class CanalGrafo {
             while (true) {
                 comprobar();
                 long espera = Math.min(restante(fin), MILLISECONDS.toNanos(50));
-                String texto = buzon.recibir(espera);
+                var p = buzon.recibir(espera);
                 restante(fin);
-                if (texto != null) {
-                    var p = Protocolo.leer(texto, run, seq);
+                if (p != null) {
                     trazar(p.seq(), "WAIT", p.op(), "DECISION", inicioEspera);
                     return p;
                 }

@@ -19,8 +19,10 @@ import uuid
 from urllib.request import urlopen
 
 import bcrypt
+from bson import ObjectId
 from playwright.sync_api import sync_playwright, expect
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'langgraph/pg'))
@@ -216,16 +218,30 @@ def ejecutar_app(comando,env,cert):
     require(p.returncode==(52 if corte else 0),'Fin de JVM inesperado')
 
 
+def retirar_operador(usuarios, documento):
+    """Solo retira el alta exacta, incluso si se perdió la respuesta de escritura."""
+    try:
+        if usuarios.delete_one(documento).deleted_count == 1:
+            return
+    except (PyMongoError, TimeoutError):
+        # Una baja también puede haberse aplicado sin entregar su confirmación.
+        pass
+    # Si el documento cambió, nunca ampliar el filtro de borrado ni anunciar una baja falsa.
+    if usuarios.count_documents({'_id': documento['_id']}):
+        require(usuarios.delete_one(documento).deleted_count == 1, 'Baja de usuario')
+
+
 @contextmanager
 def acceso(db):
     user='prueba10f-'+secrets.token_hex(5)
     pwd=secrets.token_hex(24)
     hashed=bcrypt.hashpw(pwd.encode(),bcrypt.gensalt(12,prefix=b'2a')).decode()
-    uid=db.USUARIO.insert_one(dict(username=user,passwordHash=hashed,displayName='Ensayo Atlas')).inserted_id
+    documento=dict(_id=ObjectId(),username=user,passwordHash=hashed,displayName='Ensayo Atlas')
     try:
+        db.USUARIO.insert_one(documento)
         yield user,pwd
     finally:
-        require(db.USUARIO.delete_one(dict(_id=uid,username=user)).deleted_count==1,'Baja de usuario')
+        retirar_operador(db.USUARIO, documento)
         marca('BAJA_OPERADOR_OK')
 
 

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import cloud.bigfito.rag.model.busqueda.TipoBusqueda;
+import cloud.bigfito.rag.model.memoria.MotivoFalloTurno;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.session.SessionEvent;
 
@@ -36,8 +37,19 @@ public interface ServicioAdmisionEjecucion {
 
     Optional<Admision> recuperar(String operador, @Nullable Long clienteId, String conversacionId, String executionId);
 
+    /** Bajo exclusión local. Sin confirmación de que la conversación está libre no se puede cerrar. */
+    default boolean prepararDesconexion(String operador, @Nullable Long clienteId, String conversacionId) {
+        return false;
+    }
+
     /** Cierra fallos externos al flujo normal de memoria. El motivo es un código interno v2. */
-    Admision fallar(Admision admision, String consulta, TipoBusqueda modalidad, String motivo);
+    default Admision fallar(Admision admision, String consulta, TipoBusqueda modalidad, String motivo) {
+        return fallar(admision, consulta, modalidad, motivo, null);
+    }
+
+    /** El detalle del modelo solo se guarda en el evento del historial. */
+    Admision fallar(Admision admision, String consulta, TipoBusqueda modalidad, String motivo,
+                    @Nullable MotivoFalloTurno motivoModelo);
 
     /** Permiso local para iniciar trabajo, con cinco segundos reservados para cerrar. */
     boolean vigente(String turnId);

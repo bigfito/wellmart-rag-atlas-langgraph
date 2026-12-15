@@ -137,6 +137,12 @@ public class AdmisionDurable implements ServicioAdmisionEjecucion {
         }
     }
 
+    @Override
+    public boolean prepararDesconexion(String operador, @Nullable Long clienteId, String conversacionId) {
+        Titular titular = new Titular(operador, clienteId, conversacionId);
+        return repo.activa(titular).map(a -> !recuperarSiHuerfana(titular, a).activa()).orElse(true);
+    }
+
     private Admision recuperarSiHuerfana(Titular titular, Admision a) {
         if (!a.activa() || propietarios.containsKey(a.turnId())) {
             return a;
@@ -195,7 +201,8 @@ public class AdmisionDurable implements ServicioAdmisionEjecucion {
     }
 
     @Override
-    public Admision fallar(Admision a, String consulta, TipoBusqueda modalidad, String motivo) {
+    public Admision fallar(Admision a, String consulta, TipoBusqueda modalidad, String motivo,
+                           @Nullable MotivoFalloTurno motivoModelo) {
         Propietario p = propietario(a.turnId());
         if (p.reserva != a || !MOTIVOS.contains(motivo)) {
             throw new IllegalArgumentException("Reserva o motivo de fallo inválido");
@@ -206,7 +213,8 @@ public class AdmisionDurable implements ServicioAdmisionEjecucion {
                 .metadata("search_type", tipo).build();
         MotivoFalloTurno causa = switch (motivo) {
             case "TIMEOUT" -> MotivoFalloTurno.TIMEOUT;
-            case "MODEL" -> MotivoFalloTurno.MODEL_ERROR;
+            case "MODEL" -> motivoModelo == MotivoFalloTurno.REFUSAL || motivoModelo == MotivoFalloTurno.TRUNCATED
+                    ? motivoModelo : MotivoFalloTurno.MODEL_ERROR;
             default -> MotivoFalloTurno.ORCHESTRATION_ERROR;
         };
         SessionEvent fallo = SessionEvent.builder().id("end/" + a.turnId()).sessionId(a.conversacionId())

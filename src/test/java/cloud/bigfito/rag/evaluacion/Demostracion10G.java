@@ -91,6 +91,7 @@ public final class Demostracion10G {
 
         @Override
         public synchronized Object postProcessAfterInitialization(Object bean, String nombre) {
+            if (bean instanceof MotorTurno motor) return motor.conRegistroEnModelo();
             if (!(bean instanceof ChatModel)) return bean;
             if (medidor != null || !(bean instanceof AnthropicChatModel modelo)
                     || !tarifa.modelo().equals(modelo.getOptions().getModel())) {

@@ -1,7 +1,9 @@
 """Operaciones de la sesión local. La salida se limita a estados y cantidades."""
 import base64
 from datetime import UTC, datetime
+import hashlib
 import ipaddress
+import tempfile
 import json
 import os
 from pathlib import Path
@@ -261,6 +263,12 @@ def deployment(action,remote,env):
     if stored:
         check_stored(binding,stored)
     if not remote:
+        if action == 'destroy':
+            # Sin clúster no se importa nada. Solo se admite estado auxiliar ya
+            # comprobado por local_resources, con el vínculo del mismo ensayo.
+            require(resources and not stored, 'MISSING_CLUSTER')
+            verify_residual(binding, resources)
+            return binding
         require(not stored and not binding.get('cluster_id') and action!='destroy','MISSING_CLUSTER')
         return binding
     check_remote(binding,remote)
@@ -302,7 +310,42 @@ def request_m20(cluster_id):
     save_binding(dict(binding,nivel='M20'))
 
 
+def verify_residual(binding, resources):
+    """Las etiquetas del clúster ya no están disponibles. Verificar el estado vinculado."""
+    require(binding.get('lineage') and binding['lineage'] == state_lineage(), 'UNBOUND_RESIDUAL')
+    require(set(resources) <= RESOURCES - {ADDRESS}, 'UNEXPECTED_RESIDUAL')
+    if not binding.get('cluster_id'):
+        require(not any(k.startswith('mongodbatlas_database_user.') for k in resources),
+                'UNBOUND_USERS')
+    access = resources.get('mongodbatlas_project_ip_access_list.cliente')
+    if access:
+        ip = access.get('ip_address') or ''
+        require(ip and binding.get('ip_hash') == hashlib.sha256(ip.encode()).hexdigest(), 'WRONG_ACCESS')
+
+
+def state_lineage():
+    path = HERE/'terraform.tfstate'
+    if path.exists():
+        value = json.loads(path.read_text(encoding='utf-8-sig')).get('lineage')
+        require(re.fullmatch('[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', value or ''), 'INVALID_LINEAGE')
+        return value
+    return None
+
+
+def plan_digest(path):
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size > 0, 'MISSING_PLAN')
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').digest()
+
+
 def manage(action):
+    # El proveedor recibe la identidad por entorno. Los dos password_wo
+    # proceden de variables ephemeral y nunca se serializan en el plan.
+    with tempfile.TemporaryDirectory(prefix='ola10-') as folder:
+        _manage(action, Path(folder)/'validated.tfplan')
+
+
+def _manage(action, plan):
     env = {k: v for k, v in os.environ.items() if k.upper() in {
         "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "APPDATA", "LOCALAPPDATA",
         "USERPROFILE", "PATHEXT", "SYSTEMDRIVE", "TF_VAR_PROJECT_ID",
@@ -325,7 +368,11 @@ def manage(action):
     env["TF_VAR_ensayo"]=binding["ensayo"]
     # 10F parte del nivel verificado en 10B. Respetar los vínculos anteriores.
     env["TF_VAR_nivel"]=binding.get("nivel_inicial","M10")
-    # No guardar plan, salida de diagnóstico ni variables de acceso en disco.
+    # La vista previa no escribe plan. Para aplicar, solo se admite el artefacto
+    # privado de esta invocación, también cuando el plan es de destrucción.
+    original = local_resources()
+    if binding.get('lineage'):
+        require(binding['lineage'] == state_lineage(), 'WRONG_LINEAGE')
     flags = ["-input=false", "-json"]
     removal = action == "destroy"
     if removal:
@@ -343,8 +390,11 @@ def manage(action):
                 # El mismo plan con la capacidad vigente debe quedar vacío (2 indica cambios).
                 baseline=terraform('plan',*flags,'-detailed-exitcode',env=dict(env,TF_VAR_nivel='M10'))
                 require(baseline.returncode==0,'BASELINE_NOT_CLEAN')
+    if action != "plan":
+        flags.append("-out=" + str(plan))
     result = terraform("plan", *flags, env=env)
     require(result.returncode == 0, "PLAN_FAILED")
+    fingerprint = plan_digest(plan) if action != 'plan' else None
     counts = None
     changes = {}
     for line in result.stdout.splitlines():
@@ -368,7 +418,8 @@ def manage(action):
             'INCONSISTENT_PLAN')
     if resize:
         require(changes=={ADDRESS:'update'},'UNEXPECTED_RESIZE')
-    if os.environ.get("OLA10_REPETICION") == "1" and not removal:
+    rotation = os.environ.get("OLA10_REPETICION") == "1" and not removal
+    if rotation:
         usuarios = {"mongodbatlas_database_user.app", "mongodbatlas_database_user.preparacion"}
         require(remote and binding.get("cluster_id") and set(changes) <= usuarios
                 and all(c == "update" for c in changes.values()), "ONLY_ROTATE_USERS")
@@ -379,22 +430,49 @@ def manage(action):
               (" "+remote['stateName']+" "+remote.get('diagnosis','')[:130] if remote else ''))
         return
     if removal:
-        require(remote and binding['cluster_id']==remote['id'] and changes.get(ADDRESS)=='delete'
-                and set(changes)==set(local_resources()) and not counts['add'] and not counts['change'],
+        require(changes and set(changes) == set(original) and not counts['add'] and not counts['change'],
                 "WRONG_TARGET")
         _,latest=identity()
-        require(latest,'MISSING_CLUSTER')
-        check_remote(binding,latest)
+        if remote is None:
+            require(latest is None, 'CLUSTER_REAPPEARED')
+            verify_residual(binding, original)
+        else:
+            require(latest and binding['cluster_id'] == remote['id'] and changes.get(ADDRESS)=='delete',
+                    'WRONG_CLUSTER')
+            check_remote(binding,latest)
     else:
         require(counts["remove"] == 0, "UNEXPECTED_DELETE")
         if not BINDING.exists():
             require(counts['add']==len(RESOURCES) and not counts['change'],'UNEXPECTED_PLAN')
+        access = 'mongodbatlas_project_ip_access_list.cliente'
+        if changes.get(access) == 'create':
+            require(access not in original, 'UNEXPECTED_ACCESS_REPLACEMENT')
+            # Una creación parcial puede reintentarse desde otra IP si la regla nunca existió.
+            binding['ip_hash'] = hashlib.sha256(ip.encode()).hexdigest()
+            if state_lineage():
+                binding['lineage'] = state_lineage()
             save_binding(binding)
     if resize:
         _,latest=identity()
         require(latest and latest['stateName']=='IDLE' and read_binding()==binding,'CHECK_RESIZE')
         check_remote(binding,latest)
-    applied = terraform("apply", "-auto-approve", *flags, env=env)
+    if rotation or (removal and remote is None):
+        # Detectar recursos retirados o reasignados sin replanificar la operación.
+        # La comprobación de solo lectura no se aplica ni sustituye al plan guardado.
+        drift = terraform('plan', '-input=false', '-json', '-refresh-only', '-detailed-exitcode', env=env)
+        require(drift.returncode == 0, 'REMOTE_STATE_CHANGED')
+    require(read_binding() == binding and local_resources() == original, 'STATE_CHANGED')
+    require(plan_digest(plan) == fingerprint, 'CHANGED_PLAN')
+    try:
+        # Un plan guardado obsoleto debe fallar, nunca volver a planificar.
+        applied = terraform("apply", "-input=false", "-json", str(plan), env=env)
+    finally:
+        # Una creación fallida también puede haber creado el estado y auxiliares.
+        if not removal and not binding.get('lineage') and read_binding() == binding:
+            lineage = state_lineage()
+            if lineage:
+                binding['lineage'] = lineage
+                save_binding(binding)
     if applied.returncode:
         summary = applied.stdout.lower()
         info = [word for word in ('timeout','deadline','forbidden','unauthorized','conflict','quota',

@@ -469,17 +469,31 @@ function renovarUso(base, clienteId, ids) {
   ).modifiedCount;
 }
 
+// Plan común a la operación administrativa y a su prueba transaccional de Atlas.
+// El cliente ya se validó como Long. Las sesiones se leen en la misma transacción.
+function seleccionCliente(id) {
+  return { "metadata.customer_id": id };
+}
+
+function borradosCliente(id, sesiones) {
+  return [
+    ["memorias", "customer_memory", seleccionCliente(id)],
+    ["ejecuciones", "agent_execution", { session_id: { $in: sesiones } }],
+    ["eventos", "session_event", { session_id: { $in: sesiones } }],
+    ["sesiones", "session", { _id: { $in: sesiones } }],
+  ];
+}
+
 // Derecho de eliminación (POL-PRIV-003): borra todo lo que MongoDB guarda de un cliente,
 // en una transacción. Si algo falla, no se borra nada.
 function eliminarDatosDeCliente(base, clienteId) {
   const id = idClienteValido(clienteId);
   return enTransaccion(base, (b) => {
-    const sesiones = b.session.find({ "metadata.customer_id": id }, { _id: 1 }).toArray().map((s) => s._id);
-    return {
-      memorias: b.customer_memory.deleteMany({ "metadata.customer_id": id }).deletedCount,
-      ejecuciones: b.agent_execution.deleteMany({ session_id: { $in: sesiones } }).deletedCount,
-      eventos: b.session_event.deleteMany({ session_id: { $in: sesiones } }).deletedCount,
-      sesiones: b.session.deleteMany({ _id: { $in: sesiones } }).deletedCount,
-    };
+    const sesiones = b.session.find(seleccionCliente(id), { _id: 1 }).toArray().map((s) => s._id);
+    const resultado = {};
+    for (const [clave, nombre, filtro] of borradosCliente(id, sesiones)) {
+      resultado[clave] = b[nombre].deleteMany(filtro).deletedCount;
+    }
+    return resultado;
   });
 }

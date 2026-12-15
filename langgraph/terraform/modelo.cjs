@@ -3,6 +3,19 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
+// No cruzan identificadores ni credenciales. PyMongo enlaza ambos parámetros
+// con sus tipos BSON después de leer las sesiones en la transacción.
+if (process.argv[2] === "--rf33") {
+  const file = path.join(__dirname, "../../data-models/mongodb-model/05-consultas-memoria.js");
+  const lib = vm.createContext({});
+  vm.runInContext(fs.readFileSync(file, "utf8"), lib, {filename: file, timeout: 2000});
+  process.stdout.write(JSON.stringify({
+    select: lib.seleccionCliente("@cliente"),
+    deletes: lib.borradosCliente("@cliente", "@sesiones")
+  }));
+  return;
+}
+
 const catalog = {};
 const schema = {
   getCollectionNames: () => Object.keys(catalog),

@@ -1,6 +1,6 @@
 # Wellmart ROC Atlas · Plan de incorporación de LangGraph
 
-**15 de diciembre de 2026 · [Cierre técnico de la ola 10](10H-CIERRE.md) · [Preparación de 10H y 10G.5](10H.md) · [Resultados de 10G](10G-VENTANA.md) · [Ensayo local](10G.md) · [10F](10F.md) · [10C–10E](10CDE.md) · [Resultado final y decisiones](10B-RESULTADOS.md) · [Primer ensayo](10B.md) · [Optimizaciones sin infraestructura activa](10B-OPTIMIZACIONES.md) · [Preparación de la segunda ejecución](10B-ETAPA-1.md) · [Diagnóstico del nuevo M10](10B-ETAPA-2.md) · [Control de estabilidad en M20](10B-M20.md).**
+**15 de diciembre de 2026 · [10I · Correcciones del PR #1](10I.md) · [Cierre técnico de la ola 10](10H-CIERRE.md) · [Preparación de 10H y 10G.5](10H.md) · [Resultados de 10G](10G-VENTANA.md) · [Ensayo local](10G.md) · [10F](10F.md) · [10C–10E](10CDE.md) · [Resultado final y decisiones](10B-RESULTADOS.md) · [Primer ensayo](10B.md) · [Optimizaciones sin infraestructura activa](10B-OPTIMIZACIONES.md) · [Preparación de la segunda ejecución](10B-ETAPA-1.md) · [Diagnóstico del nuevo M10](10B-ETAPA-2.md) · [Control de estabilidad en M20](10B-M20.md).**
 
 La arquitectura base mantiene LangGraph en Python y los servicios de negocio en Java. Tras revisar 10B se adoptaron D2-C y D3-C para 10C–10E. Toda operación MongoDB de la ola 10 se realizó en Atlas. El ensayo real de 10G se ejecutó dentro de la ventana autorizada. El segundo banco superó el control automático y las dos demostraciones se verificaron en Chromium. La revisión independiente confirmó los cinco dictámenes de cada corrida y se aceptó la segunda conforme a RF-41 v0.61.
 
@@ -11,7 +11,8 @@ La arquitectura base mantiene LangGraph en Python y los servicios de negocio en 
 | Repositorio | [bigfito/wellmart-roc-atlas](https://github.com/bigfito/wellmart-roc-atlas), público, rama principal `main` |
 | Base | [Primer commit e66ac14](https://github.com/bigfito/wellmart-roc-atlas/commit/e66ac14d7810ac9576fc049fe495d1d53656e228), 927 archivos idénticos a [wellmart-roc@365f5de](https://github.com/bigfito/wellmart-roc/commit/365f5de7720530e4e178b34e78b601df242ee49e), historial independiente |
 | Dirección aprobada | LangGraph oficial en un servicio Python. Spring Boot conserva la interfaz y los servicios Java. Spring AI conserva la integración con el modelo. |
-| Cierre técnico | [Dos corridas](10G-VENTANA.md) y [dos actas automáticas independientes](10H-CIERRE.md). La segunda corrida cumple RF-41. |
+| Revisión 10I | [23 correcciones y pruebas](10I.md). La revisión del PR precede al merge. El registro de 10G conserva su valor histórico. |
+| Cierre técnico 10H | [Dos corridas](10G-VENTANA.md) y [dos actas automáticas independientes](10H-CIERRE.md). La segunda corrida cumple RF-41. |
 | Responsables | Adolfo decide el alcance y autoriza el inicio. El líder técnico mantiene este plan, reparte tareas, revisa evidencias y acepta las entregas. |
 
 ## 1. Resultado esperado
@@ -58,6 +59,7 @@ flowchart LR
     E --> F
     F --> G[10G Evaluación con Atlas]
     G --> H[10H Evidencia y entrega]
+    H --> I[10I Correcciones y revisión del PR 1]
 ```
 
 | Fase | Trabajo y responsable | Condición de salida |
@@ -70,6 +72,7 @@ flowchart LR
 | 10F · Integración | Líder. Integrar servicio Python y Java con el perfil Atlas de pruebas. Ensayar reversión del motor conservando la nueva colección. | I1–I9 y regresión aceptados, un único desenlace por turno y recuperación al volver al motor Java. |
 | 10G · Evaluación | Líder y agente 3. Ejecutar con permisos y presupuesto vigentes las dos rutas en vivo y la evaluación RF-41. | Al menos 27/30, los nueve críticos, cero citas no vigentes y cinco revisiones. Comparar recuperación, latencia y consumo con 8H. |
 | 10H · Entrega | Líder y arquitecto. Actualizar documento base, matriz, README, diagramas y guion en este repositorio. | Las evidencias reproducen el grafo real. Publicar solo material revisado y libre de secretos. Conservar la presentación en local. |
+| 10I · Correcciones | [23 hallazgos del PR #1](10I.md). Seis frentes de implementación y revisión cruzada. | Regresión local, controles de recuperación y evidencia de Q30 y RF-33 diferenciada del informe histórico. Revisión de resultados antes del merge. |
 
 **Ruta crítica.** La revisión de 10A y los resultados aceptados de 10B preceden a los tres frentes paralelos. El último frente aceptado habilita 10F. Los resultados de 10G condicionan 10H. Si una entrega falla, se devuelve a su responsable con un caso reproducible.
 

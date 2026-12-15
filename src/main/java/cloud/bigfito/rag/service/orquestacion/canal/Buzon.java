@@ -13,9 +13,10 @@ import java.util.concurrent.TimeUnit;
 /** Un único mensaje en espera. El cierre se señala independientemente, incluso con cola llena. */
 final class Buzon implements WebSocket.Listener {
     private final StringBuilder fragmentos = new StringBuilder();
-    private String mensaje;
-    private String fallo;
-    private boolean iniciado;
+    private Protocolo.Peticion mensaje;
+    private String run;
+    private int seq;
+    private FalloCanal fallo;
     private boolean terminado;
 
     @Override
@@ -37,11 +38,17 @@ final class Buzon implements WebSocket.Listener {
     }
 
     private synchronized void ofrecer(String texto) {
-        if (terminado) return;
-        if (!iniciado || mensaje != null) cerrar("PROTOCOL");
-        else {
-            mensaje = texto;
+        if (terminado || fallo != null) return;
+        try {
+            exigir(run != null);
+            // ERROR usa la última secuencia emitida, incluso si el dueño aún no retiró el paso.
+            var peticion = Protocolo.leer(texto, run, seq);
+            exigir(mensaje == null);
+            mensaje = peticion;
+            seq = peticion.seq();
             notifyAll();
+        } catch (FalloCanal e) {
+            cerrar(e.codigo());
         }
     }
 
@@ -64,7 +71,7 @@ final class Buzon implements WebSocket.Listener {
     }
 
     private synchronized void cerrar(String codigo) {
-        if (fallo == null) fallo = codigo;
+        if (fallo == null) fallo = new FalloCanal(codigo);
         notifyAll();
     }
 
@@ -73,10 +80,15 @@ final class Buzon implements WebSocket.Listener {
     }
 
     synchronized void comprobar() {
-        if (fallo != null) throw new FalloCanal(fallo);
+        if (fallo != null) throw fallo;
     }
 
-    synchronized String recibir(long nanos) {
+    // Al abortar el socket puede fallar también el envío o la operación que estaba en curso.
+    synchronized FalloCanal primerFallo(FalloCanal local) {
+        return fallo == null || terminado ? local : fallo;
+    }
+
+    synchronized Protocolo.Peticion recibir(long nanos) {
         comprobar();
         if (mensaje == null) {
             try {
@@ -87,16 +99,16 @@ final class Buzon implements WebSocket.Listener {
             }
         }
         comprobar();
-        String recibido = mensaje;
+        var recibido = mensaje;
         mensaje = null;
         return recibido;
     }
 
     // El dueño agrupa un duplicado recibido durante el servicio. No se acepta adelantar pasos.
-    synchronized void validarPendiente(String run, Protocolo.Peticion p) {
+    synchronized void validarPendiente(Protocolo.Peticion p) {
         comprobar();
         if (mensaje != null) {
-            exigir(p.equals(Protocolo.leer(mensaje, run, p.seq())));
+            exigir(p.equals(mensaje));
             mensaje = null;
         }
         if ("FINISH".equals(p.op())) terminado = true;
@@ -105,8 +117,8 @@ final class Buzon implements WebSocket.Listener {
     synchronized CompletableFuture<WebSocket> enviar(WebSocket socket, String texto, String run,
                                                      Protocolo.Peticion paso) {
         comprobar();
-        if (paso == null) iniciado = true;
-        else validarPendiente(run, paso);
+        if (paso == null) this.run = run;
+        else validarPendiente(paso);
         // Solo iniciar el envío aquí. La espera de red se hace fuera del monitor.
         return socket.sendText(texto, true);
     }

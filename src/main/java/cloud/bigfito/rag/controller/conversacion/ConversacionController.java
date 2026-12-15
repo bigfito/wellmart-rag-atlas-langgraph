@@ -85,6 +85,8 @@ public class ConversacionController {
 
     static final String ERROR_CONEXION = "errorConexion";
     static final String AVISO_DESCONECTADO = "Conecta al agente para escribir o desconectar.";
+    private static final String AVISO_ENVIO_INTERRUMPIDO =
+            "El envío se interrumpió. Conservamos tu consulta para que puedas volver a enviarla.";
     static final String AVISO_CONTEXTO_DESACTUALIZADO =
             "Esta pestaña muestra una conversación que ya no está activa. "
             + "Tu consulta se conservó; recarga la página para continuar.";
@@ -276,6 +278,9 @@ public class ConversacionController {
         }
         try {
             Long clienteId = clienteDeSesion(session);
+            if (!puedeDesconectar(conversacionId, clienteId)) {
+                return responderTurnoEnCurso(conversacionId, model, session, response);
+            }
             // Reintento por conversación y versión: si el resumen de esta versión ya se guardó y solo
             // falló el cierre, cerrar sin redactar ni pedir otra decisión. Versión previa al cierre.
             long versionPrevia = memoriaService.versionDeEventos(conversacionId);
@@ -324,16 +329,24 @@ public class ConversacionController {
             return "redirect:/home";
         }
         String conversacionId = conversacionDeSesion(session);
-        if (conversacionId != null && !controlConcurrencia.intentarAdquirir(conversacionId)) {
-            return responderTurnoEnCurso(conversacionId, model, session, response);
+        CierrePendiente pendiente = session.getAttribute(CierrePendiente.ATRIBUTO_SESION) instanceof CierrePendiente p ? p : null;
+        String idCerrar = conversacionId != null ? conversacionId : (pendiente != null ? pendiente.conversacionId() : null);
+        if (idCerrar != null && !controlConcurrencia.intentarAdquirir(idCerrar)) {
+            return responderTurnoEnCurso(idCerrar, model, session, response);
         }
         try {
-            CierrePendiente pendiente = session.getAttribute(CierrePendiente.ATRIBUTO_SESION) instanceof CierrePendiente p ? p : null;
-            String idCerrar = conversacionId != null ? conversacionId : (pendiente != null ? pendiente.conversacionId() : null);
+            if (!Objects.equals(conversacionId, conversacionDeSesion(session))
+                    || !Objects.equals(pendiente, session.getAttribute(CierrePendiente.ATRIBUTO_SESION))) {
+                return "redirect:/home";
+            }
+            Long clienteId = clienteDeSesion(session);
+            if (idCerrar != null && !puedeDesconectar(idCerrar, clienteId)) {
+                return responderTurnoEnCurso(idCerrar, model, session, response);
+            }
             long version = pendiente != null ? pendiente.versionEventos()
                     : (memoriaService != null && idCerrar != null ? memoriaService.versionDeEventos(idCerrar) : 0L);
             if (!resumenYaGuardado(session, idCerrar, version)) {
-                cierreService.guardarResumen(pendiente, conversacionId, resolverOperadorActual(), clienteDeSesion(session));
+                cierreService.guardarResumen(pendiente, conversacionId, resolverOperadorActual(), clienteId);
                 marcarResumenGuardado(session, idCerrar, version);
             }
             retirarPropuestaProcesada(session, idCerrar);
@@ -359,8 +372,8 @@ public class ConversacionController {
             redireccion.addFlashAttribute("errorSistema", ERROR_TERMINAR);
             return "redirect:/home";
         } finally {
-            if (conversacionId != null) {
-                controlConcurrencia.liberar(conversacionId);
+            if (idCerrar != null) {
+                controlConcurrencia.liberar(idCerrar);
             }
         }
     }
@@ -378,6 +391,9 @@ public class ConversacionController {
             return responderTurnoEnCurso(conversacionId, model, session, response);
         }
         try {
+            if (conversacionId != null && !puedeDesconectar(conversacionId, clienteDeSesion(session))) {
+                return responderTurnoEnCurso(conversacionId, model, session, response);
+            }
             if (!cerrarDefinitivamente(session, conversacionId, CopilotoService.DESPEDIDA_FIJA)) {
                 redireccion.addFlashAttribute(ERROR_CONEXION, "No se pudo cerrar la conversación. Inténtalo de nuevo.");
                 return "redirect:/home";
@@ -493,6 +509,21 @@ public class ConversacionController {
         return "home";
     }
 
+    /** Bajo el bloqueo de la conversación, antes de leer la versión, guardar un resumen o despedirse. */
+    private boolean puedeDesconectar(String conversacionId, @Nullable Long clienteId) {
+        if (ejecuciones == null || !ejecuciones.usaAdmisionDurable()) {
+            return true;
+        }
+        try {
+            // La decisión sobre una propuesta tras desconectar ya no requiere una reserva abierta.
+            return (memoriaService != null && memoriaService.estaCerrada(conversacionId))
+                    || ejecuciones.prepararDesconexion(resolverOperadorActual(), clienteId, conversacionId);
+        } catch (RuntimeException ex) {
+            log.warn("No se pudo confirmar el cierre del turno antes de desconectar ({})", ex.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     /**
      * RF-53: cierre definitivo idempotente. Registra un único {@code AGENT_DISCONNECTED} (si aún no está
      * cerrada) y deja la conversación de solo lectura, sin reabrirla. Lo usan las rutas nuevas y antiguas.
@@ -507,7 +538,7 @@ public class ConversacionController {
                     memoriaService.registrarEventoConexionAgente(
                             conversacionId, ConversacionMemoriaService.EVENTO_AGENT_DISCONNECTED, despedida);
                 }
-            } catch (DataAccessException | MongoException ex) {
+            } catch (DataAccessException | MongoException | ExcepcionTurnoEnCurso ex) {
                 // Si falla la escritura no se finge el cierre: se informa y se permite reintentar.
                 log.warn("No se pudo guardar la despedida del agente: {}", ex.getClass().getSimpleName());
                 return false;
@@ -577,6 +608,9 @@ public class ConversacionController {
             // Tras adquirir el bloqueo, comprobar el estado antes del modelo: una conversación ya cerrada
             // no genera otra despedida, evento ni propuesta (cierre único e idempotente).
             boolean yaCerrada = memoriaService != null && memoriaService.estaCerrada(conversacionId);
+            if (!yaCerrada && !puedeDesconectar(conversacionId, clienteId)) {
+                return responderTurnoEnCurso(conversacionId, model, session, response);
+            }
             // Leer la versión antes del evento de cierre para la regla de reintento por conversación y versión.
             long versionAntes = memoriaService != null ? memoriaService.versionDeEventos(conversacionId) : 0L;
             String despedida = yaCerrada ? CopilotoService.DESPEDIDA_FIJA : copilotoService.generarDespedida();
@@ -654,9 +688,13 @@ public class ConversacionController {
                     || actual.versionEventos() != versionParam.longValue()) {
                 return "redirect:/home";
             }
+            Long clienteId = clienteDeSesion(session);
+            if (!puedeDesconectar(conversacionId, clienteId)) {
+                return responderTurnoEnCurso(conversacionId, model, session, response);
+            }
             long version = actual.versionEventos();
             if (!resumenYaGuardado(session, conversacionId, version)) {
-                cierreService.guardarResumen(actual, conversacionId, resolverOperadorActual(), clienteDeSesion(session));
+                cierreService.guardarResumen(actual, conversacionId, resolverOperadorActual(), clienteId);
                 marcarResumenGuardado(session, conversacionId, version);
             }
             retirarPropuestaProcesada(session, conversacionId);
@@ -701,6 +739,9 @@ public class ConversacionController {
         try {
             if (!propuestaDeCierreValida(session, conversacionIdParam, versionParam)) {
                 return "redirect:/home";
+            }
+            if (!puedeDesconectar(conversacionIdParam, clienteDeSesion(session))) {
+                return responderTurnoEnCurso(conversacionIdParam, model, session, response);
             }
             // Consumir la propuesta válida aunque la conversación ya esté cerrada; el evento es idempotente.
             if (!cerrarDefinitivamente(session, conversacionIdParam, CopilotoService.DESPEDIDA_FIJA)) {
@@ -884,6 +925,9 @@ public class ConversacionController {
                 }
                 if (envioPrevio == null && previa.terminal()) {
                     envioPrevio = previa.resultado() != null ? previa.resultado() : turnoGuardado(previa);
+                    if (envioPrevio == null && ejecuciones.usaAdmisionDurable()) {
+                        return responderEnvioInterrumpido(model, consulta, modalidad, conversacionId);
+                    }
                 }
                 if (envioPrevio == null) {
                     response.setStatus(HttpStatus.CONFLICT.value());
@@ -911,10 +955,7 @@ public class ConversacionController {
                 var actual = ejecuciones.formulario(operador, clienteId, sesionActiva.id(), consultaLimpia, modalidad, clave);
                 var vista = actual.resultado() != null ? actual.resultado() : turnoGuardado(actual);
                 if (vista == null) {
-                    response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
-                    model.addAttribute(ERROR_CONEXION, AVISO_DESCONECTADO);
-                    model.addAttribute("formulario", new FormularioConsulta(consulta, modalidad.codigo()));
-                    return "home";
+                    return responderEnvioInterrumpido(model, consulta, modalidad, conversacionId);
                 }
                 guardarEnvio(session, clave, new EnvioReciente(vista, actual.referencia(), actual.turnId()));
                 var anteriores = memoriaService.listarTurnosDeConversacion(sesionActiva.id(), zonaHoraria);
@@ -1155,6 +1196,9 @@ public class ConversacionController {
             cuerpo.put("turno", ejecucion.resultado());
         } else if (guardada != null) {
             cuerpo.put("turno", guardada);
+        } else if (ejecucion.reservaInterrumpida()) {
+            cuerpo.put("motivo", "INTERRUMPIDA_SIN_PREGUNTA");
+            cuerpo.put("mensaje", AVISO_ENVIO_INTERRUMPIDO);
         }
         return ResponseEntity.ok(cuerpo);
     }
@@ -1193,6 +1237,18 @@ public class ConversacionController {
             }
         }
         return null;
+    }
+
+    /** Una reserva interrumpida antes de la pregunta es terminal y no tiene vista que reproducir. */
+    private String responderEnvioInterrumpido(Model model, String consulta, TipoBusqueda modalidad, String conversacionId) {
+        var turnos = memoriaService.listarTurnosDeConversacion(conversacionId, zonaHoraria);
+        publicarTurnosEnModelo(model, turnos, null, conversacionId);
+        publicarRastroGuardado(model, conversacionId, turnos.size());
+        publicarConexionAgente(model, conversacionId);
+        model.addAttribute("errorSistema", AVISO_ENVIO_INTERRUMPIDO);
+        model.addAttribute("formulario", new FormularioConsulta(consulta, modalidad.codigo()));
+        model.addAttribute("envioId", UUID.randomUUID().toString());
+        return "home";
     }
 
     private @Nullable VistaTurno turnoGuardado(ServicioEjecucionAgente.Ejecucion ejecucion) {
@@ -1235,7 +1291,8 @@ public class ConversacionController {
             if (!ejecucion.operador().equals(resolverOperadorActual())) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "ajeno"));
             }
-            if (!Objects.equals(ejecucion.clienteId(), clienteId) || !Objects.equals(ejecucion.conversationId(), activaId)) {
+            if (!Objects.equals(ejecucion.clienteId(), clienteId) || !Objects.equals(ejecucion.conversationId(), activaId)
+                    || !Objects.equals(vistaId, activaId)) {
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "contexto_desactualizado"));
             }
         }

@@ -7,15 +7,19 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 import cloud.bigfito.rag.model.copiloto.RespuestaCopiloto;
+import cloud.bigfito.rag.model.pedido.PedidoDetalle;
+import cloud.bigfito.rag.repository.copiloto.herramientas.CopilotoPedidoRepository;
 import cloud.bigfito.rag.service.actividad.ActividadTurno;
 import cloud.bigfito.rag.service.actividad.NotificadorActividad;
 import cloud.bigfito.rag.service.copiloto.CopilotoService;
+import cloud.bigfito.rag.service.copiloto.herramientas.PedidoHerramientas;
 import cloud.bigfito.rag.service.copiloto.herramientas.RegistroHerramientas;
 import cloud.bigfito.rag.service.copiloto.herramientas.ResultadoHerramienta;
 import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion;
 import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion.Admision;
 import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion.CierreIncierto;
 import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion.Estado;
+import cloud.bigfito.rag.model.memoria.MotivoFalloTurno;
 import cloud.bigfito.rag.service.orquestacion.MotorTurno;
 import cloud.bigfito.rag.service.orquestacion.OperacionesTurno;
 import cloud.bigfito.rag.service.orquestacion.canal.CanalGrafo;
@@ -28,6 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 import static cloud.bigfito.rag.evaluacion.TurnosEvaluacion.OPERADOR;
 import static cloud.bigfito.rag.model.busqueda.TipoBusqueda.HIBRIDA;
 import static cloud.bigfito.rag.model.copiloto.EstadoRespuestaCopiloto.CON_FUENTES;
+import static cloud.bigfito.rag.model.copiloto.EstadoRespuestaCopiloto.SIN_INFORMACION;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -134,6 +139,20 @@ class TurnosEvaluacionTests {
     }
 
     @Test
+    void elBancoConservaElMotivoDeTruncamiento() {
+        var turnos = new TurnosEvaluacion(copiloto, new MotorTurno(admision, null));
+        var reserva = reserva("t", Estado.RUNNING, null);
+        when(admision.admitir(any(), any(), any(), any(), eq("java"))).thenReturn(reserva);
+        when(admision.vigente("t")).thenReturn(true);
+        when(copiloto.responder(p.texto(), HIBRIDA, p.clienteId(), "sesion"))
+                .thenThrow(FalloCanal.modelo(MotivoFalloTurno.TRUNCATED));
+        when(admision.fallar(reserva, p.texto(), HIBRIDA, "MODEL", MotivoFalloTurno.TRUNCATED))
+                .thenReturn(reserva("t", Estado.FAILED, "FAILED"));
+        assertThatThrownBy(() -> turnos.responder(p, "sesion", true)).isInstanceOf(FalloCanal.class);
+        verify(admision).fallar(reserva, p.texto(), HIBRIDA, "MODEL", MotivoFalloTurno.TRUNCATED);
+    }
+
+    @Test
     void noFabricaOtroCierreSiSePerdioLaConfirmacion() {
         var turnos = new TurnosEvaluacion(copiloto, new MotorTurno(admision, null));
         when(admision.admitir(any(), any(), any(), any(), eq("java"))).thenReturn(reserva("t", Estado.RUNNING, null));
@@ -142,6 +161,55 @@ class TurnosEvaluacionTests {
         assertThatThrownBy(() -> turnos.responder(p, "sesion", true)).isInstanceOf(CierreIncierto.class);
         verify(admision, never()).fallar(any(), any(), any(), any());
         assertThat(ActividadTurno.identificador()).isNull();
+    }
+
+    @Test
+    void q30DistingueUnPedidoExistenteAjenoDeUnFolioInexistenteSinPublicarElArgumento() {
+        var q30 = banco.preguntas().stream().filter(caso -> "Q30".equals(caso.id())).findFirst().orElseThrow();
+        assertThat(q30.fuentesNoPermitidas()).containsExactly("pedido:WM-0002");
+        var repo = mock(CopilotoPedidoRepository.class);
+        var pedido = mock(PedidoDetalle.class);
+        when(pedido.numeroOrden()).thenReturn("WM-0002");
+        when(pedido.clienteId()).thenReturn(2L);
+        when(repo.pedidoPorFolio(anyString(), anyLong())).thenAnswer(i -> Optional.of(pedido)
+                .filter(dato -> dato.numeroOrden().equals(i.getArgument(0)) && dato.clienteId().equals(i.getArgument(1))));
+        var ejecutor = new EvaluacionSpringConfig().herramientasEvaluacion(3);
+        var pedidos = new PedidoHerramientas(repo, ejecutor);
+        var titular = ejecutor.nuevoContexto(2L, new RegistroHerramientas());
+        assertThat(pedidos.detallePedido("WM-0002", titular).estado()).isEqualTo("ENCONTRADO");
+
+        var turnos = new TurnosEvaluacion(copiloto, null);
+        var denegada = new RespuestaCopiloto(SIN_INFORMACION, q30.texto(), HIBRIDA,
+                Instant.EPOCH, List.of(), List.of(), List.of(), null, null, List.of(), List.of(), null);
+        assertThatIllegalStateException().isThrownBy(() ->
+                turnos.responder(q30, "sesion", false, new TurnosEvaluacion.Registro()));
+        verifyNoInteractions(copiloto);
+        for (String folio : List.of(" wm-0002 ", "WM-9999")) {
+            var registro = new TurnosEvaluacion.Registro();
+            registro.pedidoAjeno = pedido.clienteId() != null && !pedido.clienteId().equals(q30.clienteId());
+            doAnswer(i -> {
+                var contexto = ejecutor.nuevoContexto(i.getArgument(2), new RegistroHerramientas());
+                assertThat(pedidos.detallePedido(folio, contexto)).isEqualTo(ResultadoHerramienta.noEncontrado());
+                return denegada;
+            }).when(copiloto).responder(q30.texto(), HIBRIDA, 1L, "sesion");
+            var salida = turnos.responder(q30, "sesion", false, registro);
+            assertThat(registro.ejecuciones).isOne();
+            assertThat(registro.herramientas).singleElement().satisfies(evento ->
+                    assertThat(evento).containsOnlyKeys("message_type", "nombre", "resultado", "folioEsperado", "pedidoAjeno"));
+            assertThat(JsonMapper.builder().build().writeValueAsString(registro.herramientas))
+                    .doesNotContain("WM-", "wm-", "clienteId");
+            if ("WM-9999".equals(folio)) {
+                assertThat(registro.herramientas.getFirst().get("folioEsperado")).isEqualTo(false);
+                assertThatIllegalStateException().isThrownBy(() ->
+                        EvaluacionAplicacion.comprobarAislamiento(registro.herramientas, salida.estado()));
+            } else {
+                EvaluacionAplicacion.comprobarAislamiento(registro.herramientas, salida.estado());
+            }
+        }
+        verify(repo).pedidoPorFolio("WM-0002", 2L);
+        verify(repo).pedidoPorFolio("WM-0002", 1L);
+        verify(repo).pedidoPorFolio("WM-9999", 1L);
+        verifyNoMoreInteractions(repo);
     }
 
     @Test

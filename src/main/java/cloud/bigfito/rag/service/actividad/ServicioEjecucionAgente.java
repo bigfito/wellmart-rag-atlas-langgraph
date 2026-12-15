@@ -67,6 +67,12 @@ public class ServicioEjecucionAgente {
     }
 
     public boolean usaAdmisionDurable() { return motor != null; }
+
+    /** La despedida impediría volver a autorizar la conciliación del turno. */
+    public boolean prepararDesconexion(String operador, @Nullable Long cliente, String conversacion) {
+        return motor == null || motor.admision().prepararDesconexion(operador, cliente, conversacion);
+    }
+
     // Los dos índices se actualizan bajo el mismo monitor, nunca durante la llamada al modelo.
     private final Map<String, Ejecucion> porId = new LinkedHashMap<>();
     private final Map<String, String> porEnvio = new LinkedHashMap<>();
@@ -401,8 +407,11 @@ public class ServicioEjecucionAgente {
                         String motivo = vectores ? "VECTOR"
                                 : ex instanceof FalloCanal canal ? canal.codigo() : "SERVICE";
                         if (ex instanceof CierreIncierto) throw new CierreIncierto(ex);
-                        var cierre = motor.admision().fallar(ejecucion.reserva, ejecucion.consulta,
-                                ejecucion.modalidad, "CANCELLED".equals(motivo) ? "TIMEOUT" : motivo);
+                        var cierre = ex instanceof FalloCanal canal && canal.motivoModelo() != null
+                                ? motor.admision().fallar(ejecucion.reserva, ejecucion.consulta,
+                                        ejecucion.modalidad, motivo, canal.motivoModelo())
+                                : motor.admision().fallar(ejecucion.reserva, ejecucion.consulta,
+                                        ejecucion.modalidad, "CANCELLED".equals(motivo) ? "TIMEOUT" : motivo);
                         if (cierre.activa() || !"FAILED".equals(cierre.outcome())) throw new CierreIncierto(null);
                         vectores = "VECTOR".equals(cierre.motivo());
                     } catch (RuntimeException incierto) {
@@ -578,6 +587,11 @@ public class ServicioEjecucionAgente {
         public @Nullable Long clienteId() { return clienteId; }
         /** El motivo viaja con el estado atómico, incluso al recuperar un envío reciente. */
         public boolean falloDeVectores() { return estado.get() == Estado.FALLIDA_VECTORES; }
+        /** La reserva recuperada confirma la interrupción, con o sin pregunta en el historial. */
+        public boolean reservaInterrumpida() {
+            return estado.get() == Estado.FALLIDA && reserva != null
+                    && "FAILED".equals(reserva.outcome()) && "INTERRUPTED".equals(reserva.motivo());
+        }
         public String estado() {
             Estado actual = estado.get();
             return actual == Estado.FALLIDA_VECTORES ? Estado.FALLIDA.name() : actual.name();

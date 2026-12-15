@@ -161,7 +161,9 @@ def informe(directorio, automatica=False):
         f"{rf['aciertos']}/30 aciertos, {rf['criticos']}/9 críticos, {rf['citasNoVigentes']} citas no vigentes "
         f"y {rf['revisiones']} revisiones. El control comprueba coherencia documental. "
         "La aceptación y las dos demostraciones se revisan por separado.",
-        "Revisión automática independiente con Codex (GPT-6)." if automatica else "Revisión manual.", "",
+        "Revisión automática independiente con Codex (GPT-6)." if automatica else "Revisión manual.",
+        *(["Conciliación de discrepancias verificada."] if resultado.get("conciliacionVerificada") else []),
+        "",
         "| Indicador | 8H | 10G | Diferencia |", "|---|---:|---:|---:|",
     ]
     def fila(nombre, seccion, campo):

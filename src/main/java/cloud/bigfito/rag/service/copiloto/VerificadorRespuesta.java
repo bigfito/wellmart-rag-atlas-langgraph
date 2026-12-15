@@ -67,6 +67,8 @@ public class VerificadorRespuesta {
     private static final Pattern ORDEN_DE_ESCALAR = Pattern.compile(
             "^(?:por favor )?(?:escala|escale|deriva|derive|canaliza|canalice|remite|remita)"
             + "(?:l[oa]s?| (?:el|la|este|esta|al|a))\\b");
+    private static final Pattern PREGUNTA_DE_AYUDA = Pattern.compile(
+            "\\b(?:necesitan?|requieren?)\\s+(?=(?:ayuda|apoyo|asistencia|orientacion)\\s+para\\b[^¿?!.;]*\\?)");
     /**
      * Fórmulas con las que una frase ENLACE corrige o rectifica una respuesta anterior. Una
      * corrección es un dato y requiere cita.
@@ -1054,9 +1056,11 @@ public class VerificadorRespuesta {
         return t.replaceAll("^[\\s.,;:\"'¡!¿?()]+|[\\s.,;:\"'¡!¿?()]+$", "");
     }
 
-    private static boolean imponeEscalamiento(String texto) {
-        // Una pregunta opcional sobre derivación puede ir junto a otra instrucción independiente.
-        for (String clausula : dividirClausulas(quitarAcentos(normalizar(texto)))) {
+    static boolean imponeEscalamiento(String texto) {
+        // En «¿necesita ayuda para…?» la necesidad se refiere a la ayuda. Conservamos cualquier
+        // otra obligación, incluso dentro de la misma pregunta, antes de retirar los signos.
+        String limpio = PREGUNTA_DE_AYUDA.matcher(quitarAcentos(texto.toLowerCase(ESPANOL))).replaceAll("");
+        for (String clausula : dividirClausulas(normalizar(limpio))) {
             if (ORDEN_DE_ESCALAR.matcher(clausula).find()
                     || (OBLIGACION.matcher(clausula).find() && ESCALAMIENTO.matcher(clausula).find())) {
                 return true;

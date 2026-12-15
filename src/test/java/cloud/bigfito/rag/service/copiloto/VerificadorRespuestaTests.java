@@ -109,6 +109,11 @@ class VerificadorRespuestaTests {
             "Es necesario remitirlo al área responsable.",
             "EL ESCALAMIENTO ES OBLIGATORIO.",
             "Esto requiere revisión humana.",
+            "El caso necesita escalarse.",
+            "¿El caso necesita escalarse?",
+            "¿Necesita ayuda para escalar el caso de forma obligatoria?",
+            "¿El cliente necesita ayuda para escalar el caso? Hay que escalarlo.",
+            "El caso debe escalarse. ¿Requiere apoyo para derivarlo?",
             "La solicitud tiene que ser canalizada a otro equipo.",
             "Por favor, escala el reporte a supervisión."
     })
@@ -142,6 +147,10 @@ class VerificadorRespuestaTests {
         var salida = new SalidaModelo(true,
                 List.of(new SalidaModelo.FraseModelo(regla, TipoFrase.FUENTE, politica.id(), regla)),
                 List.of(new SalidaModelo.FraseModelo("Gracias por avisarnos.", TipoFrase.ENLACE, null, null),
+                        new SalidaModelo.FraseModelo("¿El cliente necesita ayuda para escalar el caso?",
+                                TipoFrase.ENLACE, null, null),
+                        new SalidaModelo.FraseModelo("¿Requiere apoyo para derivarlo?",
+                                TipoFrase.ENLACE, null, null),
                         new SalidaModelo.FraseModelo("¿Quieres que te explique cómo escalarlo?",
                                 TipoFrase.ENLACE, null, null)),
                 List.of(new SalidaModelo.FraseModelo("Debes confirmar el folio. ¿Deseas solicitar una derivación?",
@@ -152,7 +161,7 @@ class VerificadorRespuestaTests {
         assertThat(r.descartes()).isEmpty();
         assertThat(r.citas()).containsExactly(politica);
         assertThat(r.respuestaDirecta()).extracting(f -> f.texto()).containsExactly(regla);
-        assertThat(r.detalles()).hasSize(2);
+        assertThat(r.detalles()).hasSize(4);
         assertThat(r.condiciones()).hasSize(1);
     }
 

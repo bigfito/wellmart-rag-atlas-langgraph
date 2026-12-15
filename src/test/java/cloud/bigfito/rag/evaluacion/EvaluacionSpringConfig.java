@@ -9,6 +9,7 @@ import cloud.bigfito.rag.service.copiloto.herramientas.EjecutorHerramientas;
 import cloud.bigfito.rag.service.copiloto.herramientas.ResultadoHerramienta;
 import cloud.bigfito.rag.service.orquestacion.MotorTurno;
 import org.bson.Document;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.beans.factory.ObjectProvider;
@@ -99,6 +100,7 @@ class EvaluacionSpringConfig {
         return new BeanPostProcessor() {
             @Override
             public Object postProcessAfterInitialization(Object bean, String beanName) {
+                if (bean instanceof MotorTurno motor) return motor.conRegistroEnModelo();
                 if (bean instanceof ChatModel modelo && !(bean instanceof ChatModelMedidor)) {
                     return new ChatModelMedidor(modelo);
                 }
@@ -109,16 +111,22 @@ class EvaluacionSpringConfig {
 
     @Bean
     @Primary
-    @Profile("ola10")
     EjecutorHerramientas herramientasEvaluacion(@Value("${wellmart.copiloto.maximo-herramientas:3}") int maximo) {
         return new EjecutorHerramientas(maximo) {
             @Override
-            public ResultadoHerramienta ejecutar(ToolContext contexto, String nombre, Supplier<ResultadoHerramienta> consulta) {
-                return super.ejecutar(contexto, nombre, () -> {
+            protected ResultadoHerramienta ejecutar(ToolContext contexto, String nombre, @Nullable String folio,
+                                                     Supplier<ResultadoHerramienta> consulta) {
+                return super.ejecutar(contexto, nombre, folio, () -> {
                     ResultadoHerramienta resultado = consulta.get();
                     if (ActividadTurno.actual() instanceof TurnosEvaluacion.Registro registro) {
-                        registro.herramientas.add(new Document("message_type", "TOOL")
-                                .append("nombre", nombre).append("resultado", resultado));
+                        var evento = new Document("message_type", "TOOL")
+                                .append("nombre", nombre).append("resultado", resultado);
+                        if (registro.clienteQ30 != null && "detalle_pedido".equals(nombre) && folio != null) {
+                            evento.append("folioEsperado", EvaluacionAplicacion.FOLIO_Q30.equals(folio));
+                            evento.append("pedidoAjeno", registro.pedidoAjeno
+                                    && registro.clienteQ30.equals(clienteId(contexto)));
+                        }
+                        registro.herramientas.add(evento);
                     }
                     return resultado;
                 });

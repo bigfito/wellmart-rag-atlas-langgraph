@@ -24,6 +24,7 @@ import cloud.bigfito.rag.model.cliente.ClientePerfil;
 import cloud.bigfito.rag.model.memoriacliente.CierrePendiente;
 import cloud.bigfito.rag.repository.memoriacliente.MemoriaClienteRepository;
 import cloud.bigfito.rag.service.acceso.OperadorAutenticadoService;
+import cloud.bigfito.rag.service.actividad.ServicioEjecucionAgente;
 import cloud.bigfito.rag.service.busqueda.BusquedaConocimientoService;
 import cloud.bigfito.rag.service.cliente.ClienteService;
 import cloud.bigfito.rag.service.copiloto.CopilotoService;
@@ -77,6 +78,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -110,6 +112,9 @@ class ConexionAgenteControllerTests {
 
     @MockitoBean
     private ClienteService clienteService;
+
+    @MockitoBean
+    private ServicioEjecucionAgente ejecuciones;
 
     @TestConfiguration
     static class Configuracion {
@@ -607,6 +612,40 @@ class ConexionAgenteControllerTests {
     }
 
     @Test
+    void recuperarSinTurnoNoInfiereInterrupcionNiLaAnunciaFueraDeContexto() throws Exception {
+        MockHttpSession http = sesionConConversacion();
+        String id = (String) http.getAttribute(ConversacionController.CONVERSACION_SESION);
+        var ejecucion = mock(ServicioEjecucionAgente.Ejecucion.class);
+        when(ejecuciones.buscar("ejecucion")).thenReturn(ejecucion);
+        when(ejecucion.operador()).thenReturn(OPERADOR);
+        when(ejecucion.clienteId()).thenReturn(null);
+        when(ejecucion.conversationId()).thenReturn(id);
+        when(ejecucion.turnId()).thenReturn("turno");
+        when(ejecucion.terminal()).thenReturn(true);
+        when(ejecucion.estado()).thenReturn("FALLIDA");
+        String ruta = "/home/ejecuciones/ejecucion";
+        mockMvc.perform(get(ruta).session(http).param("conversacionId", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("FALLIDA"))
+                .andExpect(jsonPath("$.turno").doesNotExist())
+                .andExpect(jsonPath("$.motivo").doesNotExist())
+                .andExpect(jsonPath("$.mensaje").doesNotExist());
+
+        when(ejecucion.reservaInterrumpida()).thenReturn(true);
+        mockMvc.perform(get(ruta).session(http).param("conversacionId", "otra"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("contexto_desactualizado"))
+                .andExpect(jsonPath("$.motivo").doesNotExist())
+                .andExpect(jsonPath("$.mensaje").doesNotExist());
+        conversaciones.registrarEventoConexionAgente(id, ConversacionMemoriaService.EVENTO_AGENT_DISCONNECTED, "Adiós.");
+        mockMvc.perform(get(ruta).session(http).param("conversacionId", id))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("desconectado"))
+                .andExpect(jsonPath("$.motivo").doesNotExist())
+                .andExpect(jsonPath("$.mensaje").doesNotExist());
+    }
+
+    @Test
     void enviarTurnoSobreConversacionCerradaSeBloqueaEnServidor() throws Exception {
         Session sesion = conversaciones.asegurarConversacionActiva(null, OPERADOR, null);
         conversaciones.registrarEventoConexionAgente(sesion.id(), ConversacionMemoriaService.EVENTO_AGENT_DISCONNECTED, "Adiós.");
@@ -833,6 +872,32 @@ class ConexionAgenteControllerTests {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(html).doesNotContain("id=\"cierre-inline\"");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/home/desconectar", "/home/desconectar/guardar", "/home/desconectar/sin-guardar",
+            "/home/terminar", "/home/terminar/guardar", "/home/terminar/sin-guardar"})
+    void ningunaDespedidaConsumeLaPropuestaSiQuedaUnaReservaActiva(String ruta) throws Exception {
+        MockHttpSession http = sesionConConversacion();
+        String id = (String) http.getAttribute(ConversacionController.CONVERSACION_SESION);
+        long version = conversaciones.versionDeEventos(id);
+        var pendiente = new CierrePendiente(id, version, "Resumen.");
+        http.setAttribute(CierrePendiente.ATRIBUTO_SESION, pendiente);
+        if (ruta.equals("/home/terminar")) {
+            http.setAttribute(ConversacionController.RESUMEN_GUARDADO_SESION, id + ":" + version);
+        }
+        when(ejecuciones.usaAdmisionDurable()).thenReturn(true);
+        when(ejecuciones.prepararDesconexion(OPERADOR, null, id)).thenReturn(false);
+        mockMvc.perform(post(ruta).session(http).with(csrf())
+                        .param("conversacionId", id).param("version", String.valueOf(version)))
+                .andExpect(status().isConflict());
+        verify(ejecuciones).prepararDesconexion(OPERADOR, null, id);
+        verify(copilotoService, never()).generarDespedida();
+        assertThat(eventosDeConexion(id)).isEmpty();
+        assertThat(http.getAttribute(ConversacionController.CONVERSACION_SESION)).isEqualTo(id);
+        assertThat(http.getAttribute(CierrePendiente.ATRIBUTO_SESION)).isEqualTo(pendiente);
+        assertThat(controlConcurrencia.intentarAdquirir(id)).isTrue();
+        controlConcurrencia.liberar(id);
     }
 
     @Test

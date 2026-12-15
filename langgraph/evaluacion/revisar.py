@@ -65,9 +65,11 @@ def _texto(valor: str, referencia: str) -> str:
 
 
 def _respaldo(pregunta, datos, muestra):
+    from .banco.revision import texto_frase
+
     fuente = muestra["fuente"]
     texto = muestra["veredicto"]["frase"]
-    candidatas = [f for f in datos["frases"] if f["texto"].strip() == texto and
+    candidatas = [f for f in datos["frases"] if texto_frase(f) == texto and
                   (f.get("fuente") or f.get("referenciaDato") or
                    (fuente if f["tipo"] == "MEMORIA" else "No indicada")) == fuente]
     exigir(len(candidatas) == 1, "Frase ambigua.")

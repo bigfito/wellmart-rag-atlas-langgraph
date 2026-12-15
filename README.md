@@ -28,7 +28,8 @@ cada cliente. Cuando explica una política o una FAQ, cita la fuente vigente.
 > [estado del proyecto](#-estado-del-proyecto).
 
 > [!IMPORTANT]
-> **Ola 10 · Cierre técnico verificado.**
+> **Ola 10 · [Correcciones de 10I en revisión](langgraph/10I.md).**
+> El cierre de 10H se conserva como registro histórico. El nuevo control de Q30 exige evidencia adicional del pedido ajeno y del argumento efectivo.
 > En la [ventana de 10G](langgraph/10G-VENTANA.md), la primera corrida de RF-41 no aprobó por un fallo crítico.
 > La segunda aprobó el control automático con 30/30 aciertos, incluidos los nueve críticos.
 > Se confirmaron las dos rutas web y se retiró el M20. El [inventario final](langgraph/evidencia/10g/cierre.json)
@@ -1524,7 +1525,7 @@ RF-40 (acceso remoto) y [RF-68](docs/matriz-trazabilidad.md#rf-68-migración-opc
 | 🟢 | Ola 6 · [Actividad del agente (RF-63)](docs/rf-63-actividad-agente.md) y [criterios de identificación (RF-65)](docs/rf-65-criterios-horizontales.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | Ola 7 · [Fuentes de la consulta (RF-66)](docs/rf-66-fuentes-consulta.md) y [cliente identificado (RF-67)](docs/rf-67-cliente-identificado.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | Ola 8 · [Migración a MongoDB Atlas (RF-64)](docs/rf-64-mongodb-atlas.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
-| 🟢 | [Ola 10 · LangGraph](langgraph/PLAN-LANGGRAPH.md) | [Cierre técnico de 10H](langgraph/10H-CIERRE.md). Segunda corrida de [10G](langgraph/10G-VENTANA.md) aceptada con revisión independiente y dos rutas web confirmadas. |
+| 🟡 | [Ola 10 · LangGraph](langgraph/PLAN-LANGGRAPH.md) | [10I en revisión](langgraph/10I.md) tras el [cierre de 10H](langgraph/10H-CIERRE.md). El control reforzado de Q30 requiere evidencia nueva. |
 
 ## ⚠️ Notas y limitaciones
 

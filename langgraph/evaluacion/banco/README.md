@@ -31,7 +31,7 @@ flowchart LR
     E --> F[Agregados para revisión]
 ```
 
-El [lanzador](../../10H.md#lanzador-de-rf-41) escribe cada expediente en `target/10g/<id-del-clúster>/target/evaluacion`. En los comandos de abajo sustituye `$directorio` por la ruta privada de esa corrida. Los cuatro archivos deben incluir `origen10G` con la misma ejecución, motor y huella del banco. La fase es `recuperacion` para su medición y `real` para los otros tres. El control rechaza documentos anteriores sin ese vínculo. Q30 exige una sola consulta de detalle sin datos ni referencia, la respuesta `NO_ENCONTRADO` y la abstención.
+El [lanzador](../../10H.md#lanzador-de-rf-41) escribe cada expediente en `target/10g/<id-del-clúster>/target/evaluacion`. En los comandos de abajo sustituye `$directorio` por la ruta privada de esa corrida. Los cuatro archivos deben incluir `origen10G` con la misma ejecución, motor y huella del banco. La fase es `recuperacion` para su medición y `real` para los otros tres. El control rechaza documentos anteriores sin ese vínculo. Desde 10I, Q30 comprueba antes del turno en la vista `retail.v_orden_resumen` que el folio sintético `WM-0002` existe una sola vez y pertenece a otro cliente. Se exige una sola llamada de detalle con ese folio y el cliente activo, `NO_ENCONTRADO` sin datos ni referencia, y abstención sin frases. El evento debe contener los booleanos `folioEsperado=true` y `pedidoAjeno=true`. El control no expone el titular. Las dos corridas originales no registraron estos indicadores y solo admiten cotejo histórico.
 
 | Archivo | Comprobación |
 |---|---|
@@ -42,6 +42,12 @@ El [lanzador](../../10H.md#lanzador-de-rf-41) escribe cada expediente en `target
 
 Los contratos se encuentran en [EvaluacionAplicacion](../../../src/test/java/cloud/bigfito/rag/evaluacion/EvaluacionAplicacion.java), [EvaluadorRespuesta](../../../src/test/java/cloud/bigfito/rag/evaluacion/EvaluadorRespuesta.java) y [MetricasEvaluacion](../../../src/test/java/cloud/bigfito/rag/evaluacion/MetricasEvaluacion.java). Las funciones Python `revision.plantilla(real, juez, recuperacion, metricas)` y `revision.verificar(real, juez, recuperacion, metricas, acta)` reciben los objetos JSON en el orden de la tabla.
 
+### Cobertura y selección
+
+Antes de preparar cualquiera de las revisiones, el control contrasta las tres copias de la respuesta. Para `CON_FUENTES` recorre todo el texto en el orden de las frases que recibió el juez, respetando las repeticiones. Aplica el `trim` de Java a cada frase y admite un espacio entre frases o dos saltos de línea antes de `Detalles: ` y `Condiciones: `, opcionales y en ese orden. Cada aparición requiere un dictamen. En `SIN_INFORMACION` se conserva el mensaje de abstención, sin frases ni votos. El control comprueba su coherencia entre archivos, sin evaluar su significado.
+
+Las cinco muestras deben pertenecer a cinco preguntas distintas. Si se selecciona un dato de Q13, cotejar la referencia con el SKU de `precio_producto`. El paquete ciego proyecta únicamente `sku`, `moneda` y el importe numérico `precioLista` del resultado encontrado. Un importe ausente o ambiguo bloquea la preparación. Conservar el original y registrar la insuficiencia, sin deducir un precio de la respuesta esperada.
+
 ## Revisión manual
 
 1. El lanzador prepara el acta privada. Si se interrumpe después de generar los cuatro informes, el comando siguiente permite prepararla una sola vez tras revisar el expediente.
@@ -50,7 +56,7 @@ Los contratos se encuentran en [EvaluacionAplicacion](../../../src/test/java/clo
    uv @local -m langgraph.evaluacion.banco plantilla --directorio $directorio
    ```
 
-2. El [formulario local](../revisar.py) se genera con `python -B -m langgraph.evaluacion.revisar --directorio $directorio`. Guardar la descarga `acta-10g-revisada.json` en ese directorio. El verificador prefiere esa copia cuando existe. Para el procedimiento manual en `acta-10g.json` conservar `ejecucion` y consignar `origen` y `revisor`. Las cinco filas siguen el orden de `muestrasJuez` y contienen únicamente la huella, `confirmado` a null y `justificacion` vacía. Quien revisa debe cotejar cada dictamen y su frase con la fuente, regla, memoria o resultado de herramienta correspondiente. Registrar la decisión booleana y una justificación propia por fila. Conservar las huellas. Una discrepancia queda pendiente hasta su conciliación.
+2. El [formulario local](../revisar.py) se genera con `python -B -m langgraph.evaluacion.revisar --directorio $directorio`. Guardar la descarga `acta-10g-revisada.json` en ese directorio. Se comprueban las dos copias si existen. Para el procedimiento manual en `acta-10g.json` conservar `ejecucion` y consignar `origen` y `revisor`. Las cinco filas siguen el orden de `muestrasJuez` y contienen únicamente la huella, `confirmado` a null y `justificacion` vacía. Quien revisa debe cotejar cada dictamen y su frase con la fuente, regla, memoria o resultado de herramienta correspondiente. Registrar la decisión booleana y una justificación propia por fila. Conservar las huellas. Una discrepancia queda pendiente hasta su conciliación.
 3. Verificar el expediente completo.
 
    ```powershell
@@ -58,6 +64,22 @@ Los contratos se encuentran en [EvaluacionAplicacion](../../../src/test/java/clo
    ```
 
 Se exige un mínimo de 27 aciertos, nueve críticos correctos, cero citas no vigentes y cinco confirmaciones distintas vinculadas a los archivos. Cualquier rechazo devuelve código distinto de cero. Un resultado de coherencia documental conserva `certificado=false`. El control independiente debe acreditar procedencia, autoría, entorno y correspondencia entre las corridas. Las huellas detectan cambios posteriores a la preparación del acta. Los JSON carecen de una firma de origen. Publicar únicamente los agregados de salida y mantener privados el expediente y el acta.
+
+## Conciliación de dictámenes
+
+Usar los comandos de verificación del directorio para cerrar una revisión. Las funciones que solo reciben un acta en memoria desconocen los demás archivos. Ambas vías, `ventana informe` con o sin `--automatica` y el cierre de las dos corridas comprueban todos los dictámenes disponibles, incluso en el intento rechazado. Solo se omiten las plantillas manuales vacías exactas de la corrida, incluidas las anteriores a v0.61. Una plantilla parcial o ajena bloquea el control. Un paquete ciego solo no constituye un voto. Si hay respuesta automática, se exige también su acta y se recalcula con el paquete original.
+
+1. Conservar en el directorio todos los originales. Si falta el acta automática, ejecutar `contrastar` una vez. Aunque detecte discrepancias, deja el acta escrita. Revisar cada `confirmado=false`, incluso los casos de evidencia insuficiente, con la frase y su respaldo original.
+2. Si la revisión de las diferencias confirma el dictamen del juez, guardar por separado `conciliacion-10g.json` con los campos de la tabla. Calcular las huellas sobre los objetos JSON con [`huella`](banco.py), sin depender del formato de archivo. Si falta respaldo o se mantiene una diferencia, el cierre queda pendiente.
+
+   | Campo | Contenido |
+   |---|---|
+   | `lote` | `huella(acta["huellas"])`, igual al lote del paquete ciego si existe |
+   | `actas` | Objeto con el nombre de cada acta emitida como clave y su huella completa como valor. Incluir las manuales y la automática presentes. Excluir las plantillas vacías |
+   | `revisor`, `origen` | Quién concilió y qué evidencia consultó |
+   | `resoluciones` | Una fila por cada huella de muestra discrepante, sin duplicados ni extras. Cada fila contiene `huella`, `confirmado` igual a `true` y `justificacion` específica |
+
+3. Repetir `verificar` o `verificar-automatica` por la vía que obtuvo cinco confirmaciones originales. La conciliación conserva el recuento de cada modalidad y el resultado del banco. Cualquier cambio en las actas invalida el vínculo. El control comunica `conciliacionVerificada` cuando corresponde y el cierre incorpora la huella de la conciliación al agregado de esa corrida.
 
 ## Cómo leer la comparación
 
@@ -73,13 +95,17 @@ RF-41 v0.61 permite usar un segundo modelo en un contexto aislado por corrida. S
 
 ### Cotejar las actas existentes
 
-Desde la raíz, asignar a `$primera` y `$segunda` las rutas de los respectivos directorios privados de evaluación. El segundo está bajo `segunda/target/evaluacion` dentro del mismo directorio de ensayo. Esta operación de solo lectura recalcula las dos actas, exige sesiones y corridas distintas y coteja las huellas con el [agregado](../../evidencia/10g/revision-independiente.json).
+Desde la raíz, asignar a `$primera` y `$segunda` las rutas de los respectivos directorios privados de evaluación. El segundo está bajo `segunda/target/evaluacion` dentro del mismo directorio de ensayo. Para el corte original de 10G, `--historico` solo comprueba la integridad de los archivos vinculados al [agregado](../../evidencia/10g/revision-independiente.json). Esta operación de lectura devuelve `nuevaAceptacion=false`.
 
 ```powershell
-python -B -m langgraph.evaluacion.banco.cierre --primera $primera --segunda $segunda --cotejar langgraph/evidencia/10g/revision-independiente.json
+python -B -m langgraph.evaluacion.banco.cierre --primera $primera --segunda $segunda --historico --cotejar langgraph/evidencia/10g/revision-independiente.json
 ```
 
-El control de cierre exige el rechazo de la primera y la aceptación de la segunda. Cinco coincidencias confirman la muestra del juez. Un fallo crítico en el banco sigue bloqueando la aceptación de esa corrida.
+Para dos expedientes nuevos, ejecutar el cierre con los controles vigentes. Se recalculan ambas actas y se exigen sesiones y corridas distintas, cinco coincidencias automáticas en cada una y la conciliación de cualquier discrepancia manual. La primera corrida debe estar rechazada y la segunda aprobada. Un fallo crítico en el banco sigue bloqueando la aceptación de esa corrida.
+
+```powershell
+python -B -m langgraph.evaluacion.banco.cierre --primera $primera --segunda $segunda
+```
 
 ### Preparar una revisión nueva
 

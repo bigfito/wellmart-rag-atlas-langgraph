@@ -1,9 +1,14 @@
 package cloud.bigfito.rag.evaluacion;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+import cloud.bigfito.rag.service.actividad.FallosModeloGrafoTests;
+import cloud.bigfito.rag.service.orquestacion.MotorTurno;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
@@ -19,6 +24,32 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ChatModelMedidorTests {
     private final Prompt prompt = new Prompt(List.of(new UserMessage("prueba")));
+
+    @Test
+    void elMedidorSimuladoNoDuplicaLasRondasYaContadasPorElAsesor() {
+        new FallosModeloGrafoTests().comprobarConMedidor(2, 1, motor -> motor, ChatModelMedidor::new);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0.090, 0, 0", // No alcanza para la primera reserva.
+            "0.098, 1, 1", // La herramienta se ejecuta, pero ya no alcanza para otra ronda.
+            "1.000, 2, 1"  // La segunda solicitud llega al proveedor y falla.
+    })
+    void presupuestoYReservaDurableCuentanLosMismosIntentos(BigDecimal limite, int rondas, int herramientas) {
+        var control = EvaluacionSpringConfig.medidorDeChatModel();
+        ChatModel base = p -> { throw new AssertionError("Se esperaba el modelo de una ronda"); };
+        var medidor = (ChatModelMedidor) control.postProcessAfterInitialization(base, "modelo");
+        Presupuesto10G.proteger(medidor, ConfiguracionEvaluacion.cargar(), limite);
+
+        new FallosModeloGrafoTests().comprobarConMedidor(rondas, herramientas,
+                motor -> (MotorTurno) control.postProcessAfterInitialization(motor, "motor"), medidor::envolver);
+
+        assertThat(medidor.cantidadLlamadas()).isEqualTo(rondas);
+        assertThat(medidor.snapshot()).isEqualTo(new ChatModelMedidor.Tokens(100L * herramientas, 20L * herramientas));
+        assertThatThrownBy(() -> Presupuesto10G.verificar(medidor))
+                .isInstanceOf(EvaluacionAplicacion.LimiteCostoException.class);
+    }
 
     @Test
     void controlAnteriorPuedeImpedirUnIntentoSinNotificarNiCobrar() {

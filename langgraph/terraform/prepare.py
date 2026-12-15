@@ -186,14 +186,23 @@ class _AbortRemoval(Exception):
 
 
 def customer_removal(db):
-    """RF-33 en la copia inicial. Cada borrado exige el documento sintético exacto, incluido su UUID."""
-    first = 1 + uuid.uuid4().int % (2**63 - 2)
-    own, other = (_removal_fixture(Int64(i)) for i in (first, first + 1))
+    """Probar en el Atlas de ensayo el plan de filtros de eliminarDatosDeCliente."""
+    plan = json.loads(subprocess.check_output(
+        ['node', str(HERE/'modelo.cjs'), '--rf33'], env=PUBLIC_ENV))
+    first = Int64(1 + uuid.uuid4().int % (2**63 - 2))
+    own = [_removal_fixture(first), _removal_fixture(first)]
+    other = _removal_fixture(Int64(first + 1))
+    batches = [*own, other]
+    require([name for _, name, _ in plan['deletes']] == list(own[0]), 'RF-33: plan incompleto')
+
+    def bind(value, sessions):
+        if isinstance(value, dict):
+            return {k: bind(v, sessions) for k, v in value.items()}
+        return {'@cliente': first, '@sesiones': sessions}[value]
 
     def check(rows, present):
         for name, row in rows.items():
             found = db[name].find_one({'_id':row['_id']}, session=tx)
-            # Comparar BSON conserva el tipo Long y la precisión de milisegundos de las fechas.
             if present:
                 require(found is not None and BSON.encode(found) == BSON.encode(row),
                         'RF-33: documento ausente o modificado en ' + name)
@@ -202,38 +211,49 @@ def customer_removal(db):
 
     def remove(expected, abort=False):
         with tx.start_transaction():
-            for name, row in own.items():
-                count = db[name].delete_one(row, session=tx).deleted_count
+            selected = db['session'].find(bind(plan['select'], []), {'_id': 1}, session=tx)
+            sessions = [row['_id'] for row in selected]
+            for _, name, template in plan['deletes']:
+                query = bind(template, sessions)
+                # Fallar antes de borrar si el filtro selecciona cualquier documento
+                # diferente del lote sintético, incluso ante una colisión de cliente.
+                allowed = {rows[name]['_id']: rows[name] for rows in own} if expected else {}
+                matches = list(db[name].find(query, session=tx))
+                require(len(matches) == len(allowed)
+                        and all(row['_id'] in allowed and BSON.encode(row) == BSON.encode(allowed[row['_id']])
+                                for row in matches), 'RF-33: selección inesperada en ' + name)
+                count = db[name].delete_many(query, session=tx).deleted_count
                 require(count == expected, 'RF-33: recuento incorrecto en ' + name)
                 if abort and name == 'agent_execution':
                     raise _AbortRemoval
 
     with db.client.start_session() as tx:
         with tx.start_transaction():
-            for rows in (own, other):
+            for rows in batches:
                 for name, row in rows.items():
                     db[name].insert_one(row, session=tx)
-        # Solo limpiar si se confirmó la inserción de los ocho documentos.
         try:
             try:
-                remove(1, abort=True)
+                remove(len(own), abort=True)
             except _AbortRemoval:
                 pass
             else:
                 raise ValueError('RF-33: faltó el aborto inducido')
-            check(own, True)
-            check(other, True)
-            for expected in (1, 0):
+            for rows in batches:
+                check(rows, True)
+            for expected in (len(own), 0):
                 remove(expected)
-                check(own, False)
+                for rows in own:
+                    check(rows, False)
                 check(other, True)
         finally:
+            # La limpieza de emergencia siempre exige el documento original completo.
             with tx.start_transaction():
-                for rows in (own, other):
+                for rows in batches:
                     for name, row in rows.items():
                         db[name].delete_one(row, session=tx)
-            check(own, False)
-            check(other, False)
+            for rows in batches:
+                check(rows, False)
 
 
 def provision():

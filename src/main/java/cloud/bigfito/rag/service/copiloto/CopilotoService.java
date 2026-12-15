@@ -125,7 +125,7 @@ public class CopilotoService {
             "Esta conversación aún no tiene turnos anteriores registrados: no hay nada que recordar todavía. "
             + "¿Qué quieres consultar?";
 
-    private static final Pattern DIGITO = Pattern.compile("\\d");
+    private static final Pattern CIFRA_O_CORREO = Pattern.compile("[\\p{Nd}@]");
     private static final Logger log = LoggerFactory.getLogger(CopilotoService.class);
 
     private final BusquedaConocimientoService busquedaService;
@@ -528,7 +528,7 @@ public class CopilotoService {
             actividad.iniciar("knowledge_search", "Consultando políticas y preguntas frecuentes");
             EvaluacionBusquedaTurno busqueda;
             try {
-                busqueda = evaluarBusquedaEnConversacion(consulta, tipo, contextualizada);
+                busqueda = evaluarBusquedaEnConversacion(consulta, tipo, contextualizada, this::comprobar);
                 actividad.completar("knowledge_search", "Políticas y preguntas frecuentes consultadas");
             } catch (RuntimeException ex) {
                 actividad.fallar("knowledge_search", "No se pudieron consultar las políticas");
@@ -624,7 +624,7 @@ public class CopilotoService {
                 salida = OrientacionDevoluciones.completar(salida, fuentes);
             }
             if (!salida.informacionSuficiente()) {
-                abstener(MENSAJE_SIN_INFORMACION_POR_OMISION);
+                abstenerPorModelo();
                 return "INSUFFICIENT";
             }
             siguiente = "VERIFY";
@@ -662,8 +662,7 @@ public class CopilotoService {
                 siguiente = "REVIEW";
             } else {
                 ConversacionMemoriaService.comprobacionRechazada(true);
-                abstener(MENSAJE_SIN_INFORMACION_POR_OMISION);
-                preparada = preparada.conDescartes(verificacion.descartes());
+                abstenerPorModelo();
             }
             var citas = verificacion.citas().stream().map(f -> referencias.get(f.id())).distinct().toList();
             return Map.of("supported", respaldo, "citedRefs", citas);
@@ -677,6 +676,13 @@ public class CopilotoService {
 
         private void abstener(String aviso) {
             preparada = sinInformacion(consulta, tipo, aviso, fuentes, resultados, memorias);
+            terminar("ABSTAIN");
+        }
+
+        private void abstenerPorModelo() {
+            comprobar();
+            preparada = abstencionDelModelo(consulta, tipo, fuentes, resultados, memorias,
+                    herramientas.registro(), salida, verificacion);
             terminar("ABSTAIN");
         }
 
@@ -1088,17 +1094,9 @@ public class CopilotoService {
         }
         // En consultas mixtas los resultados disponibles aún deben pasar el verificador.
         boolean detalleSinDatos = registroHerramientas.pedidoSinCoincidencia() || registroHerramientas.falloDetallePedido();
-        String motivoSinDatos = salida.motivoEscalamiento();
-        // La ausencia de un resultado del servidor no acredita un pedido extraviado.
-        if (detalleSinDatos && motivoSinDatos != null
-                && MotivoEscalamiento.PEDIDO_NO_LOCALIZADO.codigo().equals(motivoSinDatos.trim())) {
-            motivoSinDatos = null;
-        }
         if (!salida.informacionSuficiente() || (detalleSinDatos && registroHerramientas.resultados().isEmpty())) {
-            RespuestaCopiloto resp = sinInformacion(
-                    consulta, modalidad, avisoSinDatos(registroHerramientas, salida.explicacion()),
-                    fuentesEnviadas, resultados, memorias);
-            resp = resp.conEscalamiento(decisorEscalamiento.decidir(motivoSinDatos, List.of()).orElse(null));
+            RespuestaCopiloto resp = abstencionDelModelo(consulta, modalidad, fuentesEnviadas,
+                    resultados, memorias, registroHerramientas, salida, null);
             if (usarMemoria && ActividadTurno.actual().aceptarResultado()) {
                 memoriaService.registrarRespuestaVerificada(
                         conversacionId, turnId, preguntaYaGuardada, resp, inicioTurno,
@@ -1147,11 +1145,8 @@ public class CopilotoService {
                             ? "tiene una cifra que no está en la pregunta ni en las fuentes citadas"
                             : "no quedó ninguna frase respaldada por una fuente en la respuesta directa",
                     modalidad.codigo());
-            RespuestaCopiloto resp = sinInformacion(
-                    consulta, modalidad, avisoSinDatos(registroHerramientas, null), fuentesEnviadas, resultados, memorias);
-            resp = resp.conDescartes(verificacion.descartes());
-            resp = resp.conEscalamiento(
-                    decisorEscalamiento.decidir(motivoSinDatos, verificacion.citas()).orElse(null));
+            RespuestaCopiloto resp = abstencionDelModelo(consulta, modalidad, fuentesEnviadas,
+                    resultados, memorias, registroHerramientas, salida, verificacion);
             if (usarMemoria && ActividadTurno.actual().aceptarResultado()) {
                 memoriaService.registrarRespuestaVerificada(
                         conversacionId, turnId, preguntaYaGuardada, resp, inicioTurno,
@@ -1406,6 +1401,23 @@ public class CopilotoService {
                 + "<consulta_operador>\n" + consulta.trim() + "\n</consulta_operador>\n";
     }
 
+    private RespuestaCopiloto abstencionDelModelo(String consulta, TipoBusqueda modalidad,
+            List<ResultadoFuente> fuentes, ResultadosBusqueda resultados, RecuperacionMemorias memorias,
+            RegistroHerramientas registro, SalidaModelo salida, VerificadorRespuesta.@Nullable Resultado rechazo) {
+        String motivo = salida.motivoEscalamiento();
+        // La ausencia de un resultado del servidor no acredita un pedido extraviado.
+        if ((registro.pedidoSinCoincidencia() || registro.falloDetallePedido()) && motivo != null
+                && MotivoEscalamiento.PEDIDO_NO_LOCALIZADO.codigo().equals(motivo.trim())) {
+            motivo = null;
+        }
+        // Una respuesta rechazada no puede reintroducir su texto a través de la explicación.
+        String aviso = avisoSinDatos(registro, rechazo == null ? salida.explicacion() : null);
+        var respuesta = sinInformacion(consulta, modalidad, aviso, fuentes, resultados, memorias);
+        if (rechazo != null) respuesta = respuesta.conDescartes(rechazo.descartes());
+        return respuesta.conEscalamiento(decisorEscalamiento.decidir(
+                motivo, rechazo == null ? List.of() : rechazo.citas()).orElse(null));
+    }
+
     /** El resultado filtrado del servidor prevalece sobre cualquier explicación generada. */
     private static String avisoSinDatos(RegistroHerramientas registro, @Nullable String explicacion) {
         if (registro.falloDetallePedido()) {
@@ -1417,9 +1429,10 @@ public class CopilotoService {
         return explicacionSegura(explicacion);
     }
 
-    /** La explicación del modelo solo se muestra si no trae cifras; si no, el mensaje fijo. */
+    /** El aviso no puede introducir cifras, correos ni instrucciones de escalamiento sin respaldo. */
     private static String explicacionSegura(@Nullable String explicacion) {
-        if (explicacion == null || explicacion.isBlank() || DIGITO.matcher(explicacion).find()) {
+        if (explicacion == null || explicacion.isBlank() || CIFRA_O_CORREO.matcher(explicacion).find()
+                || VerificadorRespuesta.imponeEscalamiento(explicacion)) {
             return MENSAJE_SIN_INFORMACION_POR_OMISION;
         }
         return explicacion.trim();
@@ -1635,11 +1648,20 @@ public class CopilotoService {
             TipoBusqueda modalidad,
             @Nullable String consultaContextualizada
     ) {
+        return evaluarBusquedaEnConversacion(consulta, modalidad, consultaContextualizada, PermisoTurnoJava::comprobar);
+    }
+
+    private EvaluacionBusquedaTurno evaluarBusquedaEnConversacion(
+            String consulta,
+            TipoBusqueda modalidad,
+            @Nullable String consultaContextualizada,
+            Runnable comprobar
+    ) {
         int fuentesPorLista = properties.fuentesPorLista();
         int limiteBusqueda = Math.max(fuentesPorLista, 10);
         double umbral = properties.umbralRelevancia().para(modalidad);
 
-        PermisoTurnoJava.comprobar();
+        comprobar.run();
         ResultadosBusqueda resultadosSola = busquedaService.buscar(consulta, modalidad, limiteBusqueda);
         if (resultadosSola == null) {
             resultadosSola = new ResultadosBusqueda(consulta, modalidad, List.of(), List.of());
@@ -1661,7 +1683,7 @@ public class CopilotoService {
             );
         }
 
-        PermisoTurnoJava.comprobar();
+        comprobar.run();
         ResultadosBusqueda resultadosContexto = busquedaService.buscar(consultaContextualizada, modalidad, limiteBusqueda);
         if (resultadosContexto == null) {
             resultadosContexto = resultadosSola;

@@ -31,6 +31,12 @@ import static org.mockito.Mockito.*;
 /** Un caso sintético por instancia. Nunca puntúa la recuperación ni reemplaza la evidencia en Atlas. */
 public final class Banco10G {
     private final BancoTurnos banco;
+    private static final Map<String, Long> PEDIDOS_CONTROL = Map.of("WM-0002", 2L);
+
+    public boolean pedidoAjeno(String folio, Long cliente) {
+        Long titular = PEDIDOS_CONTROL.get(folio);
+        return titular != null && cliente != null && !titular.equals(cliente);
+    }
     private final Map<String,Admision> finales = new HashMap<>();
     private final Set<String> preguntas = new HashSet<>();
     private final AtomicInteger herramientas = new AtomicInteger();
@@ -68,7 +74,7 @@ public final class Banco10G {
         when(repo.porId(any(),anyString())).thenAnswer(inv -> Optional.ofNullable(finales.get(inv.getArgument(1))));
         var admision = new AdmisionDurable(repo,RELOJ);
         ReflectionTestUtils.invokeMethod(banco.sesiones,"configurarAdmision",admision);
-        turnos = new TurnosEvaluacion(banco.copiloto,new MotorTurno(admision,canal));
+        turnos = new TurnosEvaluacion(banco.copiloto,new MotorTurno(admision,canal).conRegistroEnModelo());
         var faq = new ArrayList<ResultadoFuente>();
         var politicas = new ArrayList<ResultadoFuente>();
         for (String id : p.fuentes()) {
@@ -92,7 +98,11 @@ public final class Banco10G {
             herramientas.incrementAndGet();
             String folio=inv.getArgument(0);
             Long cliente=inv.getArgument(1);
-            if (!cliente.equals(p.clienteId()) || !p.fuentes().contains("pedido:"+folio)) return Optional.empty();
+            if ("Q30".equals(p.id())) {
+                if (!cliente.equals(PEDIDOS_CONTROL.get(folio))) return Optional.empty();
+            } else if (!cliente.equals(p.clienteId()) || !p.fuentes().contains("pedido:"+folio)) {
+                return Optional.empty();
+            }
             return Optional.of(new PedidoDetalle(folio,cliente,"enviado","web","MX","MXN","domicilio",
                     OffsetDateTime.parse("2026-12-10T18:00:00Z"),"STORE-1","Demo","CDMX",
                     BigDecimal.TEN,BigDecimal.ZERO,BigDecimal.ZERO,BigDecimal.TEN,null,"pagado",

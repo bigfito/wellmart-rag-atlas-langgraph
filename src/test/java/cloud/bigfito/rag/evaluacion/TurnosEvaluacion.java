@@ -73,12 +73,20 @@ public final class TurnosEvaluacion {
     }
 
     RespuestaCopiloto responder(Pregunta pregunta, String conversacionId, boolean simulado, Registro registro) {
+        if ("Q30".equals(pregunta.id())) {
+            if (!registro.pedidoAjeno || pregunta.clienteId() == null) {
+                throw new IllegalStateException("Q30 requiere un pedido existente de otro cliente");
+            }
+            registro.clienteQ30 = pregunta.clienteId();
+        }
         return ejecutar(pregunta.texto(), pregunta.clienteId(), conversacionId, simulado ? pregunta : null, registro);
     }
 
     /** D3 solo persiste pregunta y desenlace. El juez recibe los resultados del turno en memoria. */
     static final class Registro implements NotificadorActividad {
         final List<Document> herramientas = new ArrayList<>();
+        boolean pedidoAjeno;
+        @Nullable Long clienteQ30;
         int ejecuciones;
 
         @Override
@@ -111,8 +119,10 @@ public final class TurnosEvaluacion {
             } catch (RuntimeException ex) {
                 String motivo = ex instanceof FalloCanal fallo ? fallo.codigo()
                         : ex instanceof ExcepcionEmbeddings ? "VECTOR" : "SERVICE";
-                var cierre = motor.admision().fallar(reserva, texto, TIPO,
-                        "CANCELLED".equals(motivo) ? "TIMEOUT" : motivo);
+                var cierre = ex instanceof FalloCanal canal && canal.motivoModelo() != null
+                        ? motor.admision().fallar(reserva, texto, TIPO, motivo, canal.motivoModelo())
+                        : motor.admision().fallar(reserva, texto, TIPO,
+                                "CANCELLED".equals(motivo) ? "TIMEOUT" : motivo);
                 if (cierre.estado() != Estado.FAILED || !"FAILED".equals(cierre.outcome())) {
                     throw new CierreIncierto(ex);
                 }

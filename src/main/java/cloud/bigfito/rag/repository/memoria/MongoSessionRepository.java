@@ -36,6 +36,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import cloud.bigfito.rag.config.memoria.MemoriaProperties;
+import cloud.bigfito.rag.model.memoria.ExcepcionTurnoEnCurso;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.session.EventFilter;
 import org.springframework.ai.session.EventQuery;
@@ -172,6 +173,8 @@ public class MongoSessionRepository implements SessionRepository {
                 return mapearSesion(nuevo);
             }
 
+            boolean renovar = conEjecuciones && !expiresDate.equals(existente.getDate("expires_at"));
+            Instant ahora = renovar ? clock.instant() : null;
             Document actualizado = sesiones.findOneAndUpdate(
                     clientSession,
                     Filters.eq("_id", session.id()),
@@ -181,8 +184,8 @@ public class MongoSessionRepository implements SessionRepository {
                     ),
                     new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER)
             );
-            if (conEjecuciones && !expiresDate.equals(existente.getDate("expires_at"))) {
-                renovarDependencias(clientSession, base, session.id(), expiresDate);
+            if (ahora != null) {
+                renovarDependencias(clientSession, base, session.id(), expiresDate, ahora);
             }
             return mapearSesion(Objects.requireNonNull(actualizado));
         });
@@ -348,6 +351,7 @@ public class MongoSessionRepository implements SessionRepository {
             }
 
             Instant ahora = Instant.now(clock);
+            comprobarDespedida(clientSession, base, sessionId, List.of(event), ahora);
             Date nuevaCaducidad = calcularCaducidadAlEscribir(sesionActual, ahora);
             boolean renuevaCaducidad = !Objects.equals(sesionActual.getDate("expires_at"), nuevaCaducidad);
 
@@ -373,7 +377,7 @@ public class MongoSessionRepository implements SessionRepository {
             eventos.insertOne(clientSession, construirDocumentoEvento(event, seq, nuevaCaducidad));
 
             if (renuevaCaducidad) {
-                renovarDependencias(clientSession, base, sessionId, nuevaCaducidad);
+                renovarDependencias(clientSession, base, sessionId, nuevaCaducidad, ahora);
             }
             return null;
         });
@@ -387,6 +391,12 @@ public class MongoSessionRepository implements SessionRepository {
     /** Asigna secuencias en la misma transacción que el cambio de estado de la ejecución. */
     public boolean anexarEnTransaccion(ClientSession clientSession, MongoDatabase base,
                                       String sessionId, List<SessionEvent> events, long expectedVersion) {
+        return anexarEnTransaccion(clientSession, base, sessionId, events, expectedVersion, clock.instant());
+    }
+
+    /** Conserva el instante de autorización incluso si se cruza el TTL durante la transacción. */
+    public boolean anexarEnTransaccion(ClientSession clientSession, MongoDatabase base,
+                                      String sessionId, List<SessionEvent> events, long expectedVersion, Instant ahora) {
         Assert.hasText(sessionId, "sessionId no puede estar vacío");
         Assert.notEmpty(events, "events no puede estar vacío");
 
@@ -406,7 +416,6 @@ public class MongoSessionRepository implements SessionRepository {
             throw new IllegalArgumentException("Conversación no encontrada: " + sessionId);
         }
 
-        Instant ahora = Instant.now(clock);
         if (!esSesionVigente(sesionActual, ahora)) {
             return false;
         }
@@ -415,6 +424,7 @@ public class MongoSessionRepository implements SessionRepository {
             return false;
         }
 
+        comprobarDespedida(clientSession, base, sessionId, events, ahora);
         long existentes = eventos.countDocuments(clientSession, Filters.in("_id", idsLote));
         if (existentes > 0) {
             throw new IllegalArgumentException(
@@ -451,17 +461,26 @@ public class MongoSessionRepository implements SessionRepository {
         }
         eventos.insertMany(clientSession, nuevos);
 
-        renovarDependencias(clientSession, base, sessionId, nuevaCaducidad);
+        renovarDependencias(clientSession, base, sessionId, nuevaCaducidad, ahora);
         return true;
     }
 
-    private void renovarDependencias(ClientSession tx, MongoDatabase base, String id, Date caducidad) {
+    private void comprobarDespedida(ClientSession tx, MongoDatabase base, String id,
+                                    List<SessionEvent> eventos, Instant ahora) {
+        if (conEjecuciones && eventos.stream().anyMatch(e -> "AGENT_DISCONNECTED".equals(e.getType().name()))
+                && base.getCollection(COLECCION_EJECUCION).find(tx, Filters.and(Filters.eq("session_id", id),
+                        Filters.eq("active", true), Filters.gt("expires_at", Date.from(ahora)))).first() != null) {
+            throw new ExcepcionTurnoEnCurso(id);
+        }
+    }
+
+    private void renovarDependencias(ClientSession tx, MongoDatabase base, String id, Date caducidad, Instant ahora) {
         Bson filtro = Filters.and(Filters.eq("session_id", id), Filters.ne("expires_at", caducidad));
         Bson renovar = Updates.set("expires_at", caducidad);
         base.getCollection(COLECCION_SESSION_EVENT).updateMany(tx, filtro, renovar);
         if (conEjecuciones) {
             base.getCollection(COLECCION_EJECUCION).updateMany(tx,
-                    Filters.and(filtro, Filters.gt("expires_at", Date.from(clock.instant()))), renovar);
+                    Filters.and(filtro, Filters.gt("expires_at", Date.from(ahora))), renovar);
         }
     }
 

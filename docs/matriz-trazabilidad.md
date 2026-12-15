@@ -11,6 +11,8 @@ Los cortes de las olas anteriores conservan la versión y los resultados de cada
 
 ## Ola 10 · RF-41 con LangGraph y el proveedor real · 15 de diciembre de 2026
 
+**Actualización [10I](../langgraph/10I.md).** El control de Q30 exige comprobar la titularidad ajena en el clon y el folio realmente utilizado. Estos dos indicadores faltan en la evidencia anterior. La prueba de RF-33 en Atlas de 10G ejercitó el aborto con documentos conocidos. Queda diferenciada de la nueva prueba de selección por cliente y sus sesiones.
+
 **La primera corrida no aprobó. La segunda aprobó la evaluación automática.** La revisión automatizada independiente coincidió en 5/5 muestras por corrida. El [cierre técnico de 10H](../langgraph/10H-CIERRE.md) acepta la segunda conforme a RF-41 v0.61 y mantiene el rechazo de la primera. El [informe de la ventana](../langgraph/10G-VENTANA.md) recoge las autorizaciones, la demo web y la retirada de recursos.
 
 ### RF-41 · Alternativa B aprobada el 15 de diciembre de 2026 · v0.61

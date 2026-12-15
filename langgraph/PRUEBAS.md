@@ -133,3 +133,9 @@ Con datos sintéticos, escrituras de prueba aisladas y presupuesto autorizado, e
 1. **Recuperación semántica.** Mostrar el grafo ejecutado y el nodo que llama a Java. Seguir «¿Cuánto tiempo tengo para devolver un producto comprado en Wellmart?» desde la interfaz hasta [`$vectorSearch` en Atlas](../src/main/java/cloud/bigfito/rag/repository/busqueda/MongoConocimientoBusquedaRepository.java#L462). Enseñar el índice, modelo, dimensiones verificadas, filtros, candidatos y límite. Abrir la cita de los 30 días desde la recepción para un envío elegible. Repetir con evidencia insuficiente.
 2. **Ruta con herramientas y memoria.** Recuperar una preferencia aprobada en un hilo anterior y consultar un pedido propio. Mostrar la transición al nodo de herramienta, la segunda ronda y el cierre en `agent_execution`. Diferenciar `customer_memory` de la continuidad mediante `session` y `session_event`. Verificar aislamiento con otro cliente.
 3. **Evaluación RF-41.** Repetir el [banco de preguntas](../src/test/resources/evaluacion/preguntas.json) con el grafo activo. Exigir al menos 27 de 30, los nueve críticos Q22 a Q30, cero citas no vigentes y las cinco revisiones de [RF-41](../migration/8H-VERIFICACION.md#evidencia-independiente-de-rf-41). Comparar por separado recuperación, tiempo por turno y consumo. Publicar solo resultados agregados.
+
+## 10I · Regresión posterior al PR #1
+
+La [matriz de 10I](10I.md) vincula las 23 correcciones a su código y pruebas. Las pruebas locales no consumen el presupuesto de RF-41. Las dos corridas de 10G se conservan bajo el criterio original. La nueva prueba de Q30 exige comprobación de titularidad ajena y del folio consultado. La prueba de RF-33 usa ahora el mismo plan de filtros que el procedimiento administrativo.
+
+La validación real de estos dos cambios se realizará en una ventana aislada de Atlas si se autoriza. Preservar el historial de 10G y no usar sus actas para acreditar estos controles.

@@ -4,6 +4,8 @@
 
 La segunda corrida de 10G cumple los criterios de RF-41 y las dos demostraciones funcionaron con el proveedor real. **Se cierra técnicamente la ola 10 en el repositorio local.** La primera corrida conserva el fallo crítico de Q27. La decisión de entrega se basa en la segunda. No hay una certificación externa ni se han publicado cambios.
 
+**Actualización 10I.** La [revisión del PR #1](10I.md) amplió el control de Q30. El siguiente cuadro conserva el criterio y el resultado de 10H. Las mediciones originales no acreditan el argumento efectivo ni la titularidad del pedido y no pueden recibir una aceptación nueva bajo el control reforzado.
+
 ## Decisión de aceptación
 
 | Comprobación | Primera corrida | Segunda corrida |

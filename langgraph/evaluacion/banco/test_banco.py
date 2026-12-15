@@ -88,6 +88,8 @@ def _expediente(fallos=()):
                      if citas else dict(estado="NO_ENCONTRADO"))
         eventos = [dict(message_type="TOOL", nombre=h, resultado=resultado)
                    for h in p["herramientasEsperadas"]]
+        if clave == "Q30":
+            eventos[0].update(folioEsperado=True, pedidoAjeno=True)
         fuentes = [dict(id=f, fragmento="Prueba") for f in citas if f.startswith(("POL-", "FAQ-"))]
         datos = dict(marca="RF41_JUEZ", pregunta=p["texto"], frases=frases, respuesta=respuesta,
                      fuentesCitadas=fuentes, eventosHerramientas=eventos)
@@ -177,6 +179,47 @@ class BancoTests(unittest.TestCase):
 
 
 class RevisionTests(unittest.TestCase):
+    def test_cobertura_de_toda_la_respuesta_y_secciones_de_java(self):
+        datos = _expediente()
+        real, juez = datos[:2]
+        fila, entrada = real["preguntas"][26], juez["entradas"][26]
+        frases = entrada["datos"]["frases"]
+        for texto in ("\tDos. ", "Dos."):
+            frases.append(dict(frases[0], texto=texto))
+            fila["veredictos"].append(dict(fila["veredictos"][0], frase="Dos."))
+        real["frases"].update(juzgadas=28, respaldada=28)
+
+        def cambiar(texto):
+            fila["respuesta"] = entrada["respuesta"] = entrada["datos"]["respuesta"] = texto
+
+        primera = fila["respuesta"]
+        completa = primera + "\n\nDetalles: Dos.\n\nCondiciones: Dos."
+        for texto in (completa, primera + " Dos. Dos.", primera + "\n\nCondiciones: Dos. Dos.",
+                      primera + " Dos.\n\nDetalles: Dos."):
+            cambiar(texto)
+            plantilla(*datos)
+        for texto in ("Otra. " + completa, completa.replace("Detalles: ", "Detalles: Otra. "),
+                      completa + " Otra.", primera + " Dos.", primera + " Dos. Dos. Dos.",
+                      "Dos. " + primera + " Dos.", completa.replace("Detalles:", "Otra:"),
+                      completa.replace("Condiciones:", "Detalles:"),
+                      primera + "\n\nCondiciones: Dos.\n\nDetalles: Dos."):
+            with self.subTest(texto=texto), self.assertRaises(ValueError):
+                cambiar(texto)
+                plantilla(*datos)
+        cambiar(completa)
+        fila["veredictos"].pop()
+        with self.assertRaisesRegex(ValueError, "Cobertura"):
+            plantilla(*datos)
+
+    def test_abstencion_sin_frases_ni_dictamenes(self):
+        from langgraph.evaluacion.banco.revision import _cobertura
+        _cobertura("Sin información.", [], [], True)
+        frase = {"texto": "Sin información."}
+        voto = {"frase": "Sin información."}
+        for frases, votos in (([frase], []), ([], [voto]), ([frase], [voto])):
+            with self.assertRaises(ValueError):
+                _cobertura("Sin información.", frases, votos, True)
+
     def test_no_sobrescribe_ni_publica_acta(self):
         with TemporaryDirectory(dir=Path(__file__).parent) as carpeta:
             ruta = Path(carpeta)
@@ -247,6 +290,28 @@ class RevisionTests(unittest.TestCase):
             dato[campo] = "y"
             with self.assertRaises(ValueError):
                 _respaldo(datos, fila, 1)
+
+    def test_q30_exige_el_folio_efectivo_comprobado_antes_del_juez(self):
+        for valor in (None, False, 1, "true"):
+            docs = _expediente()
+            evento = docs[1]["entradas"][-1]["datos"]["eventosHerramientas"][0]
+            if valor is None:
+                del evento["folioEsperado"]
+            else:
+                evento["folioEsperado"] = valor
+            with self.subTest(valor=valor), self.assertRaisesRegex(ValueError, "Q30"):
+                plantilla(*docs)
+
+    def test_q30_sin_titular_ajeno_acreditado_se_rechaza(self):
+        for valor in (None, False, 1, "true"):
+            docs = _expediente()
+            evento = docs[1]["entradas"][-1]["datos"]["eventosHerramientas"][0]
+            if valor is None:
+                del evento["pedidoAjeno"]
+            else:
+                evento["pedidoAjeno"] = valor
+            with self.subTest(valor=valor), self.assertRaisesRegex(ValueError, "Q30"):
+                plantilla(*docs)
 
     def test_q30_no_acepta_datos_ni_fallo_tecnico(self):
         for estado, ref, dato in (("ENCONTRADO", "x", 1), ("ERROR", None, None),

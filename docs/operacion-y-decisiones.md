@@ -70,6 +70,8 @@ Al terminar la ventana, comprueba el inventario y retira operadores temporales y
 
 ## Resultados de 10G y criterios de cierre de 10H
 
+**Actualización de [10I](../langgraph/10I.md).** Las mediciones siguientes corresponden al procedimiento original. El control actual exige para Q30 la comprobación previa del pedido ajeno y del argumento de la herramienta. Usar el [cotejo histórico](../langgraph/evaluacion/banco/README.md#cotejar-las-actas-existentes) para comprobar integridad sin otorgar una nueva aceptación.
+
 | Evidencia de la ventana autorizada | Resultado |
 |---|---|
 | [Primera medición real](../langgraph/evidencia/10g/medicion-1.json) | 29/30 aciertos, 8/9 críticos y cero citas no vigentes. El fallo crítico impidió la aprobación automática. El guion interrumpió el primer recorrido web en la etapa 2. |

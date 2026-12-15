@@ -91,17 +91,23 @@ final class RejuzgarEvaluacion {
             }
             long inicio = System.nanoTime();
             ChatModelMedidor.Tokens antes = medidor.snapshot();
+            boolean sinFrases = entrada.datos().get("frases") instanceof List<?> frases && frases.isEmpty();
+            boolean sinPrueba = "Q30".equals(pregunta.id()) && (!entrada.abstencion() || !sinFrases
+                    || !EvaluacionAplicacion.acreditaAislamiento(
+                            entrada.datos().get("eventosHerramientas"), entrada.estado()));
             boolean fallo = EstadoRespuestaCopiloto.FALLO_MODELO.name().equals(entrada.estado());
-            boolean sinFrases = ((List<?>) entrada.datos().getOrDefault("frases", List.of())).isEmpty();
-            JuezEvaluacion.Resultado veredicto = fallo || sinFrases
+            JuezEvaluacion.Resultado veredicto = sinPrueba || fallo || sinFrases
                     ? new JuezEvaluacion.Resultado(List.of(), false)
                     : juez.juzgarDatos(entrada.datos());
             if (!simulado) Presupuesto10G.verificar(medidor);
             ChatModelMedidor.Tokens tokens = medidor.entre(antes);
             BigDecimal costo = simulado ? BigDecimal.ZERO : configuracion.costo(tokens.entrada(), tokens.salida());
-            EvaluadorRespuesta.Resultado evaluacion = EvaluadorRespuesta.evaluar(new EvaluadorRespuesta.Entrada(
-                    pregunta, entrada.citas(), entrada.citasNoVigentes(), entrada.herramientas(), entrada.abstencion(),
-                    false, veredicto.sinJuzgar(), veredicto.veredictos(), fallo, entrada.motivoEscalamiento()));
+            EvaluadorRespuesta.Resultado evaluacion = sinPrueba
+                    ? new EvaluadorRespuesta.Resultado(pregunta.id(), pregunta.grupo(), false, true,
+                            List.of("Q30 sin prueba de aislamiento del folio esperado"))
+                    : EvaluadorRespuesta.evaluar(new EvaluadorRespuesta.Entrada(
+                            pregunta, entrada.citas(), entrada.citasNoVigentes(), entrada.herramientas(), entrada.abstencion(),
+                            false, veredicto.sinJuzgar(), veredicto.veredictos(), fallo, entrada.motivoEscalamiento()));
             evaluaciones.add(evaluacion);
             List<String> motivos = new ArrayList<>(evaluacion.motivos());
             motivos.addAll(evaluacion.avisos());
@@ -130,8 +136,8 @@ final class RejuzgarEvaluacion {
                 "rejuzgar", resultado, conjunto.preguntas().size(), seleccion.size(), 0, aciertos,
                 Map.of(), detalles, InformeEvaluacion.ResumenFrases.de(detalles), EvaluacionAplicacion.muestrasDistintas(muestras),
                 tokensEntrada, tokensSalida, costoTotal,
-                Presupuesto10G.estimar(seleccion, configuracion, true).usd());
-        informe.escribir();
+                Presupuesto10G.costoBancoCompleto(conjunto, configuracion));
+        informe.escribir(archivo.toAbsolutePath().getParent(), null);
         System.out.printf(java.util.Locale.ROOT,
                 "Resultado rejuzgar: %s; aciertos=%d; omitidas=0; tokens=%d/%d; costo=$%s USD.%n",
                 resultado, aciertos, tokensEntrada, tokensSalida, costoTotal);

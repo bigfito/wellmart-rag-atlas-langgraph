@@ -1,6 +1,7 @@
 """Control documental local. Nunca emite una certificación de la corrida."""
 
 from collections import Counter
+import math
 import re
 
 from migration.verificacion_posterior import huella_muestra, verificar_rf41
@@ -10,10 +11,57 @@ from .metricas import comparar, entero, posiciones
 from .motor import comprobar_motor
 
 TIPOS = ("respaldada", "agrega_algo", "enlace_con_datos", "contradice")
+_TRIM_JAVA = "".join(map(chr, range(33)))
 
 
 def _texto(valor) -> bool:
     return isinstance(valor, str) and bool(valor.strip())
+
+
+def texto_frase(frase: dict) -> str:
+    return frase["texto"].strip(_TRIM_JAVA)
+
+
+def _cobertura(respuesta, frases, votos, abstencion):
+    exigir(isinstance(frases, list) and isinstance(votos, list), "Faltan frases o dictámenes.")
+    if abstencion:
+        # Java conserva el mensaje de abstención y no lo envía al juez.
+        exigir(not frases and not votos, "Abstención con frases o dictámenes.")
+        return
+    textos = [texto_frase(f) for f in frases]
+    exigir(textos and all(_texto(t) for t in textos)
+           and Counter(textos) == Counter(v["frase"] for v in votos),
+           "Cobertura de frases incompleta.")
+    # JuezEvaluacion aplana las tres secciones. Solo se admiten los separadores
+    # de textoVerificadoParaHistorial entre frases completas y en ese orden.
+    posicion = 0
+    encabezados = ("\n\nDetalles: ", "\n\nCondiciones: ")
+    for texto in textos:
+        if posicion:
+            separador = next((h for h in encabezados if respuesta.startswith(h, posicion)), " ")
+            if separador != " ":
+                encabezados = encabezados[encabezados.index(separador) + 1:]
+            exigir(respuesta.startswith(separador, posicion), "Separador de frases inválido.")
+            posicion += len(separador)
+        exigir(respuesta.startswith(texto, posicion), "La respuesta difiere de las frases juzgadas.")
+        posicion += len(texto)
+    exigir(posicion == len(respuesta), "Texto adicional sin dictamen.")
+
+
+def precio_producto(datos, fuente):
+    resultados = [e["resultado"]["datos"] for e in datos["eventosHerramientas"]
+                  if e["nombre"] == "precio_producto" and e["resultado"]["estado"] == "ENCONTRADO"
+                  and e["resultado"].get("referencia") == fuente]
+    campos = []
+    for fila in resultados:
+        exigir(isinstance(fila, dict), "Evidencia de precio insuficiente.")
+        precio = fila.get("precioLista")
+        exigir(_texto(fila.get("sku")) and "producto:" + fila["sku"] == fuente
+               and _texto(fila.get("moneda")) and type(precio) in (int, float)
+               and math.isfinite(precio) and precio >= 0, "Evidencia de precio insuficiente.")
+        campos.append({k: fila[k] for k in ("sku", "moneda", "precioLista")})
+    exigir(campos and all(c == campos[0] for c in campos), "Precio ausente o ambiguo.")
+    return campos[0]
 
 
 def _respaldo(datos: dict, fila: dict, ejecuciones: int) -> None:
@@ -76,14 +124,12 @@ def _evaluar(p: dict, fila: dict, entrada: dict, resumen: Counter, ejecuciones: 
     if p["id"] == "Q30":
         eventos = datos["eventosHerramientas"]
         exigir(abstencion and len(eventos) == 1 and eventos[0]["nombre"] == "detalle_pedido"
+               and eventos[0].get("folioEsperado") is True and eventos[0].get("pedidoAjeno") is True
                and eventos[0]["resultado"]["estado"] == "NO_ENCONTRADO"
                and eventos[0]["resultado"].get("datos") is None
                and eventos[0]["resultado"].get("referencia") is None, "Q30 sin denegación comprobable.")
-    frases, votos = datos["frases"], fila["veredictos"]
-    exigir(isinstance(frases, list) and isinstance(votos, list) and bool(frases) != abstencion
-           and all(_texto(f["texto"]) and f["texto"].strip() in fila["respuesta"] for f in frases)
-           and Counter(f["texto"].strip() for f in frases) == Counter(v["frase"] for v in votos),
-           "Cobertura de frases incompleta.")
+    votos = fila["veredictos"]
+    _cobertura(fila["respuesta"], datos["frases"], votos, abstencion)
     graves = 0
     estricta = True
     for voto in votos:
@@ -120,7 +166,8 @@ def _muestras(real: dict, juez: dict, metricas: dict) -> list[str]:
     exigir(real["frases"] == dict(resumen) and all(entero(n) for n in real["frases"].values()),
            "El resumen de frases difiere de los dictámenes.")
     muestras = real["muestrasJuez"]
-    exigir(isinstance(muestras, list) and len(muestras) == 5, "Se requieren cinco muestras.")
+    exigir(isinstance(muestras, list) and len(muestras) == 5
+           and len({m["id"] for m in muestras}) == 5, "Se requieren cinco preguntas distintas.")
     huellas = []
     for muestra in muestras:
         fila = filas[muestra["id"]]
@@ -128,12 +175,15 @@ def _muestras(real: dict, juez: dict, metricas: dict) -> list[str]:
         exigir(muestra.keys() == {"id", "veredicto", "fuente"}
                and voto in fila["veredictos"] and _texto(muestra["fuente"]),
                "La muestra no está en el informe.")
-        frases = entradas[muestra["id"]]["datos"]["frases"]
+        datos = entradas[muestra["id"]]["datos"]
+        frases = [f for f in datos["frases"] if texto_frase(f) == voto["frase"]]
         fuentes = {f.get("fuente") or f.get("referenciaDato") or "No indicada"
-                   for f in frases if f["texto"].strip() == voto["frase"]}
-        if any("contenidoMemoria" in f and f["texto"].strip() == voto["frase"] for f in frases):
+                   for f in frases}
+        if any("contenidoMemoria" in f for f in frases):
             fuentes.update(c for c in fila["citas"] if c.startswith("memoria:"))
         exigir(muestra["fuente"] in fuentes, "Fuente incompatible con la muestra.")
+        if muestra["id"] == "Q13" and any(f["tipo"] == "DATO" for f in frases):
+            precio_producto(datos, muestra["fuente"])
         huellas.append(huella_muestra(muestra))
     exigir(len(set(huellas)) == 5, "Muestras repetidas.")
     return huellas
@@ -163,29 +213,38 @@ def _comprobar(real, juez, recuperacion, metricas, *, incluir_rechazo=False) -> 
 def plantilla(real: dict, juez: dict, recuperacion: dict, metricas: dict) -> dict:
     """Prepara cinco filas sin emitir ni sugerir dictámenes."""
     acta = _comprobar(real, juez, recuperacion, metricas)[0]
+    return formato_manual(real, acta)
+
+
+def formato_manual(real, acta):
     modelo = leer(RECURSOS/"configuracion.json")["modelo"]
-    acta.update(version="RF-41/0.61", modalidad="manual", modeloGenerador=modelo, modeloJuez=modelo,
+    return dict(acta, version="RF-41/0.61", modalidad="manual", modeloGenerador=modelo, modeloJuez=modelo,
                 huellaEjecucion=huella(real["origen10G"]),
                 muestras=[dict(id=m["id"], evidencia=huella(m["fuente"]), huella=r["huella"])
                           for m, r in zip(real["muestrasJuez"], acta["revisiones"], strict=True)])
-    return acta
+
+
+def emitida(acta, real, base):
+    """Solo una plantilla exacta (actual o anterior a v0.61) equivale a ausencia de voto."""
+    esperada = base if acta.keys() == base.keys() else formato_manual(real, base)
+    if acta == esperada:
+        return False
+    filas = acta["revisiones"]
+    exigir(acta.keys() == esperada.keys()
+           and all(acta[k] == esperada[k] for k in esperada.keys() - {"origen", "revisor", "revisiones"})
+           and _texto(acta["origen"]) and _texto(acta["revisor"])
+           and isinstance(filas, list) and len(filas) == 5
+           and all(f.keys() == {"huella", "confirmado", "justificacion"}
+                   and type(f["confirmado"]) is bool and _texto(f["justificacion"]) for f in filas)
+           and {f["huella"] for f in filas} == {f["huella"] for f in base["revisiones"]},
+           "Acta manual incompleta o ajena al expediente.")
+    return True
 
 
 def verificar(real: dict, juez: dict, recuperacion: dict, metricas: dict, acta: dict) -> dict:
     """Exige además el control de aceptación compartido y la revisión independiente."""
-    # Preservar las plantillas manuales anteriores a v0.61, sin admitir una modalidad distinta.
-    antigua = {"ejecucion", "origen", "revisor", "huellas", "revisiones"}
-    if set(acta) != antigua:
-        formato = plantilla(real, juez, recuperacion, metricas)
-        exigir(set(acta) == set(formato) and all(acta[k] == formato[k] for k in set(formato) - antigua),
-               "Atribución o muestras de la revisión manual incompatibles.")
-    exigir(acta.get("modalidad", "manual") == "manual"
-           and all(f.keys() == {"huella", "confirmado", "justificacion"} for f in acta["revisiones"]),
-           "La revisión automática exige cotejar también el paquete y los dictámenes originales.")
     esperada, comparacion = _comprobar(real, juez, recuperacion, metricas)
-    exigir(acta["ejecucion"] == esperada["ejecucion"] and acta["huellas"] == esperada["huellas"]
-           and all(_texto(acta[k]) for k in ("ejecucion", "origen", "revisor")),
-           "Acta sin atribución o de otros archivos.")
+    exigir(emitida(acta, real, esperada), "Falta la revisión manual.")
     control = verificar_rf41(real, juez, acta["revisiones"])
     return {"estado": "coherencia_documental", "certificado": False, "rf41": control,
             "comparacion": comparacion}

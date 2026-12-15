@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import cloud.bigfito.rag.model.memoria.MotivoFalloTurno;
 import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion.CierreIncierto;
 import cloud.bigfito.rag.service.orquestacion.OperacionesTurno;
 import java.net.URI;
@@ -246,6 +247,64 @@ class CanalGrafoTests {
     void errorRemotoInterrumpeSinEjecutarMasPasos() {
         cambiar(1, Protocolo.mensaje(RUN, 1, "ERROR", Map.of("code", "GRAPH")));
         rechazar("GRAPH", 1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abierto", "cierre", "duplicado", "otroRun", "otraSeq", "codigoInvalido"})
+    void errorDuranteElPasoRetiraElPermisoAntesDeLaLlamadaExterna(String caso) {
+        var supervisor = new java.util.concurrent.atomic.AtomicReference<Runnable>();
+        var llamadas = new ArrayList<String>();
+        alOperar = op -> {
+            if (!"CALL_MODEL".equals(op)) return;
+            if ("duplicado".equals(caso)) entregar(PEDIDO.get(3));
+            entregar(Protocolo.mensaje("otroRun".equals(caso) ? UUID.randomUUID().toString() : RUN,
+                    "otraSeq".equals(caso) ? 3 : 4, "ERROR",
+                    Map.of("code", "codigoInvalido".equals(caso) ? "MODEL" : "GRAPH")));
+            if ("cierre".equals(caso)) receptor.onClose(ws, 1008, "privado");
+            supervisor.get().run();
+            llamadas.add(op);
+        };
+        var error = assertThrows(FalloCanal.class, () ->
+                canal.ejecutar(pasos, () -> true, fin -> fail(), nanos, supervisor::set));
+        assertEquals(switch (caso) {
+            case "abierto", "cierre", "duplicado" -> "GRAPH";
+            default -> "PROTOCOL";
+        }, error.codigo());
+        assertTrue(llamadas.isEmpty());
+        assertEquals(4, salidas.size());
+        assertEquals(0, rondas);
+    }
+
+    @Test
+    void errorTrasPasoAunNoRetiradoConservaLaSecuenciaYElPrimerMotivo() {
+        alEnviar = tipo -> {
+            entregar(PEDIDO.getFirst());
+            entregar(Protocolo.mensaje(RUN, 1, "ERROR", Map.of("code", "GRAPH")));
+            receptor.onError(ws, new IllegalStateException());
+            receptor.onClose(ws, 1008, "");
+        };
+        rechazar("GRAPH", 0);
+    }
+
+    @Test
+    void falloDelServicioTrasElErrorRemotoNoLoReclasifica() {
+        alOperar = op -> {
+            entregar(Protocolo.mensaje(RUN, 1, "ERROR", Map.of("code", "GRAPH")));
+            receptor.onClose(ws, 1008, "");
+            throw new IllegalStateException();
+        };
+        rechazar("GRAPH", 1);
+    }
+
+    @Test
+    void rechazoConservaCausaEnJavaYEnviaSoloModel() {
+        alOperar = op -> {
+            if ("CALL_MODEL".equals(op)) throw FalloCanal.modelo(MotivoFalloTurno.REFUSAL);
+        };
+        var error = assertThrows(FalloCanal.class, this::ejecutar);
+        assertEquals(MotivoFalloTurno.REFUSAL, error.motivoModelo());
+        assertEquals(Map.of("v", 2, "run", run, "seq", 4, "type", "ERROR", "code", "MODEL"),
+                salidas.getLast());
     }
 
     @Test

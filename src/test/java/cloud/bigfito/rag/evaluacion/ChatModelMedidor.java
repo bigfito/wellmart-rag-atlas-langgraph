@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 import cloud.bigfito.rag.service.copiloto.DecoradorModeloRonda;
+import cloud.bigfito.rag.service.orquestacion.MotorTurno;
 import org.springframework.ai.chat.metadata.EmptyUsage;
 import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.metadata.Usage;
@@ -86,6 +87,7 @@ public final class ChatModelMedidor implements ChatModel, DecoradorModeloRonda {
 
     private ChatResponse llamar(ChatModel modelo, Prompt prompt) {
         antesDeLlamada.run();
+        MotorTurno.registrarSolicitudModelo();
         long inicio = System.nanoTime();
         ChatResponse respuesta;
         Llamada llamada;

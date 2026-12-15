@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import cloud.bigfito.rag.service.actividad.ActividadTurno;
 import cloud.bigfito.rag.service.actividad.NotificadorActividad;
 import cloud.bigfito.rag.service.copiloto.PermisoTurnoJava;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.model.ToolContext;
@@ -57,6 +58,13 @@ public class EjecutorHerramientas {
             ToolContext contexto,
             String nombre,
             Supplier<ResultadoHerramienta> consulta
+    ) {
+        return ejecutar(contexto, nombre, null, consulta);
+    }
+
+    /** El adaptador puede cotejar el argumento normalizado sin guardarlo en el contexto ni en el resultado. */
+    protected ResultadoHerramienta ejecutar(
+            ToolContext contexto, String nombre, @Nullable String folio, Supplier<ResultadoHerramienta> consulta
     ) {
         if (ActividadTurno.actual().cancelado()) {
             return ResultadoHerramienta.error();
