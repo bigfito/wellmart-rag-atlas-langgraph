@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory)]
     [ValidateSet('status','plan','apply','prepare','run','destroy','rf41','demo','capacidad')]
     [string]$Operacion,
-    [ValidateSet('grafo','persistencia','sonda','sonda-serie','controles-atlas','documental','coste','coste-aislado','coste-4','coste-aislado-4','historial','inventario','verificar','conciliar','corte-antes','corte-despues','integracion','cortes10f','cotejo','previo10g','diagnostico10g','reponer10g')]
+    [ValidateSet('grafo','persistencia','sonda','sonda-serie','controles-atlas','documental','coste','coste-aislado','coste-4','coste-aislado-4','historial','inventario','verificar','conciliar','corte-antes','corte-despues','integracion','cortes10f','cotejo','previo10g','diagnostico10g','reponer10g','aplicacion','aplicacion-e2e','clientes-e2e','revision10j','rf33')]
     [string]$Bloque='grafo',
     [switch]$Repeticion
 )

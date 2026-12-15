@@ -275,6 +275,17 @@ class RelevoTest(TestCase):
                 pass
             self.assertEqual(self.activos,set(self.ids.values()) if aplicada else {self.clon})
 
+    def test_demo_restaura_postgres_y_fechas_sin_iniciar_embeddings_del_hermano(self):
+        pg, emb, fechas = self.ids.values()
+        self.activos.remove(emb)
+        with self.assertRaises(RuntimeError), ensayo.ventana():
+            self.fail("El ensayo estándar no admite estados parciales")
+        with ensayo.ventana(permitir_sin_embeddings=True):
+            self.assertEqual(self.activos, {self.clon})
+        self.assertEqual(self.activos, {pg, fechas})
+        self.assertEqual(self.cambios, [("stop", fechas), ("stop", pg), ("start", self.clon),
+                                        ("stop", self.clon), ("start", pg), ("start", fechas)])
+
     def test_sin_origen_activo_solo_mueve_clon(self):
         self.activos.clear()
         with ensayo.ventana():

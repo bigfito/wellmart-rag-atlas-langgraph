@@ -11,6 +11,12 @@ terraform {
 # El proveedor lee la identidad del entorno del proceso.
 provider "mongodbatlas" {}
 
+variable "proteger_cluster" {
+  type        = bool
+  default     = false
+  description = "Activar la protección contra eliminación para demostraciones persistentes."
+}
+
 variable "nivel" {
   type        = string
   description = "Nivel de los tres nodos del ensayo."
@@ -64,7 +70,7 @@ resource "mongodbatlas_advanced_cluster" "ola10" {
   cluster_type                   = "REPLICASET"
   mongo_db_major_version         = "8.0"
   backup_enabled                 = false
-  termination_protection_enabled = false
+  termination_protection_enabled = var.proteger_cluster
   tags                           = { wellmart_ensayo = var.ensayo }
 
   replication_specs = [{

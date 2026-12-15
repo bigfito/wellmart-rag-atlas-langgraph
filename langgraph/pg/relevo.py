@@ -30,17 +30,20 @@ def detenido(cid):
 
 
 @contextmanager
-def ventana():
+def ventana(*, permitir_sin_embeddings=False):
     inicial = activos()
     clon = identificar_clon()
-    require(set(inicial) in (set(),set(ORIGEN)) and detenido(clon), "Revisar estado inicial")
+    estados = [set(), set(ORIGEN)]
+    if permitir_sin_embeddings:
+        estados.append({SOURCE, "mongodb-search-fechas-1"})
+    require(set(inicial) in estados and detenido(clon), "Revisar estado inicial")
     verificar_origen(inicial)
     esperar(inicial.values())
     require(identificar_clon() == clon and detenido(clon) and activos() == inicial, "Cambió el estado inicial")
     arranque = False
     try:
         if inicial:
-            docker("stop","--time","45",*(inicial[n] for n in reversed(ORIGEN)))
+            docker("stop","--time","45",*(inicial[n] for n in reversed(ORIGEN) if n in inicial))
         require(not activos() and all(detenido(cid) for cid in inicial.values()), "El proyecto hermano sigue activo")
         arranque = True
         docker("start",clon)

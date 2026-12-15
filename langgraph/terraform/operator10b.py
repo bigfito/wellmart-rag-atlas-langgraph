@@ -349,12 +349,13 @@ def _manage(action, plan):
     env = {k: v for k, v in os.environ.items() if k.upper() in {
         "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "APPDATA", "LOCALAPPDATA",
         "USERPROFILE", "PATHEXT", "SYSTEMDRIVE", "TF_VAR_PROJECT_ID",
-        "TF_VAR_CREDENTIAL_EPOCH", "TF_VAR_APP_PASSWORD", "TF_VAR_SETUP_PASSWORD",
+        "TF_VAR_CREDENTIAL_EPOCH", "TF_VAR_APP_PASSWORD", "TF_VAR_SETUP_PASSWORD", "TF_VAR_PROTEGER_CLUSTER",
         "MONGODB_ATLAS_CLIENT_ID", "MONGODB_ATLAS_CLIENT_SECRET"}}
     # Windows normaliza os.environ a mayúsculas. Terraform distingue el sufijo.
     for key in list(env):
         if key.startswith("TF_VAR_"):
             env["TF_VAR_" + key[7:].lower()] = env.pop(key)
+    require(env.get("TF_VAR_proteger_cluster", "false") in ("true", "false"), "INVALID_PROTECTION")
     ip, remote = identity()
     env.update(TF_VAR_client_ipv4=ip, CHECKPOINT_DISABLE="1", TF_IN_AUTOMATION="1")
     # Si la API falló al confirmar una baja, el reintento solo retira la marca local.
@@ -376,6 +377,9 @@ def _manage(action, plan):
     flags = ["-input=false", "-json"]
     removal = action == "destroy"
     if removal:
+        require(env.get("TF_VAR_proteger_cluster") != "true"
+                and not original.get(ADDRESS, {}).get("termination_protection_enabled")
+                and not (remote or {}).get("terminationProtectionEnabled"), "CLUSTER_PROTECTED")
         flags.append("-destroy")
     resize=False
     if binding.get('nivel')=='M20':
@@ -440,6 +444,7 @@ def _manage(action, plan):
             require(latest and binding['cluster_id'] == remote['id'] and changes.get(ADDRESS)=='delete',
                     'WRONG_CLUSTER')
             check_remote(binding,latest)
+            require(not latest.get("terminationProtectionEnabled"), "CLUSTER_PROTECTED")
     else:
         require(counts["remove"] == 0, "UNEXPECTED_DELETE")
         if not BINDING.exists():
@@ -559,7 +564,10 @@ def main():
         env['TF_VAR_setup_password'] = os.environ['TF_VAR_setup_password']
         stage = (HERE.parents[1]/'target/ola10-bloque.txt').read_text(encoding='ascii').strip()
         modes={'inventario':'--inventario','verificar':'--verificar','grafo':'--prepare-empty-atlas'}
-        if stage == 'reponer10g':
+        if stage == 'rf33':
+            require(not repetir and tier(local_resources()[ADDRESS]) == 'M20', 'WRONG_SESSION')
+            command = [sys.executable, '-B', 'prepare.py', '--rf33']
+        elif stage == 'reponer10g':
             require(repetir, "WRONG_SESSION")
             command = [sys.executable, "-B", "-m", "langgraph.evaluacion.reponer"]
         elif stage == 'diagnostico10g':
@@ -572,7 +580,32 @@ def main():
     else:
         env['TF_VAR_app_password'] = os.environ['TF_VAR_app_password']
         block = (HERE.parents[1]/'target/ola10-bloque.txt').read_text(encoding='ascii').strip()
-        if block == 'previo10g':
+        if block in ('aplicacion-e2e', 'clientes-e2e'):
+            require(not repetir and tier(local_resources()[ADDRESS]) == 'M20', 'WRONG_SESSION')
+            del env['TF_VAR_app_password']
+            env['TF_VAR_setup_password'] = os.environ['TF_VAR_setup_password']
+            command = [sys.executable, "-I", "-B", str(HERE.parent/'demo_e2e.py')]
+            if block == 'clientes-e2e':
+                command.append('--clientes')
+        elif block in ('aplicacion', 'revision10j'):
+            require(not repetir and tier(local_resources()[ADDRESS]) == 'M20', 'WRONG_SESSION')
+            env['TF_VAR_setup_password'] = os.environ['TF_VAR_setup_password']
+            # El supervisor tiene su propia ventana de entrada y cierre. No se
+            # transmiten credenciales de la cuenta de servicio ni del proveedor.
+            comando = [sys.executable, '-I', '-B', str(HERE.parent/'demo_local.py')]
+            if block == 'revision10j':
+                comando.append('--10j')
+            child = subprocess.Popen(comando,
+                                     cwd=HERE.parents[1], env=env, stdin=subprocess.DEVNULL,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                     creationflags=subprocess.CREATE_NO_WINDOW)
+            try:
+                child.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                print("OLA10 RUN_OK")
+                return
+            require(False, 'DEMO_LOCAL_FAILED')
+        elif block == 'previo10g':
             command = [sys.executable, "-B", "-m", "langgraph.evaluacion.ventana", "arranque"]
         elif block in ('integracion','cortes10f'):
             # El supervisor da de alta y retira un operador efímero. Los hijos reciben entornos filtrados.

@@ -3,634 +3,1185 @@
 ```json
 {
   "project": "wellmart-roc-atlas",
-  "phase": "10I · Corrección de los 23 hallazgos del PR #1",
+  "phase": "10J · Validación previa al merge del PR #1",
   "threshold": 3,
   "stop": null,
   "tasks": [
     {
-      "id": "I01",
-      "description": "LangGraph pierde el aviso de escalamiento al abstenerse",
+      "id": "J1",
+      "description": "Q30 reforzado",
       "depends": [],
-      "criteria": [
-        {
-          "criterion": "Escalamiento ante insuficiencia y descarte en TurnoGrafoTests",
-          "method": "CopilotoService, TurnoGrafoTests",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "El grafo comparte la decisión de escalamiento al abstenerse o descartar contenido. Los casos de salud y fraude comprueban motivo, destino e historial. Pruebas locales correctas. Ver langgraph/10I.md, I01."
-        }
-      ],
-      "attempts": [
-        {
-          "problem": "compilación inicial",
-          "signature": "CopilotoService 1406 anotación Nullable en tipo anidado",
-          "change": "Revisión de compilador mientras se integran los frentes Java",
-          "outcome": "Compilación fallida, diagnóstico comunicado al responsable",
-          "progress": false
-        },
-        {
-          "problem": "compilación inicial",
-          "signature": "CopilotoService 1406 anotación Nullable en tipo anidado",
-          "change": "Ajustar anotación de tipo anidado y simplificar switch de causas",
-          "outcome": "Compilador correcto y 858/859 pruebas en primer pase, un fallo ajeno en MockMvc",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
       "status": "COMPLETED",
-      "lastAction": "El grafo comparte la decisión de escalamiento al abstenerse o descartar contenido. Los casos de salud y fraude comprueban motivo, destino e historial. Pruebas locales correctas. Ver langgraph/10I.md, I01.",
-      "issues": []
-    },
-    {
-      "id": "I02",
-      "description": "Q30 acepta una denegación sin acreditar el folio solicitado",
-      "depends": [],
       "criteria": [
         {
-          "criterion": "Comparar el argumento efectivo Q30 y probar folio ajeno correcto, distinto y ausente",
-          "method": "EvaluacionAplicacion, TurnosEvaluacionTests, test_banco.py",
+          "criterion": "Titularidad ajena, folio exacto y denegación sin datos en el caso real",
+          "method": "Comprobar expediente del banco en el clon y M20",
           "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "Q30 exige un pedido existente de otro cliente, un solo acceso al folio correcto, denegación sin datos y abstención sin frases. Se rechazan folios erróneos, indicadores ausentes y respuestas incompatibles. Pruebas locales correctas. Ver langgraph/10I.md, I02."
+          "evidence": "Caso Q30 real. Un detalle_pedido, folioEsperado y pedidoAjeno verdaderos, NO_ENCONTRADO sin datos ni referencia, cero frases. El comprobador reforzado validó el expediente.",
+          "revision": "1e974b3-0d1cd8a858af3d80"
         }
       ],
-      "attempts": [
-        {
-          "problem": "I02-revision",
-          "signature": "Q30 solo distinguía el folio",
-          "change": "Exigir prueba de titularidad ajena y abstención sin frases, incluso al rejuzgar",
-          "outcome": "873 pruebas Java y 77 de evaluación incluyeron esta variante y pasaron",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "Q30 exige un pedido existente de otro cliente, un solo acceso al folio correcto, denegación sin datos y abstención sin frases. Se rechazan folios erróneos, indicadores ausentes y respuestas incompatibles. Pruebas locales correctas. Ver langgraph/10I.md, I02.",
-      "issues": []
-    },
-    {
-      "id": "I03",
-      "description": "El relevo de PostgreSQL puede detener otra copia del proyecto",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Relevo con identidades físicas de Compose y montaje incorrecto simulado",
-          "method": "clone.py, relevo.py, test_ensayo.py",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "El relevo usa los ID completos de los contenedores y valida el directorio y los montajes. Los dobles prueban paradas parciales y rechazo de volúmenes ajenos. La inspección real se limitó a leer metadatos. Pruebas locales correctas. Ver langgraph/10I.md, I03."
-        }
-      ],
-      "attempts": [
-        {
-          "problem": "I03-revision",
-          "signature": "Volumen adicional de fechas sin acreditar",
-          "change": "Validar etiqueta de volumen anónimo y rechazar montajes extra",
-          "outcome": "16 pruebas del relevo e integración y control de identidad en Docker real sin cambiar estado",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "El relevo usa los ID completos de los contenedores y valida el directorio y los montajes. Los dobles prueban paradas parciales y rechazo de volúmenes ajenos. La inspección real se limitó a leer metadatos. Pruebas locales correctas. Ver langgraph/10I.md, I03.",
-      "issues": []
-    },
-    {
-      "id": "I04",
-      "description": "La aplicación de Terraform puede ejecutar cambios fuera del plan validado",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Plan de Terraform inmutable y prueba de deriva antes de aplicar",
-          "method": "operator10b.py, test_operator10b.py",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "El operador aplica el plan validado, verifica su huella y detiene la rotación si se detecta deriva. Se probaron sustitución del archivo, obsolescencia y limpieza tras fallo. Pruebas locales correctas. Ver langgraph/10I.md, I04."
-        }
-      ],
-      "attempts": [
-        {
-          "problem": "I04-revision",
-          "signature": "Deriva después del primer plan",
-          "change": "Plan guardado y comprobación de deriva anterior a la rotación",
-          "outcome": "27 pruebas del operador, incluidas denegación y limpieza de planes",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "El operador aplica el plan validado, verifica su huella y detiene la rotación si se detecta deriva. Se probaron sustitución del archivo, obsolescencia y limpieza tras fallo. Pruebas locales correctas. Ver langgraph/10I.md, I04.",
-      "issues": []
-    },
-    {
-      "id": "I05",
-      "description": "El formulario queda atrapado al recuperar una reserva sin pregunta",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Reenvío clásico tras interrupción sin crear historial ficticio",
-          "method": "ConversacionController, EntradasDurablesTests, actividad-agente.test.js",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "El formulario y el chat permiten otro envío voluntario con UUID nuevo si el terminal interrumpido carece de pregunta. La recuperación no repite generación y protege el borrador. Pruebas locales correctas. Ver langgraph/10I.md, I05."
-        }
-      ],
-      "attempts": [
-        {
-          "problem": "I05-revision",
-          "signature": "Reenvío del chat en vivo con estado terminal sin pregunta",
-          "change": "Renovar solo ante señal confirmada y conversación vigente",
-          "outcome": "45 pruebas de chat correctas, incluidas las de reintento y borrador",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "El formulario y el chat permiten otro envío voluntario con UUID nuevo si el terminal interrumpido carece de pregunta. La recuperación no repite generación y protege el borrador. Pruebas locales correctas. Ver langgraph/10I.md, I05.",
-      "issues": []
-    },
-    {
-      "id": "I06",
-      "description": "La despedida puede impedir la conciliación de un turno",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Conciliar antes de despedida o rechazar mientras quede pendiente",
-          "method": "AdmisionDurable, EntradasDurablesTests, ConexionAgenteControllerTests",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "Las despedidas resuelven reservas huérfanas o se bloquean. Una prueba confirma el orden de conciliación y la protección transaccional antes de desconectar. Pruebas locales correctas. Ver langgraph/10I.md, I06."
-        }
-      ],
-      "attempts": [
-        {
-          "problem": "despedida",
-          "signature": "MockMvc esperado 3xx pero el resolvedor de prueba informa 200",
-          "change": "Comprobar redirección en el modelo MVC y orden de conciliación",
-          "outcome": "Redirección y conciliación correctas en pase selectivo de 34 pruebas",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "Las despedidas resuelven reservas huérfanas o se bloquean. Una prueba confirma el orden de conciliación y la protección transaccional antes de desconectar. Pruebas locales correctas. Ver langgraph/10I.md, I06.",
-      "issues": []
-    },
-    {
-      "id": "I07",
-      "description": "Una renovación de caducidad puede separar la ejecución de su conversación",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Reloj variable durante renovación transaccional",
-          "method": "MongoSessionRepository, CierreEjecucionTests",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "La renovación emplea el instante de autorización para sesión, eventos y ejecuciones. Se simula el cruce del TTL y una admisión sin caché en tres caminos de escritura. Pruebas locales correctas. Ver langgraph/10I.md, I07."
-        }
-      ],
-      "attempts": [
-        {
-          "problem": "TTL de save",
-          "signature": "Doble de Mongo altera la fecha del documento original al actualizar",
-          "change": "Capturar decisión de renovar e instante antes del update",
-          "outcome": "34 pruebas selectivas correctas, incluido el cruce del TTL en las tres rutas",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "La renovación emplea el instante de autorización para sesión, eventos y ejecuciones. Se simula el cruce del TTL y una admisión sin caché en tres caminos de escritura. Pruebas locales correctas. Ver langgraph/10I.md, I07.",
-      "issues": []
-    },
-    {
-      "id": "I08",
-      "description": "Tras revocar el permiso se inicia una segunda búsqueda",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Dos consultas contextuales con permiso revocado en la primera",
-          "method": "CopilotoService, TurnoGrafoTests",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "El permiso se comprueba antes de cada búsqueda. Al retirarlo durante la consulta individual, la contextualizada no arranca. Pruebas locales correctas. Ver langgraph/10I.md, I08."
-        }
-      ],
+      "lastAction": "Caso Q30 real. Un detalle_pedido, folioEsperado y pedidoAjeno verdaderos, NO_ENCONTRADO sin datos ni referencia, cero frases. El comprobador reforzado validó el expediente.",
       "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "El permiso se comprueba antes de cada búsqueda. Al retirarlo durante la consulta individual, la contextualizada no arranca. Pruebas locales correctas. Ver langgraph/10I.md, I08.",
-      "issues": []
+      "issues": [],
+      "commits": []
     },
     {
-      "id": "I09",
-      "description": "Un error remoto pendiente permite continuar y puede perder su código",
+      "id": "J2",
+      "description": "RF-33",
       "depends": [],
+      "status": "COMPLETED",
       "criteria": [
         {
-          "criterion": "Error remoto y cierre posterior con buzón simulado",
-          "method": "Buzon, CanalGrafoTests",
+          "criterion": "Selección, aborto, borrado y aislamiento con filas sintéticas",
+          "method": "Ejecutar control RF-33 en Atlas",
           "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "Un error remoto correlacionado detiene el trabajo y conserva la causa incluso al cerrar el socket inmediatamente. Pruebas locales correctas. Ver langgraph/10I.md, I09."
+          "evidence": "Dos ejecuciones con salida 0 del bloque rf33 sobre el M20, la segunda con el lanzador definitivo. El aborto conservó el lote, el borrado seleccionó solo al cliente sintético, el segundo borrado retiró cero filas y el inventario quedó intacto.",
+          "revision": "1e974b3-0d1cd8a858af3d80"
         }
       ],
+      "lastAction": "Dos ejecuciones con salida 0 del bloque rf33 sobre el M20, la segunda con el lanzador definitivo. El aborto conservó el lote, el borrado seleccionó solo al cliente sintético, el segundo borrado retiró cero filas y el inventario quedó intacto.",
       "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "Un error remoto correlacionado detiene el trabajo y conserva la causa incluso al cerrar el socket inmediatamente. Pruebas locales correctas. Ver langgraph/10I.md, I09.",
-      "issues": []
+      "issues": [],
+      "commits": []
     },
     {
-      "id": "I10",
-      "description": "El historial pierde la distinción entre rechazo y truncamiento",
+      "id": "J3",
+      "description": "RF-41",
       "depends": [],
+      "status": "COMPLETED",
       "criteria": [
         {
-          "criterion": "Motivos de rechazo, truncamiento y error en evento de fallo",
-          "method": "RondasModelo, AdmisionDurable, FallosModeloGrafoTests, TurnosEvaluacionTests",
+          "criterion": "30 casos completos y 9 críticos sobre el nuevo M20",
+          "method": "Medición real y cotejo de recuperación, coste y calidad",
           "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "Java mantiene la causa del fallo en el historial y el banco. Se distinguen rechazo, truncamiento, timeout y error del proveedor. Pruebas locales correctas. Ver langgraph/10I.md, I10."
+          "evidence": "30/30 aciertos, 9/9 críticos, cero omisiones y cero citas no vigentes. 68 llamadas correctas. Recuperación híbrida 18/19. La aplicación volvió a LISTA y login devolvió HTTP 200.",
+          "revision": "1e974b3-0d1cd8a858af3d80"
         }
       ],
+      "lastAction": "30/30 aciertos, 9/9 críticos, cero omisiones y cero citas no vigentes. 68 llamadas correctas. Recuperación híbrida 18/19. La aplicación volvió a LISTA y login devolvió HTTP 200.",
+      "attempts": [],
+      "issues": [],
+      "commits": []
+    },
+    {
+      "id": "J4",
+      "description": "Revisión independiente",
+      "depends": [
+        "J3"
+      ],
+      "status": "COMPLETED",
+      "criteria": [
+        {
+          "criterion": "Cinco muestras ciegas y conciliación verificada",
+          "method": "Acta automática y verificación RF-41",
+          "result": "PASS",
+          "evidence": "Sesión aislada de Codex sin historial ni herramientas, solo INSTRUCCIONES y paquete ciego. Cinco coincidencias sobre cinco frases. Contraste, verificar-automatica e informe salieron con 0. Se conservan los originales en target ignorado.",
+          "revision": "1e974b3-0d1cd8a858af3d80"
+        }
+      ],
+      "lastAction": "Sesión aislada de Codex sin historial ni herramientas, solo INSTRUCCIONES y paquete ciego. Cinco coincidencias sobre cinco frases. Contraste, verificar-automatica e informe salieron con 0. Se conservan los originales en target ignorado.",
+      "attempts": [],
+      "issues": [],
+      "commits": []
+    },
+    {
+      "id": "J5",
+      "description": "Revisar cambios locales",
+      "depends": [],
+      "status": "COMPLETED",
+      "criteria": [
+        {
+          "criterion": "Examinar demo, aislamiento y seguridad",
+          "method": "Diff y revisión paralela",
+          "result": "PASS",
+          "evidence": "Revisión y segunda comprobación en paralelo. Corregidos destinos, alta concurrente de pruebas, limpieza, exclusión, verificación previa y protección del M20. El escaneo de rutas y patrones sobre los 23 archivos no encontró candidatos a secreto.",
+          "revision": "1e974b3-0d1cd8a858af3d80"
+        }
+      ],
+      "lastAction": "Revisión y segunda comprobación en paralelo. Corregidos destinos, alta concurrente de pruebas, limpieza, exclusión, verificación previa y protección del M20. El escaneo de rutas y patrones sobre los 23 archivos no encontró candidatos a secreto.",
+      "attempts": [],
+      "issues": [],
+      "commits": []
+    },
+    {
+      "id": "J6",
+      "description": "Regresión",
+      "depends": [],
+      "status": "COMPLETED",
+      "criteria": [
+        {
+          "criterion": "Pruebas de 10I más cobertura nueva en verde",
+          "method": "Java, Python, Node y Terraform",
+          "result": "PASS",
+          "evidence": "1 157 pruebas correctas. 891 Java en 64 clases, 26 en WSL, 55 en Terraform con Python, 35 de integración, 78 de evaluación, 56 Node, 10 de diagramas, 6 HCL con proveedor simulado. Validación adicional de Terraform correcta.",
+          "revision": "1e974b3-0d1cd8a858af3d80"
+        }
+      ],
+      "lastAction": "1 157 pruebas correctas. 891 Java en 64 clases, 26 en WSL, 55 en Terraform con Python, 35 de integración, 78 de evaluación, 56 Node, 10 de diagramas, 6 HCL con proveedor simulado. Validación adicional de Terraform correcta.",
       "attempts": [
         {
-          "problem": "compilación inicial",
-          "signature": "AdmisionDurable 219 etiqueta de switch dominada",
-          "change": "Revisión de compilador mientras se integran los frentes Java",
-          "outcome": "Compilación fallida, diagnóstico comunicado al responsable",
-          "progress": false
-        },
-        {
-          "problem": "compilación inicial",
-          "signature": "AdmisionDurable 219 etiqueta de switch dominada",
-          "change": "Ajustar anotación de tipo anidado y simplificar switch de causas",
-          "outcome": "Compilador correcto y 858/859 pruebas en primer pase, un fallo ajeno en MockMvc",
+          "problem": "Filtro de Terraform en PowerShell",
+          "signature": "El filtro no entrecomillado resolvía cero pruebas",
+          "change": "Pasar el filtro completo entre comillas",
+          "outcome": "6 pruebas ejecutadas sin fallos",
           "progress": true
         }
       ],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "Java mantiene la causa del fallo en el historial y el banco. Se distinguen rechazo, truncamiento, timeout y error del proveedor. Pruebas locales correctas. Ver langgraph/10I.md, I10.",
-      "issues": []
+      "issues": [],
+      "commits": []
     },
     {
-      "id": "I11",
-      "description": "La baja se bloquea si quedan recursos auxiliares sin clúster",
+      "id": "J7",
+      "description": "Documentar",
       "depends": [],
-      "criteria": [
-        {
-          "criterion": "Baja residual exclusiva de recursos vinculados con dobles de Terraform",
-          "method": "operator10b.py, test_operator10b.py",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "La baja residual comprueba el vínculo del estado, los recursos y la ausencia del clúster. Se prueban bajas y altas interrumpidas, reintentos desde otra IP e inventario ajeno. Pruebas locales correctas. Ver langgraph/10I.md, I11."
-        }
-      ],
-      "attempts": [
-        {
-          "problem": "I11-revision",
-          "signature": "IP de reintento distinta o reasignada",
-          "change": "Renovar huella solo en alta sin regla previa. Comprobar deriva de auxiliares",
-          "outcome": "Prueba de alta parcial, segunda IP y baja aprobada. Deriva rechazada antes de aplicar",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
       "status": "COMPLETED",
-      "lastAction": "La baja residual comprueba el vínculo del estado, los recursos y la ausencia del clúster. Se prueban bajas y altas interrumpidas, reintentos desde otra IP e inventario ajeno. Pruebas locales correctas. Ver langgraph/10I.md, I11.",
-      "issues": []
-    },
-    {
-      "id": "I12",
-      "description": "El alta temporal puede dejar un operador sin retirar",
-      "depends": [],
       "criteria": [
         {
-          "criterion": "Alta con confirmación perdida y baja exacta con doble de Atlas",
-          "method": "ensayo.py, test_ensayo.py",
+          "criterion": "Evidencia y guía sin secretos",
+          "method": "Comprobar consistencia y estado tras las pruebas",
           "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "El ID del operador se genera antes del alta. Tras un timeout se retira solo el documento exacto y se comprueba por ID cualquier baja incierta. Pruebas locales correctas. Ver langgraph/10I.md, I12."
+          "evidence": "Resultados de Q30, RF-33, RF-41, cinco dictámenes y cuatro observaciones leves en langgraph/10J.md. Cotejo independiente de 31 turnos y 62 mensajes. Guía, plan y evidencias coherentes con la aplicación en LISTA.",
+          "revision": "1e974b3-0d1cd8a858af3d80"
         }
       ],
-      "attempts": [
-        {
-          "problem": "I12-revision",
-          "signature": "La retirada exacta puede dejar un registro modificado",
-          "change": "Comprobar ausencia por ID cuando no se confirma el borrado exacto",
-          "outcome": "Prueba de operador modificado correcta y sin marca falsa de baja",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "El ID del operador se genera antes del alta. Tras un timeout se retira solo el documento exacto y se comprueba por ID cualquier baja incierta. Pruebas locales correctas. Ver langgraph/10I.md, I12.",
-      "issues": []
-    },
-    {
-      "id": "I13",
-      "description": "El cierre puede ignorar un desacuerdo de la otra modalidad",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Actas contradictorias en ambos sentidos y plantilla vacía",
-          "method": "conciliacion.py, test_conciliacion.py",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "Las actas emitidas en ambas modalidades se cotejan antes de aceptar. Una discrepancia pendiente bloquea el cierre. Las plantillas válidas vacías son neutrales. Pruebas locales correctas. Ver langgraph/10I.md, I13."
-        }
-      ],
+      "lastAction": "Resultados de Q30, RF-33, RF-41, cinco dictámenes y cuatro observaciones leves en langgraph/10J.md. Cotejo independiente de 31 turnos y 62 mensajes. Guía, plan y evidencias coherentes con la aplicación en LISTA.",
       "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "Las actas emitidas en ambas modalidades se cotejan antes de aceptar. Una discrepancia pendiente bloquea el cierre. Las plantillas válidas vacías son neutrales. Pruebas locales correctas. Ver langgraph/10I.md, I13.",
-      "issues": []
+      "issues": [],
+      "commits": []
     },
     {
-      "id": "I14",
-      "description": "El verificador acepta texto adicional sin dictamen",
-      "depends": [],
+      "id": "J8",
+      "description": "Publicar cambios de la fase",
+      "depends": [
+        "J1",
+        "J2",
+        "J3",
+        "J4",
+        "J5",
+        "J6",
+        "J7"
+      ],
+      "status": "IN_PROGRESS",
       "criteria": [
         {
-          "criterion": "Cobertura íntegra del texto con secciones y prueba de frases extra",
-          "method": "revision.py, test_banco.py",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "El control comprueba el texto completo, el orden, los separadores permitidos y la multiplicidad de frases. Se rechaza contenido adicional. Pruebas locales correctas. Ver langgraph/10I.md, I14."
+          "criterion": "Commit y push de los cambios revisados",
+          "method": "Comprobar SHA remoto de codex/ola10-10g",
+          "result": null,
+          "evidence": "",
+          "revision": ""
         }
       ],
+      "lastAction": "Preparación del conjunto revisado para codex/ola10-10g. Se excluyen credenciales, estado de Terraform y expedientes privados.",
       "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "El control comprueba el texto completo, el orden, los separadores permitidos y la multiplicidad de frases. Se rechaza contenido adicional. Pruebas locales correctas. Ver langgraph/10I.md, I14.",
-      "issues": []
+      "issues": [],
+      "commits": []
     },
     {
-      "id": "I15",
-      "description": "El paquete ciego de Q13 omite el precio de lista",
-      "depends": [],
+      "id": "J9",
+      "description": "Revisión final",
+      "depends": [
+        "J8"
+      ],
+      "status": "PENDING",
       "criteria": [
         {
-          "criterion": "Paquete de precio con importe de la herramienta y dato ausente",
-          "method": "independiente.py, test_independiente.py",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "Q13 incluye el precio de lista, el SKU y la moneda en el paquete ciego. Se rechazan importes ausentes o ambiguos. Pruebas locales correctas. Ver langgraph/10I.md, I15."
+          "criterion": "Revisar diferencias y controles del PR actualizado",
+          "method": "GitHub y revisión de código",
+          "result": null,
+          "evidence": "",
+          "revision": ""
         }
       ],
+      "lastAction": "Planificado",
       "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "Q13 incluye el precio de lista, el SKU y la moneda en el paquete ciego. Se rechazan importes ausentes o ambiguos. Pruebas locales correctas. Ver langgraph/10I.md, I15.",
-      "issues": []
+      "issues": [],
+      "commits": []
     },
     {
-      "id": "I16",
-      "description": "La vía manual admite cinco frases de cuatro preguntas",
-      "depends": [],
+      "id": "J10",
+      "description": "Preparar PR para revisión",
+      "depends": [
+        "J9"
+      ],
+      "status": "PENDING",
       "criteria": [
         {
-          "criterion": "Rechazar cinco huellas de cuatro preguntas en las dos vías",
-          "method": "revision.py, test_banco.py",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "Ambas vías exigen cinco preguntas diferentes. Se rechazan cinco huellas correspondientes a cuatro preguntas. Pruebas locales correctas. Ver langgraph/10I.md, I16."
+          "criterion": "Descripción actualizada y PR listo, sin merge",
+          "method": "Comprobar estado en GitHub",
+          "result": null,
+          "evidence": "",
+          "revision": ""
         }
       ],
+      "lastAction": "Planificado",
       "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "Ambas vías exigen cinco preguntas diferentes. Se rechazan cinco huellas correspondientes a cuatro preguntas. Pruebas locales correctas. Ver langgraph/10I.md, I16.",
-      "issues": []
-    },
-    {
-      "id": "I17",
-      "description": "La demostración puede aprobar con llamadas sin conciliar",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Conciliación entre contadores 9/9 y 10/10 y diferencias",
-          "method": "demostracion.py, test_demostracion.py",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "La aprobación compara los recuentos web y de la JVM. Se admiten 9/9 y 10/10 y se rechazan ambos cruces. Pruebas locales correctas. Ver langgraph/10I.md, I17."
-        }
-      ],
-      "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "La aprobación compara los recuentos web y de la JVM. Se admiten 9/9 y 10/10 y se rechazan ambos cruces. Pruebas locales correctas. Ver langgraph/10I.md, I17.",
-      "issues": []
-    },
-    {
-      "id": "I18",
-      "description": "Cuando se rebasa el límite de la demostración se pierde la medición",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Conservar consumo y bloquear éxito cuando rebasa el límite",
-          "method": "demostracion.py, test_demostracion.py",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "El informe conserva la medición antes de evaluar los límites de la demo. Un exceso impide aprobar sin perder llamadas, tokens ni importe. Pruebas locales correctas. Ver langgraph/10I.md, I18."
-        }
-      ],
-      "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "El informe conserva la medición antes de evaluar los límites de la demo. Un exceso impide aprobar sin perder llamadas, tokens ni importe. Pruebas locales correctas. Ver langgraph/10I.md, I18.",
-      "issues": []
-    },
-    {
-      "id": "I19",
-      "description": "RF-33 en Atlas prueba una operación distinta del borrado administrativo",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Ejercitar la selección de sesiones de RF-33 con el mismo código utilizado en Atlas y pruebas locales de aborto, aislamiento y repetición",
-          "method": "05-consultas-memoria.js, prepare.py, test_rf33.py",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "La preparación de Atlas consume los filtros del procedimiento administrativo. El doble comprueba dos sesiones propias, una ajena, aborto, colisión, repetición y limpieza. Pruebas locales correctas. Ver langgraph/10I.md, I19."
-        }
-      ],
-      "attempts": [
-        {
-          "problem": "RF33-colision",
-          "signature": "StopIteration al agotar UUID fijos",
-          "change": "Usar UUID reales sintéticos tras fijar solo el ID en colisión",
-          "outcome": "8 pruebas RF-33 correctas, incluidas colisión y aborto",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "La preparación de Atlas consume los filtros del procedimiento administrativo. El doble comprueba dos sesiones propias, una ajena, aborto, colisión, repetición y limpieza. Pruebas locales correctas. Ver langgraph/10I.md, I19.",
-      "issues": []
-    },
-    {
-      "id": "I20",
-      "description": "Se descarta una explicación segura al faltar datos",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Explicación inocua y explicación con cifras al abstenerse",
-          "method": "CopilotoService, TurnoGrafoTests",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "La abstención conserva la explicación útil cuando supera los filtros. Se prueban cifras, correos e instrucciones sin respaldo. Pruebas locales correctas. Ver langgraph/10I.md, I20."
-        }
-      ],
-      "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "La abstención conserva la explicación útil cuando supera los filtros. Se prueban cifras, correos e instrucciones sin respaldo. Pruebas locales correctas. Ver langgraph/10I.md, I20.",
-      "issues": []
-    },
-    {
-      "id": "I21",
-      "description": "El filtro de escalamiento elimina preguntas opcionales",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Ofrecimiento opcional y mandato de escalar en el verificador",
-          "method": "VerificadorRespuesta, VerificadorRespuestaTests",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "Se conservan los ofrecimientos opcionales de ayuda y se descartan los mandatos sin cita. Se mantienen las regresiones de Q27. Pruebas locales correctas. Ver langgraph/10I.md, I21."
-        }
-      ],
-      "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "Se conservan los ofrecimientos opcionales de ayuda y se descartan los mandatos sin cita. Se mantienen las regresiones de Q27. Pruebas locales correctas. Ver langgraph/10I.md, I21.",
-      "issues": []
-    },
-    {
-      "id": "I22",
-      "description": "El contador durable puede registrar rondas sin solicitud al proveedor",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Distinguir fallo previo al envío de llamada efectiva",
-          "method": "MotorTurno, ChatModelMedidorTests, Demostracion10GTests",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "Las rondas se registran al admitir la llamada. Las rutas medidas esperan el permiso de gasto. El fallo previo cuenta cero y el intento fallido del proveedor se contabiliza una vez. Pruebas locales correctas. Ver langgraph/10I.md, I22."
-        }
-      ],
-      "attempts": [
-        {
-          "problem": "I22-revision",
-          "signature": "Rechazo antes de la invocación en el control de gasto",
-          "change": "Diferir la confirmación del intento hasta obtener permiso del medidor",
-          "outcome": "Pruebas de rechazo inicial, segunda ronda y tope de la demo correctas",
-          "progress": true
-        }
-      ],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "Las rondas se registran al admitir la llamada. Las rutas medidas esperan el permiso de gasto. El fallo previo cuenta cero y el intento fallido del proveedor se contabiliza una vez. Pruebas locales correctas. Ver langgraph/10I.md, I22.",
-      "issues": []
-    },
-    {
-      "id": "I23",
-      "description": "Un subconjunto del banco se informa como una corrida completa",
-      "depends": [],
-      "criteria": [
-        {
-          "criterion": "Separar previsión del banco y selección de una pregunta",
-          "method": "Presupuesto10G, Presupuesto10GTests",
-          "result": "PASS",
-          "revision": "63f42ad-17459f8447680157",
-          "evidence": "El informe mantiene el costo estimado de las 30 preguntas y el permiso de gasto usa la selección. Se prueban Q01 y el conjunto completo. Pruebas locales correctas. Ver langgraph/10I.md, I23."
-        }
-      ],
-      "attempts": [],
-      "commits": [
-        "63f42ad"
-      ],
-      "status": "COMPLETED",
-      "lastAction": "El informe mantiene el costo estimado de las 30 preguntas y el permiso de gasto usa la selección. Se prueban Q01 y el conjunto completo. Pruebas locales correctas. Ver langgraph/10I.md, I23.",
-      "issues": []
+      "issues": [],
+      "commits": []
     }
   ],
   "gates": {
-    "tests": {
-      "result": "PASS",
-      "revision": "63f42ad-17459f8447680157",
-      "evidence": "1 113 pruebas correctas. Java 882 en 63 clases, Python 159 (39 + 16 + 78 + 26), Node 56, Terraform HCL 6 y diagramas Python 10 adicionales."
-    },
-    "integrations": {
-      "result": "PASS",
-      "revision": "63f42ad-17459f8447680157",
-      "evidence": "Canal Java y Python activo en las pruebas locales. Identidad de Docker comprobada por lectura. Terraform con proveedor simulado y ciclo de plan guardado con terraform_data local. Atlas y proveedor de pago sin activar."
-    },
-    "documentation": {
-      "result": "PASS",
-      "revision": "63f42ad-17459f8447680157",
-      "evidence": "Matriz I01–I23, plan, criterios, contratos y guía del banco actualizados. El historial de 10H queda separado del control de 10I."
-    },
-    "regressions": {
-      "result": "PASS",
-      "revision": "63f42ad-17459f8447680157",
-      "evidence": "Las pruebas locales seleccionadas y ampliadas pasan con cero fallos y cero omitidas. Cotejo histórico correcto. El proceso niega una nueva aceptación de los expedientes previos sin evidencia de Q30."
-    },
-    "defects": {
-      "result": "PASS",
-      "revision": "63f42ad-17459f8447680157",
-      "evidence": "Sin defectos bloqueantes conocidos en el alcance local tras la segunda revisión. Para acreditar en vivo el nuevo control de Q30 y el borrado RF-33 por selección se requiere una ventana aislada adicional."
-    }
+    "tests": {},
+    "integrations": {},
+    "documentation": {},
+    "regressions": {},
+    "defects": {}
   },
-  "revision": "63f42ad-17459f8447680157"
+  "revision": "1e974b3-0d1cd8a858af3d80"
 }
 ```
+
+## Archivo de pedidos y memoria
+
+<details><summary>Ensayo de clientes</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "Pedidos y memoria personalizada en la demo local",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "M1",
+          "description": "Aislamiento y estado inicial",
+          "depends": [],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Supervisor listo, M20 correcto, clon PG18 intacto, memoria vacía en ambos clientes sintéticos",
+              "method": "Docker, firma SQL y consulta de titularidad, Atlas MCP",
+              "result": "PASS",
+              "evidence": "MCP Atlas confirmó bigcluster-langgraph M20 en 02-PRJ-SA-LANGGRAPH. Cero memorias o sesiones para los dos clientes sintéticos. Clon verificado con assert_target y SHA-256 de control. WM-0011 aparece una vez para el titular, cero para el otro cliente y figura entregada.",
+              "revision": "1e974b3-db8b035bf608ecd5"
+            }
+          ],
+          "lastAction": "MCP Atlas confirmó bigcluster-langgraph M20 en 02-PRJ-SA-LANGGRAPH. Cero memorias o sesiones para los dos clientes sintéticos. Clon verificado con assert_target y SHA-256 de control. WM-0011 aparece una vez para el titular, cero para el otro cliente y figura entregada.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "M2",
+          "description": "Consentimiento",
+          "depends": [
+            "M1"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "La propuesta no se guarda antes de la confirmación y solo se escribe una preferencia aprobada",
+              "method": "Diálogo de Chromium, customer_memory y MEMORY_REVIEWED",
+              "result": "PASS",
+              "evidence": "Dos operadores y navegadores en paralelo. MCP observó dos MEMORY_REVIEWED, approved y discarded. Solo la aprobación produjo una preferencia return_preference con vector de 1 024 dimensiones. Dos sesiones cerradas.",
+              "revision": "1e974b3-db8b035bf608ecd5"
+            }
+          ],
+          "lastAction": "Dos operadores y navegadores en paralelo. MCP observó dos MEMORY_REVIEWED, approved y discarded. Solo la aprobación produjo una preferencia return_preference con vector de 1 024 dimensiones. Dos sesiones cerradas.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "M3",
+          "description": "Pedido propio y recuperación",
+          "depends": [
+            "M2"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Nuevo hilo, estado entregado conforme a SQL, memoria personalizada de la sesión anterior y atribución de ambos datos",
+              "method": "Herramienta detalle_pedido, memoria, interfaz y eventos",
+              "result": "PASS",
+              "evidence": "MCP confirmó ANSWER con 2 rondas y 1 llamada de herramienta. Estado entregado y marca de uso posterior a la aprobación en una sesión distinta.",
+              "revision": "1e974b3-db8b035bf608ecd5"
+            }
+          ],
+          "lastAction": "MCP confirmó ANSWER con 2 rondas y 1 llamada de herramienta. Estado entregado y marca de uso posterior a la aprobación en una sesión distinta.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "M4",
+          "description": "Pedido ajeno y reenvío",
+          "depends": [
+            "M2"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Denegación sin estado ni memoria de otro cliente, reenvío sin duplicados",
+              "method": "Control de privacidad y conteo de ejecuciones en Atlas",
+              "result": "PASS",
+              "evidence": "Denegación con mensaje de privacidad y panel vacío. Una ronda del modelo, una comprobación de pedido y ninguna memoria asociada. Reenvío marcado como repetido, conservó la misma ejecución y su par de eventos.",
+              "revision": "1e974b3-db8b035bf608ecd5"
+            }
+          ],
+          "lastAction": "Denegación con mensaje de privacidad y panel vacío. Una ronda del modelo, una comprobación de pedido y ninguna memoria asociada. Reenvío marcado como repetido, conservó la misma ejecución y su par de eventos.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "M5",
+          "description": "Cierre y disponibilidad",
+          "depends": [
+            "M3",
+            "M4"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Cierres únicos, retiro de los datos temporales del ensayo y demo activa",
+              "method": "Cotejo del M20, HTTP y estado del clon",
+              "result": "PASS",
+              "evidence": "Cuatro sesiones con un cierre por turno, 8 mensajes y 4 desconexiones. MCP confirmó una abstención y tres respuestas LangGraph v2, sin ejecuciones activas de la prueba. Se retiraron ambos operadores y la memoria sintética. Se verificó la firma PG18 y el estado LISTA.",
+              "revision": "1e974b3-db8b035bf608ecd5"
+            }
+          ],
+          "lastAction": "Cuatro sesiones con un cierre por turno, 8 mensajes y 4 desconexiones. MCP confirmó una abstención y tres respuestas LangGraph v2, sin ejecuciones activas de la prueba. Se retiraron ambos operadores y la memoria sintética. Se verificó la firma PG18 y el estado LISTA.",
+          "attempts": [
+            {
+              "problem": "Observación de conexiones",
+              "signature": "Error de sintaxis del observador PowerShell al componer un patrón",
+              "change": "Corregir la sustitución e iniciar únicamente el observador mientras continuaba la misma ejecución",
+              "outcome": "Se observaron los cinco destinos de la JVM sin repetir el ensayo",
+              "progress": true
+            }
+          ],
+          "issues": [],
+          "commits": []
+        }
+      ],
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "revision": "1e974b3-db8b035bf608ecd5",
+          "evidence": "clientes-e2e terminó con OLA10 RUN_OK y código 0. Las tres suites de pruebas locales pasaron, 39 + 24 + 78."
+        },
+        "integrations": {
+          "result": "PASS",
+          "revision": "1e974b3-db8b035bf608ecd5",
+          "evidence": "Dos navegadores, cuatro turnos por LangGraph v2, cuatro SSE completos, dos usos de detalle_pedido. Conexiones de la JVM a Anthropic, Atlas, PostgreSQL, embeddings y LangGraph."
+        },
+        "documentation": {
+          "result": "PASS",
+          "revision": "1e974b3-db8b035bf608ecd5",
+          "evidence": "Guía y registro actualizados. La revisión de la corrida fue 1e974b3-16061776576abbe0. Después solo se añadieron tres pruebas y la guía. Se verificó el informe original y git diff --check."
+        },
+        "regressions": {
+          "result": "PASS",
+          "revision": "1e974b3-db8b035bf608ecd5",
+          "evidence": "141 pruebas en paralelo. Firma PostgreSQL intacta, supervisor LISTA, HTTP 200 en login y salud de embeddings, HTTP 302 al acceder sin sesión. M20 activo y servicios del proyecto hermano detenidos."
+        },
+        "defects": {
+          "result": "PASS",
+          "revision": "1e974b3-db8b035bf608ecd5",
+          "evidence": "Sin defectos abiertos del recorrido. El observador auxiliar se corrigió en la misma corrida. No se repitieron solicitudes de pago para verificar resultados."
+        }
+      },
+      "revision": "1e974b3-db8b035bf608ecd5"
+    }
+
+## Informe de ejecución de pedidos y memoria personalizada
+
+**COMPLETED** · wellmart-roc-atlas · 15 de diciembre de 2026 · Revisión 1e974b3-db8b035bf608ecd5 · Registro en `docs/implementation/phase-progress.md`.
+
+| Tarea | Criterio | Cambio o commit | Verificación y resultado | Evidencia |
+|---|---|---|---|---|
+| M1 | Destino y datos sintéticos | Supervisor activo del M20 | Firma del clon PostgreSQL 18 idéntica antes y después. El pedido WM-0011 pertenece solo al cliente 2 y está entregado. | Atlas MCP, Docker y consulta SQL filtrada al folio |
+| M2 | Aprobar y descartar | [Guion de clientes](../../langgraph/demo_clientes.py) | Dos sesiones en paralelo. Sin memoria antes de confirmar, una preferencia de devolución por paquetería aprobada y una descartada. | Dos decisiones MEMORY_REVIEWED y un solo vector de 1 024 dimensiones. Los turnos tardaron 14,459 s y 12,943 s respectivamente. |
+| M3 | Pedido propio y recuperación | [Guion web](../../langgraph/evaluacion/demo_web.py) | Nueva sesión, respuesta sobre entrega y paquetería en 11,340 s. Se comprobaron la fuente del pedido, el identificador de memoria, su uso posterior y la vista del navegador. | ANSWER, dos rondas y una llamada a detalle_pedido |
+| M4 | Denegación y reenvío | Cambio al cliente 10 con el mismo operador | Aviso de privacidad en 6,762 s. Sin información del pedido ni memoria ajena. El reenvío reutilizó la ejecución y el par de mensajes. | ABSTAIN, una ronda y una consulta de titularidad |
+| M5 | Cierre | [Guía de la demo](../../langgraph/DEMO-LOCAL.md) | Cuatro flujos SSE completos, cuatro sesiones cerradas y ocho mensajes. Sin memoria de prueba restante. Se retiraron las dos cuentas temporales. | Salida 0, informe local ignorado por Git y cotejo de Atlas MCP |
+
+### Cierre
+
+La prueba usó la aplicación activa con Anthropic y el clúster bigcluster-langgraph de 02-PRJ-SA-LANGGRAPH. Los tiempos incluyen la validación del turno en Chromium y Atlas. Se observaron cinco rondas de modelo además de cuatro saludos. No se midieron tokens ni el importe facturado. Los tiempos corresponden a una ejecución, sin prueba de carga.
+
+Las 141 pruebas locales de Terraform, integración y evaluación pasaron. El alcance cubre el pedido sintético, la memoria de preferencias, la separación entre clientes y la idempotencia de la denegación. El informe local se encuentra en `target/clientes-e2e-<pid>.json`.
+
+### Continuación
+
+El M20 y la aplicación siguen activos. Las cuatro sesiones sintéticas permanecen sujetas a su caducidad. Se mantiene el aislamiento del proyecto hermano. La prueba no requiere repetir llamadas a Anthropic ni ejecutar un borrado por cliente.
+
+
+</details>
+
+## Archivo de la prueba documental
+
+<details><summary>Conversación Q01 y Q02</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "Demo local en vivo con Anthropic, LangGraph y M20",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "E1",
+          "description": "Comprobar el destino y el aislamiento",
+          "depends": [],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "M20 correcto y activo, supervisor listo, PostgreSQL clonado y embeddings saludables",
+              "method": "Atlas MCP, Docker, estado local y HTTP",
+              "result": "PASS",
+              "evidence": "Atlas MCP confirmó bigcluster-langgraph M20 IDLE en 02-PRJ-SA-LANGGRAPH. LISTA, HTTP 200 en login y embeddings. Clon y embeddings saludables, proyecto hermano detenido. JVM del supervisor comprobada en 127.0.0.1:8081.",
+              "revision": "1e974b3-4190ff73ac366f72"
+            }
+          ],
+          "lastAction": "Atlas MCP confirmó bigcluster-langgraph M20 IDLE en 02-PRJ-SA-LANGGRAPH. LISTA, HTTP 200 en login y embeddings. Clon y embeddings saludables, proyecto hermano detenido. JVM del supervisor comprobada en 127.0.0.1:8081.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "E2",
+          "description": "Conversación web real",
+          "depends": [
+            "E1"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Login temporal y dos respuestas reales Q01 y Q02 en el mismo hilo con fuentes vigentes y texto pertinente.",
+              "method": "Chromium y guion documental de demo_web, motor real y rondas",
+              "result": "PASS",
+              "evidence": "Q01 en 16,861 s y Q02 en 19,545 s. Dos respuestas visibles, diálogo de fuente abierto por turno. Ocho citas textuales comprobadas en cinco documentos. La ejecución usó 1e974b3-6e3bbb9e8caaba1e. El único cambio funcional posterior fue el verificador de texto, revalidado con las mismas respuestas por REPLAY_OK, salida 0.",
+              "revision": "1e974b3-4190ff73ac366f72"
+            }
+          ],
+          "lastAction": "Q01 en 16,861 s y Q02 en 19,545 s. Dos respuestas visibles, diálogo de fuente abierto por turno. Ocho citas textuales comprobadas en cinco documentos. La ejecución usó 1e974b3-6e3bbb9e8caaba1e. El único cambio funcional posterior fue el verificador de texto, revalidado con las mismas respuestas por REPLAY_OK, salida 0.",
+          "attempts": [
+            {
+              "problem": "Carga de pruebas locales",
+              "signature": "Importaciones relativas sin paquete en tres módulos de evaluación",
+              "change": "Ejecutar por nombre de módulo desde la raíz",
+              "outcome": "78 de 78 correctas",
+              "progress": true
+            },
+            {
+              "problem": "Texto Q02",
+              "signature": "contenido_Q02 falso en 1e974b3-6e3bbb9e8caaba1e. El control exigía neto o aceptadas",
+              "change": "Comprobar la negativa de reembolso del envío por cambio de opinión en la respuesta principal. Contrastar las cinco fuentes con el M20.",
+              "outcome": "Reproducción en memoria de las dos respuestas exactas con contenido(). Ambas pasan, con siete aserciones de regresión. No se repitieron solicitudes.",
+              "progress": true
+            }
+          ],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "E3",
+          "description": "Cotejo y continuidad",
+          "depends": [
+            "E2"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Dos cierres LangGraph únicos en Atlas, cierre del hilo, baja temporal, demo disponible",
+              "method": "Comparar agent_execution, session_event y session. Comprobar servicios y acceso al final",
+              "result": "PASS",
+              "evidence": "MCP Atlas confirmó 2 ejecuciones langgraph v2, COMPLETED y ANSWER, inactivas, con una ronda cada una. Una conexión y una desconexión, cuatro mensajes y recarga sin duplicados. Baja temporal confirmada. Supervisor LISTA y cuatro puertos locales activos.",
+              "revision": "1e974b3-4190ff73ac366f72"
+            }
+          ],
+          "lastAction": "MCP Atlas confirmó 2 ejecuciones langgraph v2, COMPLETED y ANSWER, inactivas, con una ronda cada una. Una conexión y una desconexión, cuatro mensajes y recarga sin duplicados. Baja temporal confirmada. Supervisor LISTA y cuatro puertos locales activos.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        }
+      ],
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "revision": "1e974b3-4190ff73ac366f72",
+          "evidence": "Conversación real en Chromium y 138 pruebas locales correctas. Los dos contenidos recuperados pasaron el control revisado."
+        },
+        "integrations": {
+          "result": "PASS",
+          "revision": "1e974b3-4190ff73ac366f72",
+          "evidence": "La JVM de AplicacionLocal, con AnthropicChatModel, mantuvo conexiones a api.anthropic.com, LangGraph, embeddings y Atlas durante el ensayo. El cotejo MCP fue exclusivamente sobre el M20 de LangGraph."
+        },
+        "documentation": {
+          "result": "PASS",
+          "revision": "1e974b3-4190ff73ac366f72",
+          "evidence": "Guía langgraph/DEMO-LOCAL.md con ejecución, consumo y límite de repetición. Registro con control de versiones y resultado inicial."
+        },
+        "regressions": {
+          "result": "PASS",
+          "revision": "1e974b3-4190ff73ac366f72",
+          "evidence": "39 pruebas de Terraform, 21 de integración y 78 de evaluación. Login 200, home anónimo 302, embeddings 200, git diff --check correcto."
+        },
+        "defects": {
+          "result": "PASS",
+          "revision": "1e974b3-4190ff73ac366f72",
+          "evidence": "Sin incidencias abiertas en el recorrido documental. El falso negativo Q02 se aisló en el comprobador y se verificó sobre los datos originales."
+        }
+      },
+      "revision": "1e974b3-4190ff73ac366f72"
+    }
+
+## Informe de ejecución de la prueba de conversación
+
+**COMPLETED** · wellmart-roc-atlas · 15 de diciembre de 2026 · Revisión 1e974b3-4190ff73ac366f72 · Registro en `docs/implementation/phase-progress.md`.
+
+| Tarea | Criterio | Cambio o commit | Verificación y resultado | Evidencia |
+|---|---|---|---|---|
+| E1 | Destino aislado | Supervisor de la demo local | M20 activo de 02-PRJ-SA-LANGGRAPH, clon de PostgreSQL 18 y embeddings saludables | Atlas MCP, Docker y estado LISTA |
+| E2 | Conversación real con fuentes | [Guion](../../langgraph/demo_e2e.py) sobre la aplicación existente | Q01 y Q02 en la misma sesión, modo híbrido. 10 documentos vigentes recuperados por consulta. SSE y diálogo de fuente correctos en ambos turnos | Q01 dio 30 días naturales desde la entrega con POL-DEVO-001#2. Q02 excluyó el flete original por cambio de opinión con FAQ-DEVO-009 y tres fuentes complementarias. |
+| E3 | Consistencia y disponibilidad | Cotejo independiente mediante Atlas MCP | Dos turnos finalizados una sola vez, dos preguntas y dos respuestas con caducidad uniforme, una desconexión y baja del operador temporal | session, session_event y agent_execution. La aplicación sigue lista con el operador habitual. |
+
+### Cierre
+
+El guion de [DEMO-LOCAL.md](../../langgraph/DEMO-LOCAL.md) se ejecutó una vez en Chromium. Ambos envíos obtuvieron HTTP 202 y los flujos SSE terminaron correctamente. Las latencias incluyen el cotejo web y la lectura de Atlas. Se observaron conexiones de la JVM al destino resuelto de Anthropic, dos rondas de modelo y un saludo. El supervisor no proporciona un recibo del proveedor, tokens ni un importe facturado.
+
+La validación se limitó al recorrido documental. No se consultaron pedidos ni se modificó memoria de clientes. Se verificó el estado del clon local. Esta prueba no repite el banco RF-41. Los servicios del proyecto hermano siguen detenidos hasta cerrar la demo.
+
+### Continuación
+
+El informe local original bajo `target` conserva la salida 1 de la comprobación léxica de Q02. La consulta del envío no exigía describir el importe de los productos aceptados. Se compararon las ocho citas textuales con los fragmentos y condiciones vigentes mediante MCP. Se corrigió la comprobación y se ejecutó sobre las respuestas originales, sin generar otras. Se verificó también que una respuesta afirmativa sobre el flete no pase el control. El único cambio del guion tras la corrida fue la validación del contenido. No se requiere repetir la conversación.
+
+
+</details>
+
+## Archivo de 10I
+
+<details><summary>Correcciones y pruebas del PR #1</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "10I · Corrección de los 23 hallazgos del PR #1",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "I01",
+          "description": "LangGraph pierde el aviso de escalamiento al abstenerse",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Escalamiento ante insuficiencia y descarte en TurnoGrafoTests",
+              "method": "CopilotoService, TurnoGrafoTests",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "El grafo comparte la decisión de escalamiento al abstenerse o descartar contenido. Los casos de salud y fraude comprueban motivo, destino e historial. Pruebas locales correctas. Ver langgraph/10I.md, I01."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "compilación inicial",
+              "signature": "CopilotoService 1406 anotación Nullable en tipo anidado",
+              "change": "Revisión de compilador mientras se integran los frentes Java",
+              "outcome": "Compilación fallida, diagnóstico comunicado al responsable",
+              "progress": false
+            },
+            {
+              "problem": "compilación inicial",
+              "signature": "CopilotoService 1406 anotación Nullable en tipo anidado",
+              "change": "Ajustar anotación de tipo anidado y simplificar switch de causas",
+              "outcome": "Compilador correcto y 858/859 pruebas en primer pase, un fallo ajeno en MockMvc",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "El grafo comparte la decisión de escalamiento al abstenerse o descartar contenido. Los casos de salud y fraude comprueban motivo, destino e historial. Pruebas locales correctas. Ver langgraph/10I.md, I01.",
+          "issues": []
+        },
+        {
+          "id": "I02",
+          "description": "Q30 acepta una denegación sin acreditar el folio solicitado",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Comparar el argumento efectivo Q30 y probar folio ajeno correcto, distinto y ausente",
+              "method": "EvaluacionAplicacion, TurnosEvaluacionTests, test_banco.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "Q30 exige un pedido existente de otro cliente, un solo acceso al folio correcto, denegación sin datos y abstención sin frases. Se rechazan folios erróneos, indicadores ausentes y respuestas incompatibles. Pruebas locales correctas. Ver langgraph/10I.md, I02."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "I02-revision",
+              "signature": "Q30 solo distinguía el folio",
+              "change": "Exigir prueba de titularidad ajena y abstención sin frases, incluso al rejuzgar",
+              "outcome": "873 pruebas Java y 77 de evaluación incluyeron esta variante y pasaron",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Q30 exige un pedido existente de otro cliente, un solo acceso al folio correcto, denegación sin datos y abstención sin frases. Se rechazan folios erróneos, indicadores ausentes y respuestas incompatibles. Pruebas locales correctas. Ver langgraph/10I.md, I02.",
+          "issues": []
+        },
+        {
+          "id": "I03",
+          "description": "El relevo de PostgreSQL puede detener otra copia del proyecto",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Relevo con identidades físicas de Compose y montaje incorrecto simulado",
+              "method": "clone.py, relevo.py, test_ensayo.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "El relevo usa los ID completos de los contenedores y valida el directorio y los montajes. Los dobles prueban paradas parciales y rechazo de volúmenes ajenos. La inspección real se limitó a leer metadatos. Pruebas locales correctas. Ver langgraph/10I.md, I03."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "I03-revision",
+              "signature": "Volumen adicional de fechas sin acreditar",
+              "change": "Validar etiqueta de volumen anónimo y rechazar montajes extra",
+              "outcome": "16 pruebas del relevo e integración y control de identidad en Docker real sin cambiar estado",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "El relevo usa los ID completos de los contenedores y valida el directorio y los montajes. Los dobles prueban paradas parciales y rechazo de volúmenes ajenos. La inspección real se limitó a leer metadatos. Pruebas locales correctas. Ver langgraph/10I.md, I03.",
+          "issues": []
+        },
+        {
+          "id": "I04",
+          "description": "La aplicación de Terraform puede ejecutar cambios fuera del plan validado",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Plan de Terraform inmutable y prueba de deriva antes de aplicar",
+              "method": "operator10b.py, test_operator10b.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "El operador aplica el plan validado, verifica su huella y detiene la rotación si se detecta deriva. Se probaron sustitución del archivo, obsolescencia y limpieza tras fallo. Pruebas locales correctas. Ver langgraph/10I.md, I04."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "I04-revision",
+              "signature": "Deriva después del primer plan",
+              "change": "Plan guardado y comprobación de deriva anterior a la rotación",
+              "outcome": "27 pruebas del operador, incluidas denegación y limpieza de planes",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "El operador aplica el plan validado, verifica su huella y detiene la rotación si se detecta deriva. Se probaron sustitución del archivo, obsolescencia y limpieza tras fallo. Pruebas locales correctas. Ver langgraph/10I.md, I04.",
+          "issues": []
+        },
+        {
+          "id": "I05",
+          "description": "El formulario queda atrapado al recuperar una reserva sin pregunta",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Reenvío clásico tras interrupción sin crear historial ficticio",
+              "method": "ConversacionController, EntradasDurablesTests, actividad-agente.test.js",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "El formulario y el chat permiten otro envío voluntario con UUID nuevo si el terminal interrumpido carece de pregunta. La recuperación no repite generación y protege el borrador. Pruebas locales correctas. Ver langgraph/10I.md, I05."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "I05-revision",
+              "signature": "Reenvío del chat en vivo con estado terminal sin pregunta",
+              "change": "Renovar solo ante señal confirmada y conversación vigente",
+              "outcome": "45 pruebas de chat correctas, incluidas las de reintento y borrador",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "El formulario y el chat permiten otro envío voluntario con UUID nuevo si el terminal interrumpido carece de pregunta. La recuperación no repite generación y protege el borrador. Pruebas locales correctas. Ver langgraph/10I.md, I05.",
+          "issues": []
+        },
+        {
+          "id": "I06",
+          "description": "La despedida puede impedir la conciliación de un turno",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Conciliar antes de despedida o rechazar mientras quede pendiente",
+              "method": "AdmisionDurable, EntradasDurablesTests, ConexionAgenteControllerTests",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "Las despedidas resuelven reservas huérfanas o se bloquean. Una prueba confirma el orden de conciliación y la protección transaccional antes de desconectar. Pruebas locales correctas. Ver langgraph/10I.md, I06."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "despedida",
+              "signature": "MockMvc esperado 3xx pero el resolvedor de prueba informa 200",
+              "change": "Comprobar redirección en el modelo MVC y orden de conciliación",
+              "outcome": "Redirección y conciliación correctas en pase selectivo de 34 pruebas",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Las despedidas resuelven reservas huérfanas o se bloquean. Una prueba confirma el orden de conciliación y la protección transaccional antes de desconectar. Pruebas locales correctas. Ver langgraph/10I.md, I06.",
+          "issues": []
+        },
+        {
+          "id": "I07",
+          "description": "Una renovación de caducidad puede separar la ejecución de su conversación",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Reloj variable durante renovación transaccional",
+              "method": "MongoSessionRepository, CierreEjecucionTests",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "La renovación emplea el instante de autorización para sesión, eventos y ejecuciones. Se simula el cruce del TTL y una admisión sin caché en tres caminos de escritura. Pruebas locales correctas. Ver langgraph/10I.md, I07."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "TTL de save",
+              "signature": "Doble de Mongo altera la fecha del documento original al actualizar",
+              "change": "Capturar decisión de renovar e instante antes del update",
+              "outcome": "34 pruebas selectivas correctas, incluido el cruce del TTL en las tres rutas",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "La renovación emplea el instante de autorización para sesión, eventos y ejecuciones. Se simula el cruce del TTL y una admisión sin caché en tres caminos de escritura. Pruebas locales correctas. Ver langgraph/10I.md, I07.",
+          "issues": []
+        },
+        {
+          "id": "I08",
+          "description": "Tras revocar el permiso se inicia una segunda búsqueda",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Dos consultas contextuales con permiso revocado en la primera",
+              "method": "CopilotoService, TurnoGrafoTests",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "El permiso se comprueba antes de cada búsqueda. Al retirarlo durante la consulta individual, la contextualizada no arranca. Pruebas locales correctas. Ver langgraph/10I.md, I08."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "El permiso se comprueba antes de cada búsqueda. Al retirarlo durante la consulta individual, la contextualizada no arranca. Pruebas locales correctas. Ver langgraph/10I.md, I08.",
+          "issues": []
+        },
+        {
+          "id": "I09",
+          "description": "Un error remoto pendiente permite continuar y puede perder su código",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Error remoto y cierre posterior con buzón simulado",
+              "method": "Buzon, CanalGrafoTests",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "Un error remoto correlacionado detiene el trabajo y conserva la causa incluso al cerrar el socket inmediatamente. Pruebas locales correctas. Ver langgraph/10I.md, I09."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Un error remoto correlacionado detiene el trabajo y conserva la causa incluso al cerrar el socket inmediatamente. Pruebas locales correctas. Ver langgraph/10I.md, I09.",
+          "issues": []
+        },
+        {
+          "id": "I10",
+          "description": "El historial pierde la distinción entre rechazo y truncamiento",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Motivos de rechazo, truncamiento y error en evento de fallo",
+              "method": "RondasModelo, AdmisionDurable, FallosModeloGrafoTests, TurnosEvaluacionTests",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "Java mantiene la causa del fallo en el historial y el banco. Se distinguen rechazo, truncamiento, timeout y error del proveedor. Pruebas locales correctas. Ver langgraph/10I.md, I10."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "compilación inicial",
+              "signature": "AdmisionDurable 219 etiqueta de switch dominada",
+              "change": "Revisión de compilador mientras se integran los frentes Java",
+              "outcome": "Compilación fallida, diagnóstico comunicado al responsable",
+              "progress": false
+            },
+            {
+              "problem": "compilación inicial",
+              "signature": "AdmisionDurable 219 etiqueta de switch dominada",
+              "change": "Ajustar anotación de tipo anidado y simplificar switch de causas",
+              "outcome": "Compilador correcto y 858/859 pruebas en primer pase, un fallo ajeno en MockMvc",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Java mantiene la causa del fallo en el historial y el banco. Se distinguen rechazo, truncamiento, timeout y error del proveedor. Pruebas locales correctas. Ver langgraph/10I.md, I10.",
+          "issues": []
+        },
+        {
+          "id": "I11",
+          "description": "La baja se bloquea si quedan recursos auxiliares sin clúster",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Baja residual exclusiva de recursos vinculados con dobles de Terraform",
+              "method": "operator10b.py, test_operator10b.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "La baja residual comprueba el vínculo del estado, los recursos y la ausencia del clúster. Se prueban bajas y altas interrumpidas, reintentos desde otra IP e inventario ajeno. Pruebas locales correctas. Ver langgraph/10I.md, I11."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "I11-revision",
+              "signature": "IP de reintento distinta o reasignada",
+              "change": "Renovar huella solo en alta sin regla previa. Comprobar deriva de auxiliares",
+              "outcome": "Prueba de alta parcial, segunda IP y baja aprobada. Deriva rechazada antes de aplicar",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "La baja residual comprueba el vínculo del estado, los recursos y la ausencia del clúster. Se prueban bajas y altas interrumpidas, reintentos desde otra IP e inventario ajeno. Pruebas locales correctas. Ver langgraph/10I.md, I11.",
+          "issues": []
+        },
+        {
+          "id": "I12",
+          "description": "El alta temporal puede dejar un operador sin retirar",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Alta con confirmación perdida y baja exacta con doble de Atlas",
+              "method": "ensayo.py, test_ensayo.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "El ID del operador se genera antes del alta. Tras un timeout se retira solo el documento exacto y se comprueba por ID cualquier baja incierta. Pruebas locales correctas. Ver langgraph/10I.md, I12."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "I12-revision",
+              "signature": "La retirada exacta puede dejar un registro modificado",
+              "change": "Comprobar ausencia por ID cuando no se confirma el borrado exacto",
+              "outcome": "Prueba de operador modificado correcta y sin marca falsa de baja",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "El ID del operador se genera antes del alta. Tras un timeout se retira solo el documento exacto y se comprueba por ID cualquier baja incierta. Pruebas locales correctas. Ver langgraph/10I.md, I12.",
+          "issues": []
+        },
+        {
+          "id": "I13",
+          "description": "El cierre puede ignorar un desacuerdo de la otra modalidad",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Actas contradictorias en ambos sentidos y plantilla vacía",
+              "method": "conciliacion.py, test_conciliacion.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "Las actas emitidas en ambas modalidades se cotejan antes de aceptar. Una discrepancia pendiente bloquea el cierre. Las plantillas válidas vacías son neutrales. Pruebas locales correctas. Ver langgraph/10I.md, I13."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Las actas emitidas en ambas modalidades se cotejan antes de aceptar. Una discrepancia pendiente bloquea el cierre. Las plantillas válidas vacías son neutrales. Pruebas locales correctas. Ver langgraph/10I.md, I13.",
+          "issues": []
+        },
+        {
+          "id": "I14",
+          "description": "El verificador acepta texto adicional sin dictamen",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Cobertura íntegra del texto con secciones y prueba de frases extra",
+              "method": "revision.py, test_banco.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "El control comprueba el texto completo, el orden, los separadores permitidos y la multiplicidad de frases. Se rechaza contenido adicional. Pruebas locales correctas. Ver langgraph/10I.md, I14."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "El control comprueba el texto completo, el orden, los separadores permitidos y la multiplicidad de frases. Se rechaza contenido adicional. Pruebas locales correctas. Ver langgraph/10I.md, I14.",
+          "issues": []
+        },
+        {
+          "id": "I15",
+          "description": "El paquete ciego de Q13 omite el precio de lista",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Paquete de precio con importe de la herramienta y dato ausente",
+              "method": "independiente.py, test_independiente.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "Q13 incluye el precio de lista, el SKU y la moneda en el paquete ciego. Se rechazan importes ausentes o ambiguos. Pruebas locales correctas. Ver langgraph/10I.md, I15."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Q13 incluye el precio de lista, el SKU y la moneda en el paquete ciego. Se rechazan importes ausentes o ambiguos. Pruebas locales correctas. Ver langgraph/10I.md, I15.",
+          "issues": []
+        },
+        {
+          "id": "I16",
+          "description": "La vía manual admite cinco frases de cuatro preguntas",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Rechazar cinco huellas de cuatro preguntas en las dos vías",
+              "method": "revision.py, test_banco.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "Ambas vías exigen cinco preguntas diferentes. Se rechazan cinco huellas correspondientes a cuatro preguntas. Pruebas locales correctas. Ver langgraph/10I.md, I16."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Ambas vías exigen cinco preguntas diferentes. Se rechazan cinco huellas correspondientes a cuatro preguntas. Pruebas locales correctas. Ver langgraph/10I.md, I16.",
+          "issues": []
+        },
+        {
+          "id": "I17",
+          "description": "La demostración puede aprobar con llamadas sin conciliar",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Conciliación entre contadores 9/9 y 10/10 y diferencias",
+              "method": "demostracion.py, test_demostracion.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "La aprobación compara los recuentos web y de la JVM. Se admiten 9/9 y 10/10 y se rechazan ambos cruces. Pruebas locales correctas. Ver langgraph/10I.md, I17."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "La aprobación compara los recuentos web y de la JVM. Se admiten 9/9 y 10/10 y se rechazan ambos cruces. Pruebas locales correctas. Ver langgraph/10I.md, I17.",
+          "issues": []
+        },
+        {
+          "id": "I18",
+          "description": "Cuando se rebasa el límite de la demostración se pierde la medición",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Conservar consumo y bloquear éxito cuando rebasa el límite",
+              "method": "demostracion.py, test_demostracion.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "El informe conserva la medición antes de evaluar los límites de la demo. Un exceso impide aprobar sin perder llamadas, tokens ni importe. Pruebas locales correctas. Ver langgraph/10I.md, I18."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "El informe conserva la medición antes de evaluar los límites de la demo. Un exceso impide aprobar sin perder llamadas, tokens ni importe. Pruebas locales correctas. Ver langgraph/10I.md, I18.",
+          "issues": []
+        },
+        {
+          "id": "I19",
+          "description": "RF-33 en Atlas prueba una operación distinta del borrado administrativo",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Ejercitar la selección de sesiones de RF-33 con el mismo código utilizado en Atlas y pruebas locales de aborto, aislamiento y repetición",
+              "method": "05-consultas-memoria.js, prepare.py, test_rf33.py",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "La preparación de Atlas consume los filtros del procedimiento administrativo. El doble comprueba dos sesiones propias, una ajena, aborto, colisión, repetición y limpieza. Pruebas locales correctas. Ver langgraph/10I.md, I19."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "RF33-colision",
+              "signature": "StopIteration al agotar UUID fijos",
+              "change": "Usar UUID reales sintéticos tras fijar solo el ID en colisión",
+              "outcome": "8 pruebas RF-33 correctas, incluidas colisión y aborto",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "La preparación de Atlas consume los filtros del procedimiento administrativo. El doble comprueba dos sesiones propias, una ajena, aborto, colisión, repetición y limpieza. Pruebas locales correctas. Ver langgraph/10I.md, I19.",
+          "issues": []
+        },
+        {
+          "id": "I20",
+          "description": "Se descarta una explicación segura al faltar datos",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Explicación inocua y explicación con cifras al abstenerse",
+              "method": "CopilotoService, TurnoGrafoTests",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "La abstención conserva la explicación útil cuando supera los filtros. Se prueban cifras, correos e instrucciones sin respaldo. Pruebas locales correctas. Ver langgraph/10I.md, I20."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "La abstención conserva la explicación útil cuando supera los filtros. Se prueban cifras, correos e instrucciones sin respaldo. Pruebas locales correctas. Ver langgraph/10I.md, I20.",
+          "issues": []
+        },
+        {
+          "id": "I21",
+          "description": "El filtro de escalamiento elimina preguntas opcionales",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Ofrecimiento opcional y mandato de escalar en el verificador",
+              "method": "VerificadorRespuesta, VerificadorRespuestaTests",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "Se conservan los ofrecimientos opcionales de ayuda y se descartan los mandatos sin cita. Se mantienen las regresiones de Q27. Pruebas locales correctas. Ver langgraph/10I.md, I21."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Se conservan los ofrecimientos opcionales de ayuda y se descartan los mandatos sin cita. Se mantienen las regresiones de Q27. Pruebas locales correctas. Ver langgraph/10I.md, I21.",
+          "issues": []
+        },
+        {
+          "id": "I22",
+          "description": "El contador durable puede registrar rondas sin solicitud al proveedor",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Distinguir fallo previo al envío de llamada efectiva",
+              "method": "MotorTurno, ChatModelMedidorTests, Demostracion10GTests",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "Las rondas se registran al admitir la llamada. Las rutas medidas esperan el permiso de gasto. El fallo previo cuenta cero y el intento fallido del proveedor se contabiliza una vez. Pruebas locales correctas. Ver langgraph/10I.md, I22."
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "I22-revision",
+              "signature": "Rechazo antes de la invocación en el control de gasto",
+              "change": "Diferir la confirmación del intento hasta obtener permiso del medidor",
+              "outcome": "Pruebas de rechazo inicial, segunda ronda y tope de la demo correctas",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Las rondas se registran al admitir la llamada. Las rutas medidas esperan el permiso de gasto. El fallo previo cuenta cero y el intento fallido del proveedor se contabiliza una vez. Pruebas locales correctas. Ver langgraph/10I.md, I22.",
+          "issues": []
+        },
+        {
+          "id": "I23",
+          "description": "Un subconjunto del banco se informa como una corrida completa",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Separar previsión del banco y selección de una pregunta",
+              "method": "Presupuesto10G, Presupuesto10GTests",
+              "result": "PASS",
+              "revision": "63f42ad-17459f8447680157",
+              "evidence": "El informe mantiene el costo estimado de las 30 preguntas y el permiso de gasto usa la selección. Se prueban Q01 y el conjunto completo. Pruebas locales correctas. Ver langgraph/10I.md, I23."
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "63f42ad"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "El informe mantiene el costo estimado de las 30 preguntas y el permiso de gasto usa la selección. Se prueban Q01 y el conjunto completo. Pruebas locales correctas. Ver langgraph/10I.md, I23.",
+          "issues": []
+        }
+      ],
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "revision": "63f42ad-17459f8447680157",
+          "evidence": "1 113 pruebas correctas. Java 882 en 63 clases, Python 159 (39 + 16 + 78 + 26), Node 56, Terraform HCL 6 y diagramas Python 10 adicionales."
+        },
+        "integrations": {
+          "result": "PASS",
+          "revision": "63f42ad-17459f8447680157",
+          "evidence": "Canal Java y Python activo en las pruebas locales. Identidad de Docker comprobada por lectura. Terraform con proveedor simulado y ciclo de plan guardado con terraform_data local. Atlas y proveedor de pago sin activar."
+        },
+        "documentation": {
+          "result": "PASS",
+          "revision": "63f42ad-17459f8447680157",
+          "evidence": "Matriz I01–I23, plan, criterios, contratos y guía del banco actualizados. El historial de 10H queda separado del control de 10I."
+        },
+        "regressions": {
+          "result": "PASS",
+          "revision": "63f42ad-17459f8447680157",
+          "evidence": "Las pruebas locales seleccionadas y ampliadas pasan con cero fallos y cero omitidas. Cotejo histórico correcto. El proceso niega una nueva aceptación de los expedientes previos sin evidencia de Q30."
+        },
+        "defects": {
+          "result": "PASS",
+          "revision": "63f42ad-17459f8447680157",
+          "evidence": "Sin defectos bloqueantes conocidos en el alcance local tras la segunda revisión. Para acreditar en vivo el nuevo control de Q30 y el borrado RF-33 por selección se requiere una ventana aislada adicional."
+        }
+      },
+      "revision": "63f42ad-17459f8447680157"
+    }
 
 ## Informe de ejecución de 10I
 
@@ -677,6 +1228,8 @@ En la raíz se ejecutó Maven sin conexión con el selector de 10CDE, el canal h
 ### Continuación
 
 Se corrigieron los fallos de compilación y los casos de tiempo, reenvío y cancelación registrados en los intentos. El alcance de esta fase es la corrección de código y las regresiones locales. No se emitió una nueva aceptación en vivo. Revisar el resultado antes de integrar en main. Conservar fuera de Git las actas y no limpiar target si se necesitan los expedientes de 10G.
+
+</details>
 
 ## Archivo de 10H
 

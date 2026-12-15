@@ -352,6 +352,33 @@ class DestinoTest(unittest.TestCase):
                 self.assertEqual(self.tf.call_count,3)
                 self.assertFalse(self.planfile.parent.exists())
 
+    def test_baja_rechaza_proteccion_local_o_remota_antes_del_plan(self):
+        op.save_binding(self.pin)
+        for local in (True, False):
+            self.state({op.ADDRESS:dict(self.cluster,termination_protection_enabled=local)})
+            self.api.return_value=('',dict(self.remote,terminationProtectionEnabled=not local))
+            with self.assertRaises(SystemExit):
+                op.manage('destroy')
+            self.assertIn('CLUSTER_PROTECTED',self.out.getvalue())
+        self.tf.assert_not_called()
+
+    def test_proteccion_solicitada_llega_al_plan(self):
+        self.api.return_value=('',None)
+        self.tf.side_effect=[self.plan('create',op.RESOURCES)]
+        with patch.dict(op.os.environ, {"TF_VAR_PROTEGER_CLUSTER": "true"}):
+            op.manage('plan')
+        self.assertEqual(self.tf.call_args.kwargs["env"]["TF_VAR_proteger_cluster"], "true")
+
+    def test_no_aplica_baja_si_se_activa_proteccion_despues_del_plan(self):
+        op.save_binding(self.pin)
+        self.state({op.ADDRESS:self.cluster})
+        self.tf.side_effect=[self.plan('delete',[op.ADDRESS])]
+        self.api.side_effect=[('',self.remote),('',dict(self.remote,terminationProtectionEnabled=True))]
+        with self.assertRaises(SystemExit):
+            op.manage('destroy')
+        self.assertIn('CLUSTER_PROTECTED', self.out.getvalue())
+        self.assertEqual(self.tf.call_count,1)
+
     def test_baja_rechaza_plan_sustituido(self):
         op.save_binding(self.pin)
         self.state({op.ADDRESS:self.cluster})

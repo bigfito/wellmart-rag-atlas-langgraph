@@ -1,6 +1,6 @@
 # Wellmart ROC Atlas · Plan de incorporación de LangGraph
 
-**15 de diciembre de 2026 · [10I · Correcciones del PR #1](10I.md) · [Cierre técnico de la ola 10](10H-CIERRE.md) · [Preparación de 10H y 10G.5](10H.md) · [Resultados de 10G](10G-VENTANA.md) · [Ensayo local](10G.md) · [10F](10F.md) · [10C–10E](10CDE.md) · [Resultado final y decisiones](10B-RESULTADOS.md) · [Primer ensayo](10B.md) · [Optimizaciones sin infraestructura activa](10B-OPTIMIZACIONES.md) · [Preparación de la segunda ejecución](10B-ETAPA-1.md) · [Diagnóstico del nuevo M10](10B-ETAPA-2.md) · [Control de estabilidad en M20](10B-M20.md).**
+**15 de diciembre de 2026 · [10J · Validación previa al merge](10J.md) · [10I · Correcciones del PR #1](10I.md) · [Cierre técnico de la ola 10](10H-CIERRE.md) · [Preparación de 10H y 10G.5](10H.md) · [Resultados de 10G](10G-VENTANA.md) · [Ensayo local](10G.md) · [10F](10F.md) · [10C–10E](10CDE.md) · [Resultado final y decisiones](10B-RESULTADOS.md) · [Primer ensayo](10B.md) · [Optimizaciones sin infraestructura activa](10B-OPTIMIZACIONES.md) · [Preparación de la segunda ejecución](10B-ETAPA-1.md) · [Diagnóstico del nuevo M10](10B-ETAPA-2.md) · [Control de estabilidad en M20](10B-M20.md).**
 
 La arquitectura base mantiene LangGraph en Python y los servicios de negocio en Java. Tras revisar 10B se adoptaron D2-C y D3-C para 10C–10E. Toda operación MongoDB de la ola 10 se realizó en Atlas. El ensayo real de 10G se ejecutó dentro de la ventana autorizada. El segundo banco superó el control automático y las dos demostraciones se verificaron en Chromium. La revisión independiente confirmó los cinco dictámenes de cada corrida y se aceptó la segunda conforme a RF-41 v0.61.
 
@@ -11,6 +11,7 @@ La arquitectura base mantiene LangGraph en Python y los servicios de negocio en 
 | Repositorio | [bigfito/wellmart-roc-atlas](https://github.com/bigfito/wellmart-roc-atlas), público, rama principal `main` |
 | Base | [Primer commit e66ac14](https://github.com/bigfito/wellmart-roc-atlas/commit/e66ac14d7810ac9576fc049fe495d1d53656e228), 927 archivos idénticos a [wellmart-roc@365f5de](https://github.com/bigfito/wellmart-roc/commit/365f5de7720530e4e178b34e78b601df242ee49e), historial independiente |
 | Dirección aprobada | LangGraph oficial en un servicio Python. Spring Boot conserva la interfaz y los servicios Java. Spring AI conserva la integración con el modelo. |
+| Validación 10J | [Banco real, control RF-33 y regresión](10J.md). La integración queda sujeta a revisión. |
 | Revisión 10I | [23 correcciones y pruebas](10I.md). La revisión del PR precede al merge. El registro de 10G conserva su valor histórico. |
 | Cierre técnico 10H | [Dos corridas](10G-VENTANA.md) y [dos actas automáticas independientes](10H-CIERRE.md). La segunda corrida cumple RF-41. |
 | Responsables | Adolfo decide el alcance y autoriza el inicio. El líder técnico mantiene este plan, reparte tareas, revisa evidencias y acepta las entregas. |
@@ -112,10 +113,10 @@ La revisión comprobará las diferencias, el estilo, las pruebas y los fallos in
 | 10G · Ejecución real | Codex y cinco frentes en paralelo · rama `codex/ola10-10g` | [Resultados reales](10G-VENTANA.md). Primero 29/30 con fallo crítico en Q27. Tras corregir el control de enlaces, 30/30, 9/9 críticos, cero citas vencidas, dos rutas web y 36 cierres sin discrepancias. Retirada comprobada con cero clústeres y cero recursos de Terraform. |
 | 10H · Cierre técnico | Codex y dos sesiones aisladas del segundo modelo | [RF-41 v0.61, alternativa B](10H-CIERRE.md). Coincidencia de 5/5 por corrida. Se mantuvo el rechazo por Q27 de la primera y se aceptó la segunda. |
 
-**Riesgos abiertos.** Revisar los matices de Q04 y Q09 y el aumento de la mediana y del p95 por pregunta respecto de 8H. Las cifras de [8H](../migration/8H-VERIFICACION.md#rf-41-después-del-corte) son históricas. Su réplica local queda excluida de la ola 10.
+**Observaciones históricas de 10G.** Revisar los matices de Q04 y Q09 y el aumento de la mediana y del p95 por pregunta respecto de 8H. Las cifras de [8H](../migration/8H-VERIFICACION.md#rf-41-después-del-corte) son históricas. Su réplica local queda excluida de la ola 10.
 
 En cada cierre se registrarán fase, responsable, revisión de Git, entorno, pruebas, riesgos, decisión y siguiente acción.
 
 ### Mensaje para una sesión nueva de Codex
 
-> Revisa `10G-VENTANA.md` y `../docs/implementation/phase-progress.md`. Conserva el expediente privado de la segunda corrida bajo `target/10g`, el volumen de ensayo y el corpus. La revisión pendiente se completa sin servicios con `evaluacion/banco/README.md`. No repitas llamadas ni aprovisiones otro clúster con cargo a la ventana anterior.
+> Consulta [10J](10J.md) y el [registro de fase](../docs/implementation/phase-progress.md) antes de continuar. Conserva el clúster M20 de la demo, el clon local y los expedientes privados. La decisión de integrar el PR #1 en main queda reservada al usuario.

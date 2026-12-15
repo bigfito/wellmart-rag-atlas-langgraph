@@ -21,7 +21,10 @@ sys.path.insert(0, str(HERE.parents[1]))
 from migration.verificacion_posterior import verificar_indices
 
 TARGET = 'bigcluster-langgraph'
-PUBLIC_ENV = {k:v for k,v in os.environ.items() if not k.startswith(('OLA10_', 'TF_', 'MONGODB_'))}
+ATLAS_MODES = ('--prepare-empty-atlas', '--inventario', '--verificar', '--rf33')
+PUBLIC_ENV = {k: os.environ[k] for k in (
+    'PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'APPDATA', 'LOCALAPPDATA',
+    'USERPROFILE', 'PATHEXT', 'SYSTEMDRIVE', 'HOME') if k in os.environ}
 
 
 def require(value, reason: str):
@@ -165,7 +168,7 @@ def _removal_fixture(customer):
     now = datetime.now(UTC)
     # Respaldo TTL por si la conexión se interrumpe antes de la limpieza explícita.
     expiration = now + timedelta(minutes=30)
-    session = {'_id':sid,'metadata':{'principal_name':'ensayo-borrado','customer_id':customer},
+    session = {'_id':sid,'metadata':{'principal_name':'ensayo-rf33-'+sid,'customer_id':customer},
                'created_at':now,'expires_at':expiration,'event_version':Int64(1),'last_seq':Int64(1)}
     event = {'_id':str(uuid.uuid4()),'session_id':sid,'seq':Int64(1),'timestamp':now,
              'event_type':'TURN_CANCELLED','metadata':{'turn_id':turn},'payload':{},'expires_at':expiration}
@@ -189,11 +192,38 @@ def customer_removal(db):
     """Probar en el Atlas de ensayo el plan de filtros de eliminarDatosDeCliente."""
     plan = json.loads(subprocess.check_output(
         ['node', str(HERE/'modelo.cjs'), '--rf33'], env=PUBLIC_ENV))
-    first = Int64(1 + uuid.uuid4().int % (2**63 - 2))
+    # Limitar el plan antes de ejecutar siquiera una consulta de selección.
+    by_customer = {'metadata.customer_id': '@cliente'}
+    by_session = {'session_id': {'$in': '@sesiones'}}
+    require(plan == {'select': by_customer, 'deletes': [
+        ['memorias', 'customer_memory', by_customer],
+        ['ejecuciones', 'agent_execution', by_session],
+        ['eventos', 'session_event', by_session],
+        ['sesiones', 'session', {'_id': {'$in': '@sesiones'}}],
+    ]}, 'RF-33: plan inesperado')
+    # Pares disjuntos de enteros BSON positivos en la parte alta de Int64.
+    first = Int64(2**62 + 2 * (uuid.uuid4().int % 2**61))
+    second = Int64(first + 1)
     own = [_removal_fixture(first), _removal_fixture(first)]
-    other = _removal_fixture(Int64(first + 1))
+    other = _removal_fixture(second)
     batches = [*own, other]
-    require([name for _, name, _ in plan['deletes']] == list(own[0]), 'RF-33: plan incompleto')
+    ids = {name: [rows[name]['_id'] for rows in batches] for name in own[0]}
+    require(len({key for keys in ids.values() for key in keys}) == 12, 'RF-33: UUID repetido')
+    sessions = ids['session']
+    selectors = [(name, '_id', keys) for name, keys in ids.items()]
+    selectors.extend([
+        ('session', 'metadata.customer_id', [first, second]),
+        ('customer_memory', 'metadata.customer_id', [first, second]),
+        ('customer_memory', 'metadata.session_id', sessions),
+        ('agent_execution', 'session_id', sessions),
+        ('session_event', 'session_id', sessions),
+    ])
+
+    def check_unused():
+        # También descartar memorias o ejecuciones huérfanas y colisiones del testigo.
+        for name, field, values in selectors:
+            require(db[name].find_one({field: {'$in': values}}, {'_id': 1}, session=tx) is None,
+                    'RF-33: selección inesperada en ' + name)
 
     def bind(value, sessions):
         if isinstance(value, dict):
@@ -213,6 +243,9 @@ def customer_removal(db):
         with tx.start_transaction():
             selected = db['session'].find(bind(plan['select'], []), {'_id': 1}, session=tx)
             sessions = [row['_id'] for row in selected]
+            require(sorted(sessions) == sorted(ids['session'][:expected]),
+                    'RF-33: selección inesperada de sesiones')
+            queries = {}
             for _, name, template in plan['deletes']:
                 query = bind(template, sessions)
                 # Fallar antes de borrar si el filtro selecciona cualquier documento
@@ -222,6 +255,8 @@ def customer_removal(db):
                 require(len(matches) == len(allowed)
                         and all(row['_id'] in allowed and BSON.encode(row) == BSON.encode(allowed[row['_id']])
                                 for row in matches), 'RF-33: selección inesperada en ' + name)
+                queries[name] = query
+            for name, query in queries.items():
                 count = db[name].delete_many(query, session=tx).deleted_count
                 require(count == expected, 'RF-33: recuento incorrecto en ' + name)
                 if abort and name == 'agent_execution':
@@ -229,10 +264,13 @@ def customer_removal(db):
 
     with db.client.start_session() as tx:
         with tx.start_transaction():
+            check_unused()
             for rows in batches:
                 for name, row in rows.items():
                     db[name].insert_one(row, session=tx)
         try:
+            for rows in batches:
+                check(rows, True)
             try:
                 remove(len(own), abort=True)
             except _AbortRemoval:
@@ -251,12 +289,15 @@ def customer_removal(db):
             with tx.start_transaction():
                 for rows in batches:
                     for name, row in rows.items():
-                        db[name].delete_one(row, session=tx)
-            for rows in batches:
-                check(rows, False)
+                        # Un filtro con todos los campos también acepta campos adicionales.
+                        found = db[name].find_one({'_id': row['_id']}, session=tx)
+                        if found is not None and BSON.encode(found) == BSON.encode(row):
+                            db[name].delete_one(row, session=tx)
+            with tx.start_transaction():
+                check_unused()
 
 
-def provision():
+def _destination(rf33):
     """Cruza el host autorizado con la salida del estado Terraform de esta carpeta."""
     config = json.loads(subprocess.check_output(
         ['terraform','output','-json','destino'],cwd=HERE,stderr=subprocess.PIPE,env=PUBLIC_ENV))
@@ -266,19 +307,56 @@ def provision():
             and host==os.environ.get('OLA10_HOST','')
             and re.fullmatch(r'bigcluster-langgraph\.[a-z0-9]+\.mongodb\.net',host),
             'El destino no está autorizado')
+    if rf33:
+        # Solo el vínculo y el estado locales. No llamar a la API de administración.
+        import operator10b as op
+        binding = op.read_binding()
+        require(binding and all(binding[k] == config[k] for k in
+                                ('project_id', 'name', 'cluster_id', 'ensayo')),
+                'RF-33: vínculo incorrecto')
+        resources = op.local_resources()
+        stored = resources[op.ADDRESS]
+        op.check_stored(binding, stored)
+        require(set(resources) == op.RESOURCES and op.tier(stored) == 'M20',
+                'RF-33: se requiere el M20 de ensayo')
+    return config
+
+
+def _rf33_counts(db):
+    names = ('faq', 'policy', 'USUARIO', 'customer_memory', 'agent_execution', 'session_event', 'session')
+    require(set(db.list_collection_names()) == set(names), 'RF-33: inventario inesperado')
+    counts = {name: db[name].count_documents({}, hint='_id_', maxTimeMS=30000) for name in names}
+    counts['active'] = db['agent_execution'].count_documents({'active': True}, maxTimeMS=30000)
+    return counts
+
+
+def provision():
+    mode, = sys.argv[1:]
+    rf33 = mode == '--rf33'
+    require(mode in ATLAS_MODES, 'Modo inválido')
+    config = _destination(rf33)
     password = os.environ.pop('TF_VAR_setup_password')
-    inventario = sys.argv[1:]==['--inventario']
-    verify = sys.argv[1:]==['--verificar']
-    docs = None if inventario or verify else corpus()
-    url = 'mongodb+srv://'+host
+    if rf33:
+        require(password, 'RF-33: falta la credencial de preparación')
+    docs = corpus() if mode == '--prepare-empty-atlas' else None
+    url = 'mongodb+srv://'+config['host']
     with MongoClient(
             url, username='ola10_setup',
             password=password, authSource='admin',
             # También limitar una lectura de metadatos cuando el servidor ya está seleccionado.
             serverSelectionTimeoutMS=15000,timeoutMS=45000) as dst:
-        if verify:
+        if rf33:
+            db = dst['wellmart']
+            before = _rf33_counts(db)
+            require(before['active'] == 0, 'RF-33: hay ejecuciones activas')
+            customer_removal(db)
+            after = _rf33_counts(db)
+            require(before == after, 'RF-33: cambió el inventario')
+            require(_destination(True) == config, 'RF-33: cambió el destino')
+            return {'rf33': 'OK', 'before': before, 'after': after}
+        if mode == '--verificar':
             return verify_existing(dst['wellmart'],manifest())
-        if inventario:
+        if mode == '--inventario':
             dest=dst['wellmart']
             counts={n:dest[n].count_documents({},hint='_id_',maxTimeMS=30000) for n in manifest()}
             active=dest.agent_execution.count_documents({'active':True},maxTimeMS=30000)
@@ -289,8 +367,7 @@ def provision():
         return copy(docs,dst['wellmart'],manifest())
 
 
-if __name__=='__main__':
-    logging.disable(logging.CRITICAL)
+def main():
     if sys.argv[1:]==['--corpus']:
         docs=corpus()
         for name,rows in docs.items():
@@ -300,10 +377,13 @@ if __name__=='__main__':
         print('Definiciones:',len(models),'índices ordinarios sin _id:',
               sum(len(v['indexes']) for v in models.values()),
               'de búsqueda:',sum(len(v['search']) for v in models.values()))
-    elif sys.argv[1:] in (['--prepare-empty-atlas'],['--inventario'],['--verificar']):
+    elif len(sys.argv) == 2 and sys.argv[1] in ATLAS_MODES:
         try:
-            print(provision())
+            result = provision()
+            print(json.dumps(result, sort_keys=True) if sys.argv[1:] == ['--rf33'] else result)
         except Exception as exc:
+            if sys.argv[1:] == ['--rf33']:
+                sys.exit('RF-33: fallo de validación o ejecución')
             import traceback
             for frame in traceback.extract_tb(exc.__traceback__):
                 print(f'File "{frame.filename}", line {frame.lineno}',file=sys.stderr)
@@ -313,4 +393,9 @@ if __name__=='__main__':
                     'configuration','not allowed','initializ','feature','not ready') if k in cause]
             sys.exit(type(exc).__name__+' code='+str(getattr(exc,'code',0))+' '+' '.join(tags))
     else:
-        sys.exit('Seleccionar --corpus, --manifest, --inventario, --verificar o --prepare-empty-atlas')
+        sys.exit('Seleccionar --corpus, --manifest, --inventario, --verificar, --rf33 o --prepare-empty-atlas')
+
+
+if __name__=='__main__':
+    logging.disable(logging.CRITICAL)
+    main()

@@ -110,8 +110,10 @@ def terminar(p):
 
 
 @contextmanager
-def grafo(cortes=False):
+def grafo(cortes=False, *, demo=False):
     comando=WSL.copy()
+    if demo:
+        comando[-1]=comando[-1].replace("OLA10_PIPE=1 ", "OLA10_PIPE=1 OLA10_DEMO_LOCAL=1 ")
     if cortes:
         comando[-1]=comando[-1].replace('servicio/pipe.py','integracion/cortes.py')
     p=subprocess.Popen(comando,cwd=ROOT,env=base_env(),stdin=subprocess.PIPE,stdout=subprocess.PIPE,
