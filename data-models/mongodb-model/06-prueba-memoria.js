@@ -339,6 +339,14 @@ comprobarM(
 );
 
 print("\nDerecho de eliminación");
+// Solo se prueba el vínculo por sesión. El validador de Atlas se comprueba por separado.
+pm.agent_execution.insertMany([
+  { _id: "ej-propia", session_id: "s1" },
+  { _id: "ej-ajena", session_id: "s2" },
+]);
+function conservaEjecucionAjena() {
+  return pm.agent_execution.countDocuments({ _id: "ej-ajena", session_id: "s2" }) === 1;
+}
 const antesDelFallo = {
   memorias: pm.customer_memory.countDocuments({ "metadata.customer_id": largo(7) }),
   conversaciones: pm.session.countDocuments({ "metadata.customer_id": largo(7) }),
@@ -347,6 +355,7 @@ const antesDelFallo = {
 const mongoDePrueba = pm.getMongo();
 const startSessionOriginal = mongoDePrueba.startSession;
 let codigoFalloBorrado;
+let ejecucionBorradaAntesDelFallo = false;
 try {
   mongoDePrueba.startSession = function () {
     const sesion = startSessionOriginal.call(this);
@@ -354,6 +363,7 @@ try {
     sesion.getDatabase = function (nombre) {
       const baseSesion = getDatabaseOriginal.call(this, nombre);
       baseSesion.session_event.deleteMany = function () {
+        ejecucionBorradaAntesDelFallo = baseSesion.agent_execution.countDocuments({ _id: "ej-propia" }) === 0;
         throw new Error("Fallo provocado a mitad del borrado.");
       };
       return baseSesion;
@@ -366,20 +376,34 @@ try {
 }
 comprobarM(
   "un error a mitad del borrado no elimina nada",
-  codigoFalloBorrado !== 0 &&
+  codigoFalloBorrado !== 0 && ejecucionBorradaAntesDelFallo &&
     pm.customer_memory.countDocuments({ "metadata.customer_id": largo(7) }) === antesDelFallo.memorias &&
     pm.session.countDocuments({ "metadata.customer_id": largo(7) }) === antesDelFallo.conversaciones &&
+    pm.agent_execution.countDocuments({ _id: "ej-propia", session_id: "s1" }) === 1 &&
+    conservaEjecucionAjena() &&
     pm.session_event.countDocuments({ session_id: "s1" }) === antesDelFallo.eventos,
   "la transacción dejó cambios parciales"
 );
 const borrado = eliminarDatosDeCliente(pm, 7);
-comprobarM("borra memorias, conversaciones y eventos del cliente", borrado.memorias === 4 && borrado.sesiones === 1 && borrado.eventos === 7, JSON.stringify(borrado));
-comprobarM("no toca los datos de otros clientes", pm.customer_memory.countDocuments({ "metadata.customer_id": largo(8) }) === 1 && pm.session.countDocuments({ _id: { $in: ["s2", "s3"] } }) === 2, "borró de más");
+comprobarM(
+  "borra memorias, conversaciones, eventos y ejecuciones del cliente",
+  borrado.memorias === 4 && borrado.sesiones === 1 && borrado.eventos === 7 &&
+    borrado.ejecuciones === 1 && pm.agent_execution.countDocuments({ session_id: "s1" }) === 0,
+  JSON.stringify(borrado)
+);
+comprobarM(
+  "no toca los datos de otros clientes",
+  pm.customer_memory.countDocuments({ "metadata.customer_id": largo(8) }) === 1 &&
+    pm.session.countDocuments({ _id: { $in: ["s2", "s3"] } }) === 2 && conservaEjecucionAjena(),
+  "borró de más"
+);
 comprobarM("el cliente eliminado ya no aparece en la búsqueda", esperarM(() => memoriasRelevantes(pm, 7, vectorTema("envio", 9), 5).toArray().length === 0, 120), "sigue apareciendo");
 const borradoRepetido = eliminarDatosDeCliente(pm, 7);
 comprobarM(
   "repetir el borrado no falla ni toca a otro cliente",
-  borradoRepetido.memorias === 0 && borradoRepetido.sesiones === 0 && borradoRepetido.eventos === 0 && pm.customer_memory.countDocuments({ "metadata.customer_id": largo(8) }) === 1,
+  borradoRepetido.memorias === 0 && borradoRepetido.sesiones === 0 && borradoRepetido.eventos === 0 &&
+    borradoRepetido.ejecuciones === 0 && conservaEjecucionAjena() &&
+    pm.customer_memory.countDocuments({ "metadata.customer_id": largo(8) }) === 1,
   JSON.stringify(borradoRepetido)
 );
 

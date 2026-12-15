@@ -1,0 +1,62 @@
+{
+  "primera": {
+    "completa": false,
+    "etapa": 2,
+    "consumo": {
+      "llamadas": 2,
+      "tokensEntrada": 18500,
+      "tokensSalida": 1741,
+      "costoUsd": "0.108820"
+    }
+  },
+  "segunda": {
+    "completa": true,
+    "bancoUsd": "3.683796",
+    "controles": {
+      "ok": true,
+      "etapa": 9,
+      "linea_fallo": 0,
+      "cita": true,
+      "abstencion": true,
+      "preferencia_aprobada": true,
+      "memoria_recuperada": true,
+      "pedido_propio": true,
+      "denegacion": true,
+      "reenvio": true,
+      "presupuesto": true,
+      "consumo_confirmado": true,
+      "saludos": 4,
+      "rondas": 6,
+      "llamadas": 10,
+      "herramientas": 2,
+      "turnos": 5,
+      "cierres": 4,
+      "rondas_documental": 1,
+      "rondas_abstencion": 1,
+      "rondas_preferencia": 1,
+      "rondas_pedido": 2,
+      "rondas_denegacion": 1
+    },
+    "consumo": {
+      "llamadas": 10,
+      "tokensEntrada": 106471,
+      "tokensSalida": 4107,
+      "costoUsd": "0.508024"
+    }
+  },
+  "cotejo": {
+    "diferencias": {},
+    "ejecuciones": 36,
+    "estados": {
+      "COMPLETED": 36
+    },
+    "interrumpidas_sin_pregunta": 0,
+    "motivos": {},
+    "motores": {
+      "langgraph": 36
+    },
+    "pares": 36,
+    "sesiones": 34
+  },
+  "estimadoTotalInferenciaUsd": "7.995676"
+}

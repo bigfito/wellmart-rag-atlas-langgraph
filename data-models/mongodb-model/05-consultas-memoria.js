@@ -477,6 +477,7 @@ function eliminarDatosDeCliente(base, clienteId) {
     const sesiones = b.session.find({ "metadata.customer_id": id }, { _id: 1 }).toArray().map((s) => s._id);
     return {
       memorias: b.customer_memory.deleteMany({ "metadata.customer_id": id }).deletedCount,
+      ejecuciones: b.agent_execution.deleteMany({ session_id: { $in: sesiones } }).deletedCount,
       eventos: b.session_event.deleteMany({ session_id: { $in: sesiones } }).deletedCount,
       sesiones: b.session.deleteMany({ _id: { $in: sesiones } }).deletedCount,
     };

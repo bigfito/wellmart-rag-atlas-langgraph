@@ -43,7 +43,7 @@ final class RejuzgarEvaluacion {
         }
     }
 
-    private record Contenedor(List<Entrada> entradas) {
+    private record Contenedor(List<Entrada> entradas, Corrida10G origen10G) {
     }
 
     static Path archivoReal() {
@@ -57,7 +57,7 @@ final class RejuzgarEvaluacion {
     static void guardar(Path archivo, List<Entrada> entradas) throws IOException {
         Files.createDirectories(archivo.getParent());
         Files.writeString(archivo, JSON.writerWithDefaultPrettyPrinter()
-                .writeValueAsString(new Contenedor(entradas)), StandardCharsets.UTF_8);
+                .writeValueAsString(new Contenedor(entradas, Corrida10G.actual("real"))), StandardCharsets.UTF_8);
     }
 
     static InformeEvaluacion ejecutar(
@@ -96,6 +96,7 @@ final class RejuzgarEvaluacion {
             JuezEvaluacion.Resultado veredicto = fallo || sinFrases
                     ? new JuezEvaluacion.Resultado(List.of(), false)
                     : juez.juzgarDatos(entrada.datos());
+            if (!simulado) Presupuesto10G.verificar(medidor);
             ChatModelMedidor.Tokens tokens = medidor.entre(antes);
             BigDecimal costo = simulado ? BigDecimal.ZERO : configuracion.costo(tokens.entrada(), tokens.salida());
             EvaluadorRespuesta.Resultado evaluacion = EvaluadorRespuesta.evaluar(new EvaluadorRespuesta.Entrada(
@@ -127,9 +128,9 @@ final class RejuzgarEvaluacion {
         int aciertos = (int) evaluaciones.stream().filter(EvaluadorRespuesta.Resultado::acierto).count();
         InformeEvaluacion informe = new InformeEvaluacion(
                 "rejuzgar", resultado, conjunto.preguntas().size(), seleccion.size(), 0, aciertos,
-                Map.of(), detalles, InformeEvaluacion.ResumenFrases.de(detalles), muestras.stream().limit(5).toList(),
+                Map.of(), detalles, InformeEvaluacion.ResumenFrases.de(detalles), EvaluacionAplicacion.muestrasDistintas(muestras),
                 tokensEntrada, tokensSalida, costoTotal,
-                configuracion.costoEstimadoPorLlamada().multiply(BigDecimal.valueOf(seleccion.size())));
+                Presupuesto10G.estimar(seleccion, configuracion, true).usd());
         informe.escribir();
         System.out.printf(java.util.Locale.ROOT,
                 "Resultado rejuzgar: %s; aciertos=%d; omitidas=0; tokens=%d/%d; costo=$%s USD.%n",

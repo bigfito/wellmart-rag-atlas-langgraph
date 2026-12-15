@@ -125,15 +125,40 @@ Las marcas indican comprobaciones locales con modelo simulado. El [seguimiento d
 
 El modelo entrega datos estructurados. Una cifra sin respaldo puede invalidar toda la respuesta. Para evitar que el operador comunique información que después haya que retirar, se conserva la entrega completa de RF-51 tras la comprobación de RF-08. Se excluyen el envío parcial de texto, `RESPONSE_STARTED`, `RESPONSE_CHUNK` y el razonamiento del modelo.
 
-RF-10 sigue siendo el único rastro guardado. Quedan fuera HTTPS local (RF-40), las consultas de ventas u otros datos no disponibles y los cambios destinados a reducir la latencia.
+RF-10 conserva el rastro de la respuesta. La secuencia de actividades SSE permanece en memoria. Quedan fuera HTTPS local (RF-40), las consultas de ventas u otros datos no disponibles y los cambios destinados a reducir la latencia.
+
+### Recuperación por perfil
+
+El [controlador](../src/main/java/cloud/bigfito/rag/controller/conversacion/ConversacionController.java)
+busca primero `executionId` en la JVM. Si falta la entrada local, el perfil determina cómo
+recuperar el resultado. Se exige una sesión autenticada con el operador, el cliente
+y la conversación activa correspondientes.
+
+- **`atlas` o `local` sin `ola10`.** La sesión HTTP conserva hasta 20 referencias de
+  envíos recientes. Si encuentra la ejecución entre ellas, Java puede recuperar el
+  turno guardado por `turnId`. Si pierde también la referencia, el seguimiento puede devolver 404.
+- **`atlas,ola10` con `java` o `langgraph`.** Java busca en
+  [`agent_execution`](../data-models/mongodb-model/MODELO-MEMORIA-MONGODB.md#ejecuciones-en-atlasola10)
+  por ejecución y sesión vigente, verifica la titularidad y recupera el desenlace.
+  La vista del turno procede de la bitácora cuando existe. Una interrupción anterior
+  a la escritura de la pregunta puede dejar un fallo sin turno visible.
+
+Tras un reinicio hay que restablecer el acceso y el contexto de la conversación.
+El resultado persistido puede seguir disponible aunque se haya perdido la secuencia SSE.
+Si `/eventos` devuelve 410, consulta `GET /home/ejecuciones/{executionId}` sin reenviar la
+pregunta. `Last-Event-ID` solo permite reanudar eventos que aún estén en memoria.
+
+La [admisión de la ola 10](../src/main/java/cloud/bigfito/rag/service/ejecucion/AdmisionDurable.java)
+requiere **una sola JVM propietaria por entorno**. Al recuperar una reserva huérfana,
+Java concilia el estado sin repetir el modelo ni las herramientas. El caso I9 de
+[10F](../langgraph/10F.md#veredicto-de-integración) verificó el cambio de motor con
+proveedor simulado. Los [resultados de 8H](../migration/8H-VERIFICACION.md) corresponden al perfil anterior.
 
 ## Implementación y comprobaciones
 
 - [ServicioEjecucionAgente](../src/main/java/cloud/bigfito/rag/service/actividad/ServicioEjecucionAgente.java)
   conserva hasta 128 eventos por ejecución durante el trabajo y hasta tres minutos después.
   Los índices tienen un límite de 48 entradas que puede superarse mientras todas estén activas.
-  Las referencias de los 20 envíos recientes de la sesión permiten recuperar por `turnId`
-  el resultado persistido tras retirar una ejecución del índice.
 - [ConversacionController](../src/main/java/cloud/bigfito/rag/controller/conversacion/ConversacionController.java)
   mantiene el POST clásico. [chat.js](../src/main/resources/static/js/chat.js) controla la vista
   compacta, los pasos, la cancelación y la reconexión de [home.html](../src/main/resources/templates/home.html).

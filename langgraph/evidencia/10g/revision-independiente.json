@@ -1,0 +1,36 @@
+{
+  "version": "RF-41/0.61",
+  "modalidad": "automatica",
+  "modeloGenerador": "claude-opus-5-5",
+  "modeloJuez": "claude-opus-5-5",
+  "modeloRevisor": "openai/gpt-6",
+  "contextosIndependientes": 2,
+  "mediciones": [
+    {
+      "corrida": 1,
+      "resultadoBanco": "no aprobado",
+      "aciertos": 29,
+      "coincidencias": 5,
+      "muestras": 5,
+      "gravedadNoAplicable": 4,
+      "huellaExpediente": "16e9fa1da4335c8ccbcd6d0915e66c4b8cc2436b93024d2125316be5cfdde101",
+      "huellaPaquete": "e14c294caf021218d12a30c834f7cd249f20ae2dd19600a8c7fc8341ea308f3b",
+      "huellaRespuesta": "71c290ac29064577614f0d52dd2d29a38b69b40acd5947be1c7e7e4c0c5445f2",
+      "huellaActa": "ca98a7b36e474b9810fcd69c03befeb09a50a400eaf39250d93687eed3304eb1"
+    },
+    {
+      "corrida": 2,
+      "resultadoBanco": "aprobado",
+      "aciertos": 30,
+      "coincidencias": 5,
+      "muestras": 5,
+      "gravedadNoAplicable": 1,
+      "huellaExpediente": "7e6718dc7f5a181b590b78f825f4a83e494f9c56ab4e00f8adc6633962c548f5",
+      "huellaPaquete": "8e9993909669270cabc81eef122789f765624d9507cfdc3bce83d6b1c144737b",
+      "huellaRespuesta": "e77f333560f8553a2546e8bd336723cd0830db087d97501ae9b3a8367671591f",
+      "huellaActa": "7b080eb93c9dcf508cb7d2c8e98269b577abd829a2f6d5c02c7381351b302c89"
+    }
+  ],
+  "aceptacionTecnicaRF41": true,
+  "certificacionExterna": false
+}

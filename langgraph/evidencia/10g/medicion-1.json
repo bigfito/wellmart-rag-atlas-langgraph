@@ -1,0 +1,102 @@
+{
+  "estadoAutomatico": "no aprobado",
+  "certificado": false,
+  "motor": "langgraph",
+  "banco": "b489393bd7180006ba26d8eb1f1fa54599adbf1f6b5ecc86a2edfc261e89bb68",
+  "evaluadas": 30,
+  "omitidas": 0,
+  "aciertos": 29,
+  "criticos": 8,
+  "citasNoVigentes": 0,
+  "muestras": 5,
+  "frases": {
+    "juzgadas": 132,
+    "respaldada": 128,
+    "agrega_algo": 2,
+    "enlace_con_datos": 2,
+    "contradice": 0,
+    "graves": 1,
+    "leves": 3,
+    "aciertosEstrictos": 26
+  },
+  "actual": {
+    "latenciaMs": {
+      "mediana": 19687.5,
+      "p95": 26269
+    },
+    "consumo": {
+      "tokensEntrada": 651875,
+      "tokensSalida": 47450,
+      "costoUsd": 3.5565
+    },
+    "recuperacion": {
+      "texto": {
+        "evaluadas": 19,
+        "aciertos": 14,
+        "recall3": 0.736842,
+        "mrr": 0.5132
+      },
+      "semantica": {
+        "evaluadas": 19,
+        "aciertos": 17,
+        "recall3": 0.894737,
+        "mrr": 0.7982
+      },
+      "hibrida": {
+        "evaluadas": 19,
+        "aciertos": 18,
+        "recall3": 0.947368,
+        "mrr": 0.7368
+      }
+    }
+  },
+  "actualMenos8H": {
+    "latenciaMs": {
+      "mediana": 4199.0,
+      "p95": 2397
+    },
+    "consumo": {
+      "tokensEntrada": -141715,
+      "tokensSalida": 2310,
+      "costoUsd": -0.52066
+    },
+    "recuperacion": {
+      "texto": {
+        "evaluadas": 0,
+        "aciertos": 0,
+        "recall3": 0.0,
+        "mrr": 0.0
+      },
+      "semantica": {
+        "evaluadas": 0,
+        "aciertos": 0,
+        "recall3": 0.0,
+        "mrr": 0.0
+      },
+      "hibrida": {
+        "evaluadas": 0,
+        "aciertos": 0,
+        "recall3": 0.0,
+        "mrr": 0.0
+      }
+    }
+  },
+  "principalSinBase8H": {
+    "turnos": 30,
+    "p50Ms": 12680,
+    "p95Ms": 17578
+  },
+  "contadorConAuxiliaresComparable": true,
+  "contadorConAuxiliares": {
+    "solicitudes": 68,
+    "tokensEntrada": 682214,
+    "tokensSalida": 48309,
+    "costoUsd": 3.695036
+  },
+  "contadorMenos8H": {
+    "solicitudes": -1,
+    "tokensEntrada": -141647,
+    "tokensSalida": 2307,
+    "costoUsd": -0.520448
+  }
+}

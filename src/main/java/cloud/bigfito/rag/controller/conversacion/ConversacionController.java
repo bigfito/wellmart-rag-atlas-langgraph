@@ -907,12 +907,29 @@ public class ConversacionController {
             }
 
             var sesionActiva = memoriaService.asegurarConversacionConIdReservado(conversacionId, operador, clienteId);
+            if (ejecuciones != null && ejecuciones.usaAdmisionDurable()) {
+                var actual = ejecuciones.formulario(operador, clienteId, sesionActiva.id(), consultaLimpia, modalidad, clave);
+                var vista = actual.resultado() != null ? actual.resultado() : turnoGuardado(actual);
+                if (vista == null) {
+                    response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
+                    model.addAttribute(ERROR_CONEXION, AVISO_DESCONECTADO);
+                    model.addAttribute("formulario", new FormularioConsulta(consulta, modalidad.codigo()));
+                    return "home";
+                }
+                guardarEnvio(session, clave, new EnvioReciente(vista, actual.referencia(), actual.turnId()));
+                var anteriores = memoriaService.listarTurnosDeConversacion(sesionActiva.id(), zonaHoraria);
+                publicarTurnosEnModelo(model, anteriores.isEmpty() ? List.of(vista) : anteriores, vista, sesionActiva.id());
+                publicarConexionAgente(model, conversacionId);
+                model.addAttribute("formulario", new FormularioConsulta(vista.esFalloModelo() ? consulta : "", modalidad.codigo()));
+                model.addAttribute("envioId", UUID.randomUUID().toString());
+                return "home";
+            }
             memoriaService.asignarTituloSiFalta(sesionActiva.id(), consultaLimpia);
 
             String turnId = UUID.randomUUID().toString();
             java.util.concurrent.atomic.AtomicReference<RespuestaCopiloto> respuestaRef = new java.util.concurrent.atomic.AtomicReference<>();
             cloud.bigfito.rag.service.actividad.ActividadTurno.ejecutar(
-                    cloud.bigfito.rag.service.actividad.NotificadorActividad.NULO, turnId,
+                    new cloud.bigfito.rag.service.actividad.NotificadorActividad() {}, turnId,
                     () -> respuestaRef.set(copilotoService.responder(
                             consultaLimpia, modalidad, clienteId, sesionActiva.id())));
             RespuestaCopiloto respuesta = respuestaRef.get();
@@ -933,6 +950,10 @@ public class ConversacionController {
                     : "";
             model.addAttribute("formulario", new FormularioConsulta(textoEnCaja, modalidad.codigo()));
             model.addAttribute("envioId", UUID.randomUUID().toString());
+        } catch (ExcepcionTurnoEnCurso ocupado) {
+            response.setStatus(HttpStatus.CONFLICT.value());
+            model.addAttribute("avisoConcurrencia", ExcepcionTurnoEnCurso.MENSAJE_OPERADOR);
+            model.addAttribute("formulario", new FormularioConsulta(consulta, modalidad.codigo()));
         } catch (RuntimeException ex) {
             publicarFalloDeConocimiento(model, consulta, modalidad, conversacionId, ex);
         } finally {
@@ -1142,7 +1163,7 @@ public class ConversacionController {
         if (ejecuciones == null) {
             return null;
         }
-        if (reciente != null && reciente.referencia() != null) {
+        if (!ejecuciones.usaAdmisionDurable() && reciente != null && reciente.referencia() != null) {
             return ejecuciones.recuperar(reciente.referencia());
         }
         return ejecuciones.buscarPorClave(clave);
@@ -1155,6 +1176,11 @@ public class ConversacionController {
         var existente = ejecuciones.buscar(executionId);
         if (existente != null) {
             return existente;
+        }
+        if (ejecuciones.usaAdmisionDurable()) {
+            String activa = conversacionDeSesion(session);
+            return activa == null ? null : ejecuciones.recuperarDurable(
+                    resolverOperadorActual(), clienteDeSesion(session), activa, executionId);
         }
         synchronized (WebUtils.getSessionMutex(session)) {
             if (session.getAttribute(ENVIOS_RECIENTES_SESION) instanceof Map<?, ?> envios) {

@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 
 import cloud.bigfito.rag.service.actividad.ActividadTurno;
 import cloud.bigfito.rag.service.actividad.NotificadorActividad;
+import cloud.bigfito.rag.service.copiloto.PermisoTurnoJava;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.model.ToolContext;
@@ -47,6 +48,11 @@ public class EjecutorHerramientas {
         return contexto.getContext().get(CLIENTE_ID) instanceof Long id ? id : null;
     }
 
+    /** El ciclo explícito consulta el mismo contador que consume cada herramienta. */
+    public int intentos(ToolContext contexto) {
+        return ((ContadorHerramientas) contexto.getContext().get(CONTADOR)).intentos();
+    }
+
     public ResultadoHerramienta ejecutar(
             ToolContext contexto,
             String nombre,
@@ -62,6 +68,7 @@ public class EjecutorHerramientas {
         NotificadorActividad actividad = ActividadTurno.actual();
         actividad.iniciar("order_tool", "Consultando pedidos o productos");
         try {
+            PermisoTurnoJava.comprobar();
             ResultadoHerramienta resultado = consulta.get();
             if ("ERROR".equals(resultado.estado())) {
                 registro(contexto).registrarFallo(nombre);
@@ -74,7 +81,7 @@ public class EjecutorHerramientas {
         } catch (DataAccessException ex) {
             registro(contexto).registrarFallo(nombre);
             actividad.fallar("order_tool", "No se pudo consultar pedidos o productos");
-            log.error("Fallo controlado en herramienta {}: {}", nombre, ex.getMessage());
+            log.error("Fallo de herramienta (DATA_ACCESS, {}, {})", nombre, ex.getClass().getSimpleName());
             return ResultadoHerramienta.error();
         }
     }

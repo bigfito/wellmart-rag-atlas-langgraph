@@ -1,0 +1,1777 @@
+# Registro de fase
+
+```json
+{
+  "project": "wellmart-roc-atlas",
+  "phase": "10H · RF-41 con revisión independiente y cierre técnico de la ola 10",
+  "threshold": 3,
+  "stop": null,
+  "tasks": [
+    {
+      "id": "R0",
+      "description": "Reconciliar la autorización B y el corte de 10G",
+      "depends": [],
+      "criteria": [
+        {
+          "criterion": "Reconciliar la autorización B y el corte de 10G",
+          "method": "Plan, registro anterior, huellas, documento base y evidencia privada",
+          "result": "PASS",
+          "evidence": "Autorización expresa para alternativa B, nueva condición de V10. Revisión previa 05252f9-0c1af3e9c2bcb69b coincidente. Dos expedientes de cinco muestras. La primera medición sigue no aprobada. El acta manual de la segunda coincide con su plantilla vacía.",
+          "revision": "05252f9-b1c5eba4194bde69"
+        }
+      ],
+      "attempts": [],
+      "commits": [
+        "05252f9"
+      ],
+      "status": "COMPLETED",
+      "lastAction": "Autorización expresa para alternativa B, nueva condición de V10. Revisión previa 05252f9-0c1af3e9c2bcb69b coincidente. Dos expedientes de cinco muestras. La primera medición sigue no aprobada. El acta manual de la segunda coincide con su plantilla vacía.",
+      "issues": []
+    },
+    {
+      "id": "R1",
+      "description": "Formalizar RF-41 en documento base, matriz y criterios de aceptación",
+      "depends": [
+        "R0"
+      ],
+      "criteria": [
+        {
+          "criterion": "Formalizar RF-41 en documento base, matriz y criterios de aceptación",
+          "method": "Verificar histórico, 68 RF, umbrales y las dos vías de revisión",
+          "result": "PASS",
+          "evidence": "RF-41 v0.61 formalizado en el DOCX y matriz. Verificación OOXML y 68 requisitos, 12 figuras y 85 páginas. Revisión visual de las cinco páginas modificadas.",
+          "revision": "05252f9-b1c5eba4194bde69"
+        }
+      ],
+      "attempts": [],
+      "commits": [
+        "05252f9"
+      ],
+      "status": "COMPLETED",
+      "lastAction": "RF-41 v0.61 formalizado en el DOCX y matriz. Verificación OOXML y 68 requisitos, 12 figuras y 85 páginas. Revisión visual de las cinco páginas modificadas.",
+      "issues": []
+    },
+    {
+      "id": "R2",
+      "description": "Implementar verificación de revisión automática y compatibilidad manual",
+      "depends": [
+        "R0"
+      ],
+      "criteria": [
+        {
+          "criterion": "Implementar verificación de revisión automática y compatibilidad manual",
+          "method": "Pruebas positivas, alteraciones, identidad de modelos, evidencia y dictámenes discrepantes",
+          "result": "PASS",
+          "evidence": "61 pruebas del paquete de evaluación, incluidas nueve de revisión independiente. Rechazo de alteraciones, resultado insuficiente, mismo modelo, veredicto discrepante e intento no aprobado. Plantilla manual conservada y preexistente compatible.",
+          "revision": "05252f9-b1c5eba4194bde69"
+        }
+      ],
+      "attempts": [
+        {
+          "problem": "R2-plantilla-manual",
+          "signature": "test_respaldo_especifico_sin_exponer_eventos_ni_identidad detectó referencia de memoria en la plantilla extendida",
+          "change": "Vincular la referencia mediante huella, sin copiar el identificador en HTML",
+          "outcome": "61/61 pruebas del paquete de evaluación pasan, incluida privacidad del formulario",
+          "progress": true
+        }
+      ],
+      "commits": [
+        "05252f9"
+      ],
+      "status": "COMPLETED",
+      "lastAction": "61 pruebas del paquete de evaluación, incluidas nueve de revisión independiente. Rechazo de alteraciones, resultado insuficiente, mismo modelo, veredicto discrepante e intento no aprobado. Plantilla manual conservada y preexistente compatible.",
+      "issues": []
+    },
+    {
+      "id": "R3",
+      "description": "Evaluar sin ver el juicio original las cinco muestras de cada ejecución",
+      "depends": [
+        "R0"
+      ],
+      "criteria": [
+        {
+          "criterion": "Evaluar sin ver el juicio original las cinco muestras de cada ejecución",
+          "method": "Dos contextos nuevos del segundo modelo y evidencia aislada por muestra",
+          "result": "PASS",
+          "evidence": "Dos subagentes Codex con contexto nuevo y sin herramientas recibieron cinco muestras cada uno. Se preservaron los dos JSON de respuesta y se comprobó la correspondencia entre los lotes originales. Cotejo de 5/5 por corrida y pruebas negativas superadas.",
+          "revision": "05252f9-b1c5eba4194bde69"
+        }
+      ],
+      "attempts": [
+        {
+          "problem": "R3-gravedad",
+          "signature": "5 de 10 diferencias formales por gravedad leve junto a respaldada",
+          "change": "Alinear la gravedad efectiva con EvaluadorRespuesta.Veredicto en Java y conservar ambos valores brutos",
+          "outcome": "Diez coincidencias de categoría y gravedad aplicable. No se cambiaron entradas ni veredictos.",
+          "progress": true
+        }
+      ],
+      "commits": [
+        "05252f9"
+      ],
+      "status": "COMPLETED",
+      "lastAction": "Dos subagentes Codex con contexto nuevo y sin herramientas recibieron cinco muestras cada uno. Se preservaron los dos JSON de respuesta y se comprobó la correspondencia entre los lotes originales. Cotejo de 5/5 por corrida y pruebas negativas superadas.",
+      "issues": []
+    },
+    {
+      "id": "V10",
+      "description": "Comprobar actas, coincidencia y aceptación independiente de la segunda ejecución",
+      "depends": [
+        "R1",
+        "R2",
+        "R3"
+      ],
+      "criteria": [
+        {
+          "criterion": "Comprobar actas, coincidencia y aceptación independiente de la segunda ejecución",
+          "method": "Cotejar cuatro documentos por corrida, dos actas separadas y comparar con 8H sin cambiar resultados",
+          "result": "PASS",
+          "evidence": "Dos actas independientes verificadas con el subcomando banco.cierre y sus huellas. Coincidencias 5/5 y 5/5. Primera no aprobada. Segunda aceptada técnicamente bajo RF-41 v0.61 con 30/30, 9/9 críticos y cero citas vencidas. Se conservaron 28 archivos privados ignorados por Git.",
+          "revision": "05252f9-b1c5eba4194bde69"
+        }
+      ],
+      "attempts": [],
+      "commits": [
+        "05252f9"
+      ],
+      "status": "COMPLETED",
+      "lastAction": "Dos actas independientes verificadas con el subcomando banco.cierre y sus huellas. Coincidencias 5/5 y 5/5. Primera no aprobada. Segunda aceptada técnicamente bajo RF-41 v0.61 con 30/30, 9/9 críticos y cero citas vencidas. Se conservaron 28 archivos privados ignorados por Git.",
+      "issues": []
+    },
+    {
+      "id": "R4",
+      "description": "Actualizar entrega local, diagramas y guías",
+      "depends": [
+        "V10"
+      ],
+      "criteria": [
+        {
+          "criterion": "Actualizar entrega local, diagramas y guías",
+          "method": "Vincular informe, verificar estado de las dos mediciones y privacidad",
+          "result": "PASS",
+          "evidence": "Informe 10H, plan, visor, matriz, README y guías concordantes. Diez pruebas del visor correctas. Se verificaron 1009 enlaces locales y 118 artefactos de entrega sin coincidencias con los patrones de credenciales revisados. Git excluye los 28 archivos privados de 10G.",
+          "revision": "05252f9-b1c5eba4194bde69"
+        }
+      ],
+      "attempts": [
+        {
+          "problem": "R4-enlace",
+          "signature": "El visor remitía al informe antes de su creación.",
+          "change": "Añadir 10H-CIERRE.md, actualizar el estado de aceptación y comprobar el agregado.",
+          "outcome": "10/10 pruebas de diagramas y visor. Destinos locales de 1009 enlaces revisados.",
+          "progress": true
+        }
+      ],
+      "commits": [
+        "05252f9"
+      ],
+      "status": "COMPLETED",
+      "lastAction": "Informe 10H, plan, visor, matriz, README y guías concordantes. Diez pruebas del visor correctas. Se verificaron 1009 enlaces locales y 118 artefactos de entrega sin coincidencias con los patrones de credenciales revisados. Git excluye los 28 archivos privados de 10G.",
+      "issues": []
+    },
+    {
+      "id": "V12",
+      "description": "Comprobar el cierre técnico de 10H sin publicación",
+      "depends": [
+        "V10",
+        "R4"
+      ],
+      "criteria": [
+        {
+          "criterion": "Comprobar el cierre técnico de 10H sin publicación",
+          "method": "Regresión local, documentos, historial y registro final",
+          "result": "PASS",
+          "evidence": "957 pruebas locales correctas. Las dos actas concuerdan con el agregado. Códigos 1 y 0 al verificar cada corrida y 0 al cotejar ambas. git diff --check correcto. Cierre técnico local, sin publicación.",
+          "revision": "05252f9-b1c5eba4194bde69"
+        }
+      ],
+      "attempts": [
+        {
+          "problem": "V12-salida",
+          "signature": "Lectura parcial de la salida con Select-Object -First 1 interrumpió la captura del código de salida.",
+          "change": "Recoger la salida completa antes de mostrarla.",
+          "outcome": "verificar-automatica devolvió 1 y 0 respectivamente. Cotejo conjunto con salida 0.",
+          "progress": true
+        }
+      ],
+      "commits": [
+        "05252f9"
+      ],
+      "status": "COMPLETED",
+      "lastAction": "957 pruebas locales correctas. Las dos actas concuerdan con el agregado. Códigos 1 y 0 al verificar cada corrida y 0 al cotejar ambas. git diff --check correcto. Cierre técnico local, sin publicación.",
+      "issues": []
+    }
+  ],
+  "gates": {
+    "tests": {
+      "result": "PASS",
+      "revision": "05252f9-b1c5eba4194bde69",
+      "evidence": "957 pruebas sin fallos ni omisiones. Surefire 811 en 61 clases, LangGraph 26, integración 32, Terraform 6, evaluación 61, Node 11 y diagramas 10."
+    },
+    "integrations": {
+      "result": "PASS",
+      "revision": "05252f9-b1c5eba4194bde69",
+      "evidence": "Canal real en regresión local. Evidencia conservada de 10G en Atlas, dos rutas web, 36 cierres y retirada comprobada. El cotejo local validó 5/5 muestras de cada sesión."
+    },
+    "documentation": {
+      "result": "PASS",
+      "revision": "05252f9-b1c5eba4194bde69",
+      "evidence": "DOCX v0.61 y matriz con 68 RF, informe 10H y visor actualizados. Enlaces comprobados. Registro de la ventana anterior conservado."
+    },
+    "regressions": {
+      "result": "PASS",
+      "revision": "05252f9-b1c5eba4194bde69",
+      "evidence": "Plantilla manual conservada. Rechazo de expedientes alterados y del intento con fallo crítico. Verificación independiente de la segunda corrida. git diff --check con salida 0."
+    },
+    "defects": {
+      "result": "PASS",
+      "revision": "05252f9-b1c5eba4194bde69",
+      "evidence": "Sin defectos de aceptación abiertos. Corregidos control de gravedad, exposición de la referencia en HTML y enlace del visor. Dos matices leves y mayor latencia documentados en 10H."
+    }
+  },
+  "revision": "05252f9-b1c5eba4194bde69"
+}
+```
+
+## Informe de ejecución de la ola 10
+
+**COMPLETED** · wellmart-roc-atlas · 10H · 15 de diciembre de 2026
+
+Revisión local 05252f9-b1c5eba4194bde69 en la rama codex/ola10-10g. El registro se conserva en docs/implementation/phase-progress.md. La huella incluye cambios locales y archivos nuevos del alcance, excluido este registro.
+
+| Tarea | Criterio | Cambio | Verificación y resultado | Evidencia |
+|---|---|---|---|---|
+| R0 | Reconciliar la autorización B y el corte de 10G | Plan, registro anterior, huellas, documento base y evidencia privada | Autorización expresa para alternativa B, nueva condición de V10. Revisión previa 05252f9-0c1af3e9c2bcb69b coincidente. Dos expedientes de cinco muestras. La primera medición sigue no aprobada. El acta manual de la segunda coincide con su plantilla vacía. | [Plan](../../langgraph/PLAN-LANGGRAPH.md) |
+| R1 | Formalizar RF-41 en documento base, matriz y criterios de aceptación | Verificar histórico, 68 RF, umbrales y las dos vías de revisión | RF-41 v0.61 formalizado en el DOCX y matriz. Verificación OOXML y 68 requisitos, 12 figuras y 85 páginas. Revisión visual de las cinco páginas modificadas. | [RF-41](../wellmart-mongodb-rag-v1.docx) |
+| R2 | Implementar verificación de revisión automática y compatibilidad manual | Pruebas positivas, alteraciones, identidad de modelos, evidencia y dictámenes discrepantes | 61 pruebas del paquete de evaluación, incluidas nueve de revisión independiente. Rechazo de alteraciones, resultado insuficiente, mismo modelo, veredicto discrepante e intento no aprobado. Plantilla manual conservada y preexistente compatible. | [Verificador](../../langgraph/evaluacion/banco/independiente.py) |
+| R3 | Evaluar sin ver el juicio original las cinco muestras de cada ejecución | Dos contextos nuevos del segundo modelo y evidencia aislada por muestra | Dos subagentes Codex con contexto nuevo y sin herramientas recibieron cinco muestras cada uno. Se preservaron los dos JSON de respuesta y se comprobó la correspondencia entre los lotes originales. Cotejo de 5/5 por corrida y pruebas negativas superadas. | [Actas agregadas](../../langgraph/evidencia/10g/revision-independiente.json) |
+| V10 | Comprobar actas, coincidencia y aceptación independiente de la segunda ejecución | Cotejar cuatro documentos por corrida, dos actas separadas y comparar con 8H sin cambiar resultados | Dos actas independientes verificadas con el subcomando banco.cierre y sus huellas. Coincidencias 5/5 y 5/5. Primera no aprobada. Segunda aceptada técnicamente bajo RF-41 v0.61 con 30/30, 9/9 críticos y cero citas vencidas. Se conservaron 28 archivos privados ignorados por Git. | [Cotejo](../../langgraph/evaluacion/banco/cierre.py) |
+| R4 | Actualizar entrega local, diagramas y guías | Vincular informe, verificar estado de las dos mediciones y privacidad | Informe 10H, plan, visor, matriz, README y guías concordantes. Diez pruebas del visor correctas. Se verificaron 1009 enlaces locales y 118 artefactos de entrega sin coincidencias con los patrones de credenciales revisados. Git excluye los 28 archivos privados de 10G. | [Guía](../arquitectura-ola10.md) |
+| V12 | Comprobar el cierre técnico de 10H sin publicación | Regresión local, documentos, historial y registro final | 957 pruebas locales correctas. Las dos actas concuerdan con el agregado. Códigos 1 y 0 al verificar cada corrida y 0 al cotejar ambas. git diff --check correcto. Cierre técnico local, sin publicación. | [Cierre](../../langgraph/10H-CIERRE.md) |
+
+### Cierre
+
+- 957 pruebas sin fallos ni omisiones. Surefire 811 en 61 clases, LangGraph 26, integración 32, Terraform 6, evaluación 61, Node 11 y diagramas 10.
+- Canal real en regresión local. Evidencia conservada de 10G en Atlas, dos rutas web, 36 cierres y retirada comprobada. El cotejo local validó 5/5 muestras de cada sesión.
+- DOCX v0.61 y matriz con 68 RF, informe 10H y visor actualizados. Enlaces comprobados. Registro de la ventana anterior conservado.
+- Plantilla manual conservada. Rechazo de expedientes alterados y del intento con fallo crítico. Verificación independiente de la segunda corrida. git diff --check con salida 0.
+- Sin defectos de aceptación abiertos. Corregidos control de gravedad, exposición de la referencia en HTML y enlace del visor. Dos matices leves y mayor latencia documentados en 10H.
+
+Se utilizó Maven sin conexión con el selector de 10CDE ampliado con `**/evaluacion/*Tests` y el canal habilitado con `-Dola10.canal=true`. Se ejecutaron las pruebas locales de unittest en servicio, integración, Terraform, evaluación y diagramas y node --test para el modelo de Atlas. El [procedimiento del banco](../../langgraph/evaluacion/banco/README.md#revisión-automática-independiente) permite cotejar los expedientes sin aprovisionar infraestructura.
+
+### Continuación
+
+El control de aceptación volvió a rechazar la primera corrida y aceptó la segunda. Se preservan las correcciones y el historial. No queda trabajo técnico obligatorio para esta fase. Mantener privados los expedientes y no limpiar target mientras sean necesarios. No se ha publicado ni certificado externamente la entrega.
+
+## Registro anterior de la ventana 10G
+
+<details><summary>Verificación y tareas al retirar Atlas</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "10G real y cierre de 10H · ventana M20 autorizada por 12 USD",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "V0",
+          "description": "Reconciliar el corte local y autorización",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Reconciliar el corte local y autorización",
+              "method": "Verificar registro, revisión, plan y presupuesto",
+              "result": "PASS",
+              "evidence": "Revisión de preparación local 05252f9-a7b4f108b7e59122 coincide, 888 pruebas previas. Presupuesto total autorizado 12 USD, incluye M20 temporal y proveedor. Sin publicación.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Revisión de preparación local 05252f9-a7b4f108b7e59122 coincide, 888 pruebas previas. Presupuesto total autorizado 12 USD, incluye M20 temporal y proveedor. Sin publicación.",
+          "issues": []
+        },
+        {
+          "id": "V1",
+          "description": "Validar destino, saldo y credenciales en memoria",
+          "depends": [
+            "V0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Validar destino, saldo y credenciales en memoria",
+              "method": "MCP, sesión, tarifas y plan de Terraform",
+              "result": "PASS",
+              "evidence": "Proyecto aislado sin clústeres, capacidades RF41 y demo en memoria, precio publicado de base 0.19 USD/h en Iowa. Plan de cinco altas, cero modificaciones y bajas. M20 inicial por operator10b.deployment.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Proyecto aislado sin clústeres, capacidades RF41 y demo en memoria, precio publicado de base 0.19 USD/h en Iowa. Plan de cinco altas, cero modificaciones y bajas. M20 inicial por operator10b.deployment.",
+          "issues": []
+        },
+        {
+          "id": "V2",
+          "description": "Preparar ensayos web y control de costo",
+          "depends": [
+            "V0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Preparar ensayos web y control de costo",
+              "method": "Pruebas sin proveedor y revisión de aislamiento",
+              "result": "PASS",
+              "evidence": "Demo web con 4 conversaciones y 10 invocaciones como máximo. 11 pruebas de Demostracion10GTests, 9 de test_demo_web, 4 del supervisor, incluido corte de presupuesto. 48 pruebas Python de evaluación en conjunto. El total orientativo para cuatro horas es 8.424 USD.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "V2-doble-modo",
+              "signature": "15 fallos durante la incorporación concurrente del selector de modalidad del formulario",
+              "change": "Actualizar el doble de navegador y comprobar el valor hibrida antes del envío",
+              "outcome": "41/41 pruebas de evaluación y demo en verde",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Demo web con 4 conversaciones y 10 invocaciones como máximo. 11 pruebas de Demostracion10GTests, 9 de test_demo_web, 4 del supervisor, incluido corte de presupuesto. 48 pruebas Python de evaluación en conjunto. El total orientativo para cuatro horas es 8.424 USD.",
+          "issues": []
+        },
+        {
+          "id": "V3",
+          "description": "Preparar aborto transaccional de RF-33",
+          "depends": [
+            "V0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Preparar aborto transaccional de RF-33",
+              "method": "Verificar rollback y separación de datos sintéticos",
+              "result": "PASS",
+              "evidence": "prepare.py customer_removal integrado al crear el corpus. 32/32 pruebas offline incluido test_rf33, 7 casos. Comprobación real en V8.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "prepare.py customer_removal integrado al crear el corpus. 32/32 pruebas offline incluido test_rf33, 7 casos. Comprobación real en V8.",
+          "issues": []
+        },
+        {
+          "id": "V4",
+          "description": "Verificar clon PostgreSQL y entorno local",
+          "depends": [
+            "V0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Verificar clon PostgreSQL y entorno local",
+              "method": "Firma, exclusión, restauración, canal y regresión",
+              "result": "PASS",
+              "evidence": "15 dic 12:31. langgraph/pg/relevo.py, ventana canal y terraform validate con código 0. PostgreSQL del clon detenido y los tres servicios originales sanos. Corpus local verificado.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "15 dic 12:31. langgraph/pg/relevo.py, ventana canal y terraform validate con código 0. PostgreSQL del clon detenido y los tres servicios originales sanos. Corpus local verificado.",
+          "issues": []
+        },
+        {
+          "id": "V5",
+          "description": "Aprovisionar M20 temporal y preparar copia",
+          "depends": [
+            "V1",
+            "V4"
+          ],
+          "criteria": [
+            {
+              "criterion": "Aprovisionar M20 temporal y preparar copia",
+              "method": "Terraform, MCP, corpus, índices y verificación inicial",
+              "result": "PASS",
+              "evidence": "Terraform APPLY_OK y MCP IDLE en GCP Iowa. prepare grafo y prepare verificar con PREPARE_OK. 87 FAQ, 228 políticas incluido control, siete índices listos, 19 ordinarios y tres TTL. Cero ejecuciones activas.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Terraform APPLY_OK y MCP IDLE en GCP Iowa. prepare grafo y prepare verificar con PREPARE_OK. 87 FAQ, 228 políticas incluido control, siete índices listos, 19 ordinarios y tres TTL. Cero ejecuciones activas.",
+          "issues": []
+        },
+        {
+          "id": "V6",
+          "description": "Medir recuperación y ejecutar RF-41 real",
+          "depends": [
+            "V5"
+          ],
+          "criteria": [
+            {
+              "criterion": "Medir recuperación y ejecutar RF-41 real",
+              "method": "JVM en serie, 30 casos y medidor de uso",
+              "result": "PASS",
+              "evidence": "RF41_OK. Comprobadas las cuatro procedencias coincidentes. Segunda medición 30/30, 9/9 críticos, cero citas vencidas y 3.683796 USD incluyendo auxiliares. 28 aciertos estrictos. Evidencias en langgraph/evidencia/10g/medicion-1.json y medicion-2.json. Revisión manual separada en V10.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "V6-Q27",
+              "signature": "Obligación de escalar sin fuente en enlace. Resultado 29/30, 8/9 críticos",
+              "change": "Rechazar afirmaciones de escalamiento obligatorio sin cita y mantener el escalamiento estructurado",
+              "outcome": "811/811 pruebas de regresión Java incluidas las diez nuevas. Falta segunda medición real.",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "RF41_OK. Comprobadas las cuatro procedencias coincidentes. Segunda medición 30/30, 9/9 críticos, cero citas vencidas y 3.683796 USD incluyendo auxiliares. 28 aciertos estrictos. Evidencias en langgraph/evidencia/10g/medicion-1.json y medicion-2.json. Revisión manual separada en V10.",
+          "issues": []
+        },
+        {
+          "id": "V7",
+          "description": "Demostrar las dos rutas y comprobar aislamiento",
+          "depends": [
+            "V2",
+            "V6"
+          ],
+          "criteria": [
+            {
+              "criterion": "Demostrar las dos rutas y comprobar aislamiento",
+              "method": "Evidencias de UI, memoria, consulta, abstención y denegación",
+              "result": "PASS",
+              "evidence": "DEMO_OK a las 13:20:50. Cita abierta, abstención, preferencia aprobada y recuperada, pedido propio, denegación y reenvío sin duplicación. 10 llamadas por 0.508024 USD. Cotejo de 36/36 pares sin diferencias en 34 sesiones.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "V7-referencias",
+              "signature": "Detención etapa 2 por referencias específicas de tienda y compra en línea, ambas pertinentes y vigentes",
+              "change": "Reconocer ambas políticas comprobadas en los PDF solo para la demo. Sin tocar Q01 en el banco.",
+              "outcome": "52 pruebas Python de evaluación incluidas alternativas y control de vigencia correctas",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "DEMO_OK a las 13:20:50. Cita abierta, abstención, preferencia aprobada y recuperada, pedido propio, denegación y reenvío sin duplicación. 10 llamadas por 0.508024 USD. Cotejo de 36/36 pares sin diferencias en 34 sesiones.",
+          "issues": []
+        },
+        {
+          "id": "V8",
+          "description": "Comprobar en Atlas el aborto y borrado de RF-33",
+          "depends": [
+            "V3",
+            "V5"
+          ],
+          "criteria": [
+            {
+              "criterion": "Comprobar en Atlas el aborto y borrado de RF-33",
+              "method": "Datos sintéticos aislados, cuatro recuentos y control ajeno",
+              "result": "PASS",
+              "evidence": "RF-33 en Atlas con ocho documentos sintéticos. Aborto tras dos eliminaciones y comprobación de recuperación, eliminación de cuatro documentos propios, repetición sin efectos y conservación del testigo ajeno. Tras la limpieza, cero documentos en las cinco colecciones operativas.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "RF-33 en Atlas con ocho documentos sintéticos. Aborto tras dos eliminaciones y comprobación de recuperación, eliminación de cuatro documentos propios, repetición sin efectos y conservación del testigo ajeno. Tras la limpieza, cero documentos en las cinco colecciones operativas.",
+          "issues": []
+        },
+        {
+          "id": "V9",
+          "description": "Retirar recursos y restaurar estado inicial incluso ante fallo",
+          "depends": [
+            "V0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Retirar recursos y restaurar estado inicial incluso ante fallo",
+              "method": "Terraform destroy, MCP, PostgreSQL y Docker",
+              "result": "PASS",
+              "evidence": "13:25:31 DESTROY_OK. MCP 0 clústeres, terraform state list 0 recursos, sin vínculo local, clon detenido y volumen conservado, tres servicios del hermano sanos. langgraph/evidencia/10g/cierre.json.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "13:25:31 DESTROY_OK. MCP 0 clústeres, terraform state list 0 recursos, sin vínculo local, clon detenido y volumen conservado, tres servicios del hermano sanos. langgraph/evidencia/10g/cierre.json.",
+          "issues": []
+        },
+        {
+          "id": "V10",
+          "description": "Validar las revisiones independientes",
+          "depends": [
+            "V6"
+          ],
+          "criteria": [
+            {
+              "criterion": "Validar las revisiones independientes",
+              "method": "5 dictámenes, 27/30, 9 críticos y cero citas no vigentes",
+              "result": "FAIL",
+              "evidence": "RF-41 requiere cinco dictámenes humanos independientes con justificación y autoría. Plantilla original con cinco decisiones vacías. El verificador la rechazó como corresponde. Falta acta-10g-revisada.json en la carpeta de la segunda medición.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "BLOCKED",
+          "lastAction": "RF-41 requiere cinco dictámenes humanos independientes con justificación y autoría. Plantilla original con cinco decisiones vacías. El verificador la rechazó como corresponde. Falta acta-10g-revisada.json en la carpeta de la segunda medición.",
+          "issues": [
+            "RF-41 requiere cinco dictámenes humanos independientes con justificación y autoría. Plantilla original con cinco decisiones vacías. El verificador la rechazó como corresponde. Falta acta-10g-revisada.json en la carpeta de la segunda medición."
+          ]
+        },
+        {
+          "id": "V11",
+          "description": "Consolidar el informe técnico y la entrega local antes del dictamen humano",
+          "depends": [
+            "V6",
+            "V7",
+            "V8",
+            "V9"
+          ],
+          "criteria": [
+            {
+              "criterion": "Consolidar el informe técnico y la entrega local antes del dictamen humano",
+              "method": "Agregados de ambas mediciones, comparación con 8H, actualización de documentos y verificación local",
+              "result": "PASS",
+              "evidence": "langgraph/10G-VENTANA.md y cuatro agregados 10G. 946 pruebas seleccionadas, 68 requisitos coincidentes, 969 destinos locales en 17 documentos. 116 artefactos sin coincidencias de los patrones de credenciales. git diff --check 0.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "langgraph/10G-VENTANA.md y cuatro agregados 10G. 946 pruebas seleccionadas, 68 requisitos coincidentes, 969 destinos locales en 17 documentos. 116 artefactos sin coincidencias de los patrones de credenciales. git diff --check 0.",
+          "issues": []
+        },
+        {
+          "id": "V12",
+          "description": "Emitir el cierre definitivo de 10H tras la revisión humana",
+          "depends": [
+            "V10",
+            "V11"
+          ],
+          "criteria": [
+            {
+              "criterion": "Acta independiente cotejada y decisión final registrada",
+              "method": "ventana informe y revisión de la entrega local",
+              "result": null,
+              "evidence": "Depende del acta de V10. No se emitió certificación ni se publicó.",
+              "revision": "05252f9-0c1af3e9c2bcb69b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "PENDING",
+          "lastAction": "Depende del acta de V10. No se emitió certificación ni se publicó.",
+          "issues": []
+        }
+      ],
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "revision": "05252f9-0c1af3e9c2bcb69b",
+          "evidence": "811 pruebas Java en 61 clases, 26 LangGraph, 32 preparación, 6 supervisor, 52 evaluación, 11 Node y 8 diagramas. 946 en total."
+        },
+        "integrations": {
+          "result": "PASS",
+          "revision": "05252f9-0c1af3e9c2bcb69b",
+          "evidence": "RF41_OK en segunda medición con proveedor real. DEMO_OK, cuatro conversaciones web y cinco turnos. RF-33 verificado en Atlas. DESTROY_OK y 0 recursos."
+        },
+        "documentation": {
+          "result": null,
+          "revision": "05252f9-0c1af3e9c2bcb69b",
+          "evidence": "Informe de 10G, documento base, matriz, README, operación, guion y visor técnico actualizados. La decisión final depende del acta pendiente."
+        },
+        "regressions": {
+          "result": null,
+          "revision": "05252f9-0c1af3e9c2bcb69b",
+          "evidence": "Sin fallos ni omisiones en la selección Java. Segunda medición con 9/9 críticos. El p95 por pregunta subió 1.576 s frente a 8H, sin umbral adicional de aceptación. Dos observaciones leves pendientes de consideración."
+        },
+        "defects": {
+          "result": "PASS",
+          "revision": "05252f9-0c1af3e9c2bcb69b",
+          "evidence": "Correcciones de Q27 y del guion web verificadas con proveedor real. Sin defectos técnicos bloqueantes conocidos. Falta la aceptación independiente."
+        }
+      },
+      "revision": "05252f9-0c1af3e9c2bcb69b"
+    }
+
+</details>
+
+## Informe de ejecución de la ventana de 10G y cierre de 10H
+
+Proyecto wellmart-roc-atlas · revisión `05252f9-0c1af3e9c2bcb69b` · estado **BLOCKED** · registro `docs/implementation/phase-progress.md`.
+
+**Motivo del bloqueo de aceptación.** Las tareas técnicas autorizadas concluyeron y la infraestructura se retiró. La rúbrica de RF-41 exige cinco revisiones independientes. El formulario privado no tiene votos ni justificaciones por omisión. La medición automática queda separada de la certificación.
+
+| Tarea | Criterio y cambio local sobre 05252f9 | Verificación y resultado |
+|---|---|---|
+| V0 | Reconciliar el corte local y autorización | Revisión de preparación local 05252f9-a7b4f108b7e59122 coincide, 888 pruebas previas. Presupuesto total autorizado 12 USD, incluye M20 temporal y proveedor. Sin publicación. |
+| V1 | Validar destino, saldo y credenciales en memoria | Proyecto aislado sin clústeres, capacidades RF41 y demo en memoria, precio publicado de base 0.19 USD/h en Iowa. Plan de cinco altas, cero modificaciones y bajas. M20 inicial por operator10b.deployment. |
+| V2 | Preparar ensayos web y control de costo | Demo web con 4 conversaciones y 10 invocaciones como máximo. 11 pruebas de Demostracion10GTests, 9 de test_demo_web, 4 del supervisor, incluido corte de presupuesto. 48 pruebas Python de evaluación en conjunto. El total orientativo para cuatro horas es 8.424 USD. |
+| V3 | Preparar aborto transaccional de RF-33 | prepare.py customer_removal integrado al crear el corpus. 32/32 pruebas offline incluido test_rf33, 7 casos. Comprobación real en V8. |
+| V4 | Verificar clon PostgreSQL y entorno local | 15 dic 12:31. langgraph/pg/relevo.py, ventana canal y terraform validate con código 0. PostgreSQL del clon detenido y los tres servicios originales sanos. Corpus local verificado. |
+| V5 | Aprovisionar M20 temporal y preparar copia | Terraform APPLY_OK y MCP IDLE en GCP Iowa. prepare grafo y prepare verificar con PREPARE_OK. 87 FAQ, 228 políticas incluido control, siete índices listos, 19 ordinarios y tres TTL. Cero ejecuciones activas. |
+| V6 | Medir recuperación y ejecutar RF-41 real | RF41_OK. Comprobadas las cuatro procedencias coincidentes. Segunda medición 30/30, 9/9 críticos, cero citas vencidas y 3.683796 USD incluyendo auxiliares. 28 aciertos estrictos. Evidencias en langgraph/evidencia/10g/medicion-1.json y medicion-2.json. Revisión manual separada en V10. |
+| V7 | Demostrar las dos rutas y comprobar aislamiento | DEMO_OK a las 13:20:50. Cita abierta, abstención, preferencia aprobada y recuperada, pedido propio, denegación y reenvío sin duplicación. 10 llamadas por 0.508024 USD. Cotejo de 36/36 pares sin diferencias en 34 sesiones. |
+| V8 | Comprobar en Atlas el aborto y borrado de RF-33 | RF-33 en Atlas con ocho documentos sintéticos. Aborto tras dos eliminaciones y comprobación de recuperación, eliminación de cuatro documentos propios, repetición sin efectos y conservación del testigo ajeno. Tras la limpieza, cero documentos en las cinco colecciones operativas. |
+| V9 | Retirar recursos y restaurar estado inicial incluso ante fallo | 13:25:31 DESTROY_OK. MCP 0 clústeres, terraform state list 0 recursos, sin vínculo local, clon detenido y volumen conservado, tres servicios del hermano sanos. langgraph/evidencia/10g/cierre.json. |
+| V10 | Validar las revisiones independientes | RF-41 requiere cinco dictámenes humanos independientes con justificación y autoría. Plantilla original con cinco decisiones vacías. El verificador la rechazó como corresponde. Falta acta-10g-revisada.json en la carpeta de la segunda medición. |
+| V11 | Consolidar el informe técnico y la entrega local antes del dictamen humano | langgraph/10G-VENTANA.md y cuatro agregados 10G. 946 pruebas seleccionadas, 68 requisitos coincidentes, 969 destinos locales en 17 documentos. 116 artefactos sin coincidencias de los patrones de credenciales. git diff --check 0. |
+| V12 | Emitir el cierre definitivo de 10H tras la revisión humana | Depende del acta de V10. No se emitió certificación ni se publicó. |
+
+### Cierre técnico
+
+El [informe de la ventana](../../langgraph/10G-VENTANA.md) contiene pruebas, correcciones, comparaciones, costos y [retiro de infraestructura](../../langgraph/evidencia/10g/cierre.json). Las 148 llamadas de los dos intentos sumaron 7.995676 USD estimados. La estimación del escenario con infraestructura asciende a 8.245676 USD, sin factura final. La primera corrida se conserva sin aprobar, la segunda quedó aprobada automáticamente. Los expedientes permanecen en el directorio ignorado por Git. No se publicaron cambios. Se usó la misma definición de revisión de trabajo de la preparación local.
+
+### Continuación sin infraestructura
+
+Abrir el formulario de la segunda corrida en `target/10g/<id-del-clúster>/segunda/target/evaluacion/revision-10g.html`. La persona independiente coteja las cinco muestras, registra autoría, origen y sus justificaciones y guarda la descarga `acta-10g-revisada.json` al lado del HTML. Conservar la plantilla, los cuatro archivos y el HTML. Evitar limpiar target hasta terminar la revisión.
+
+Para reanudar, comprobar el registro, ejecutar `langgraph\.venv\Scripts\python.exe -B -m langgraph.evaluacion.ventana informe --directorio <directorio-privado>` y conciliar discrepancias. Incorporar los agregados revisados a la decisión definitiva. Sin nuevo clúster, inferencia, publicación ni lecturas del proyecto hermano. La última validación comprobó que una plantilla vacía no permite certificar el banco.
+
+## Registro anterior de preparación de 10H
+
+<details><summary>Verificación y tareas</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "10H · Preparación local y automatización 10G.5",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "H0",
+          "description": "Delimitar los seis frentes locales y sus dependencias",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Delimitar los seis frentes locales y sus dependencias",
+              "method": "PLAN-LANGGRAPH, contrato y 10G",
+              "result": "PASS",
+              "evidence": "PLAN-LANGGRAPH §3 y §5, 10H.md. Contrato de entrada y salida de RF-41. Cinco frentes delegados y lanzador a cargo del líder. La aceptación real depende de 10G.",
+              "revision": "05252f9-a7b4f108b7e59122"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "PLAN-LANGGRAPH §3 y §5, 10H.md. Contrato de entrada y salida de RF-41. Cinco frentes delegados y lanzador a cargo del líder. La aceptación real depende de 10G.",
+          "issues": []
+        },
+        {
+          "id": "H1",
+          "description": "Representar el grafo real, la persistencia y la secuencia",
+          "depends": [
+            "H0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Representar el grafo real, la persistencia y la secuencia",
+              "method": "Comparar diagramas con graph.mmd y validar los archivos",
+              "result": "PASS",
+              "evidence": "6/6 pruebas en docs/diagramas. Se cotejaron 11 operaciones y 25 aristas con graph.mmd. Chromium de escritorio y móvil sin conexión.",
+              "revision": "05252f9-a7b4f108b7e59122"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "6/6 pruebas en docs/diagramas. Se cotejaron 11 operaciones y 25 aristas con graph.mmd. Chromium de escritorio y móvil sin conexión.",
+          "issues": []
+        },
+        {
+          "id": "H2",
+          "description": "Actualizar documento base y trazabilidad de requisitos",
+          "depends": [
+            "H0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Actualizar documento base y trazabilidad de requisitos",
+              "method": "Validar DOCX y comprobar matriz contra 10F y 10G",
+              "result": "PASS",
+              "evidence": "Documento base v0.60 y matriz con los mismos 68 requisitos. OOXML válido, 12 imágenes y estilos intactos. 85 páginas renderizadas y revisión visual de las 14 modificadas.",
+              "revision": "05252f9-a7b4f108b7e59122"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Documento base v0.60 y matriz con los mismos 68 requisitos. OOXML válido, 12 imágenes y estilos intactos. 85 páginas renderizadas y revisión visual de las 14 modificadas.",
+          "issues": []
+        },
+        {
+          "id": "H3",
+          "description": "Documentar instalación, operación, seguridad y reversión",
+          "depends": [
+            "H0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Documentar instalación, operación, seguridad y reversión",
+              "method": "Contrastar README y guía con configuración y aislamiento",
+              "result": "PASS",
+              "evidence": "README, operación, contratos y RF-63 contrastados con application-ola10.yml y MotorTurno. Tres scripts PowerShell analizados sin errores y enlaces resueltos.",
+              "revision": "05252f9-a7b4f108b7e59122"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "README, operación, contratos y RF-63 contrastados con application-ola10.yml y MotorTurno. Tres scripts PowerShell analizados sin errores y enlaces resueltos.",
+          "issues": []
+        },
+        {
+          "id": "H4",
+          "description": "Preparar demostración y preguntas de evaluación",
+          "depends": [
+            "H0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Preparar demostración y preguntas de evaluación",
+              "method": "Contrastar guion con las dos rutas y criterios de RF-41",
+              "result": "PASS",
+              "evidence": "Guion actualizado con dos rutas cotejadas con las preguntas de RF-41 y el grafo. El frente comprobó 10 transiciones y 30 preguntas. Las demostraciones en vivo están pendientes.",
+              "revision": "05252f9-a7b4f108b7e59122"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Guion actualizado con dos rutas cotejadas con las preguntas de RF-41 y el grafo. El frente comprobó 10 transiciones y 30 preguntas. Las demostraciones en vivo están pendientes.",
+          "issues": []
+        },
+        {
+          "id": "H5",
+          "description": "Auditar calidad y privacidad y resolver defectos locales",
+          "depends": [
+            "H0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Auditar calidad y privacidad y resolver defectos locales",
+              "method": "Auditoría de cambios, artefactos y pruebas",
+              "result": "PASS",
+              "evidence": "10H-AUDITORIA.md. Las cinco mutaciones ahora se rechazan. 34 pruebas de ActividadAgenteTests y 8 de TopeHerramientasTests en verde. 111 artefactos sin coincidencia de patrones seleccionados y ZIP de soporte ignorado.",
+              "revision": "05252f9-a7b4f108b7e59122"
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "puerto-8765",
+              "signature": "test_private_pipe, lanzador de pruebas no disponible durante otros ensayos del canal",
+              "change": "Serializar las pruebas que abren el mismo puerto, tras concluir Maven y canal",
+              "outcome": "26/26 en Ubuntu WSL2 al repetir en exclusiva",
+              "progress": true
+            },
+            {
+              "problem": "plazo-y-cancelacion",
+              "signature": "Permiso Java incompleto y carrera antes de confirmar la marca",
+              "change": "Comprobar el permiso en cada efecto y esperar a resolver la marca durable",
+              "outcome": "8/8 en TopeHerramientasTests y 34/34 en ActividadAgenteTests. Las 80 repeticiones de carreras pasan",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "10H-AUDITORIA.md. Las cinco mutaciones ahora se rechazan. 34 pruebas de ActividadAgenteTests y 8 de TopeHerramientasTests en verde. 111 artefactos sin coincidencia de patrones seleccionados y ZIP de soporte ignorado.",
+          "issues": []
+        },
+        {
+          "id": "G5",
+          "description": "Automatizar preparación, ejecución futura y consolidación de RF-41",
+          "depends": [
+            "H0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Automatizar preparación, ejecución futura y consolidación de RF-41",
+              "method": "Ensayos locales de éxito y rechazo sin infraestructura ni proveedor",
+              "result": "PASS",
+              "evidence": "24 pruebas de costo, procedencia, aislamiento, revisión y lanzamiento. Previo y canal locales con salida 0. JVM de prueba con WSS real en Ubuntu, un pedido sintético y procedencia del JSON verificada. Ninguna conexión a bases ni inferencia real.",
+              "revision": "05252f9-a7b4f108b7e59122"
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "G5-ruta-prueba",
+              "signature": "4/7 fallos por directorio temporal sin subcarpeta 10g",
+              "change": "Alinear el doble con target/10g por clúster",
+              "outcome": "7 de 7 pruebas pasan",
+              "progress": true
+            },
+            {
+              "problem": "G5-aislamiento-procedencia",
+              "signature": "Tres mutaciones de Q30 y dos sustituciones anteriores al acta aceptadas",
+              "change": "Validar la denegación antes del juez y vincular informes por ejecución, fase, motor y huella del banco",
+              "outcome": "24 pruebas locales Python pasan, incluidos los negativos de Q30 y de los cuatro archivos",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "24 pruebas de costo, procedencia, aislamiento, revisión y lanzamiento. Previo y canal locales con salida 0. JVM de prueba con WSS real en Ubuntu, un pedido sintético y procedencia del JSON verificada. Ninguna conexión a bases ni inferencia real.",
+          "issues": []
+        },
+        {
+          "id": "H7",
+          "description": "Integrar entregables y verificar regresión local",
+          "depends": [
+            "H1",
+            "H2",
+            "H3",
+            "H4",
+            "H5",
+            "G5"
+          ],
+          "criteria": [
+            {
+              "criterion": "Integrar entregables y verificar regresión local",
+              "method": "Suites locales, enlaces, revisión de evidencia y registro",
+              "result": "PASS",
+              "evidence": "888 pruebas locales. Cero errores, fallos u omisiones en las 60 clases Java. Control local de canal y procedencia, 905 enlaces locales de 15 archivos y git diff --check correctos. Ver langgraph/10H.md.",
+              "revision": "05252f9-a7b4f108b7e59122"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "888 pruebas locales. Cero errores, fallos u omisiones en las 60 clases Java. Control local de canal y procedencia, 905 enlaces locales de 15 archivos y git diff --check correctos. Ver langgraph/10H.md.",
+          "issues": []
+        }
+      ],
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "revision": "05252f9-a7b4f108b7e59122",
+          "evidence": "790 Java + 26 servicio + 25 preparación + 6 supervisor + 24 evaluación + 11 Node + 6 diagramas = 888. Comandos en langgraph/10H.md."
+        },
+        "integrations": {
+          "result": "PASS",
+          "revision": "05252f9-a7b4f108b7e59122",
+          "evidence": "Pedido sintético con inicializador de RF-41, Java y LangGraph por mTLS local. Emisión de procedencia por Java y cotejo en Python. El resto de integraciones del lanzador usa dobles."
+        },
+        "documentation": {
+          "result": "PASS",
+          "revision": "05252f9-a7b4f108b7e59122",
+          "evidence": "Seis entregas locales enlazadas en langgraph/10H.md. Matriz y base con 68 RF, visor y exportación coincidentes. Verificados 905 destinos locales."
+        },
+        "regressions": {
+          "result": "PASS",
+          "revision": "05252f9-a7b4f108b7e59122",
+          "evidence": "Selector de 10CDE más evaluación en Maven offline. Cero fallos, errores u omisiones. 26 pruebas del servicio repetidas en exclusiva. Cinco negativos de la auditoría rechazados."
+        },
+        "defects": {
+          "result": "PASS",
+          "revision": "05252f9-a7b4f108b7e59122",
+          "evidence": "Cuatro P1 corregidos y verificados localmente. Riesgos residuales de la entrega real registrados en langgraph/10H-AUDITORIA.md y 10H.md."
+        }
+      },
+      "revision": "05252f9-a7b4f108b7e59122"
+    }
+
+</details>
+
+## Informe de ejecución de la preparación local
+
+Proyecto wellmart-roc-atlas · 10H local y 10G.5 · revisión `05252f9-a7b4f108b7e59122` · estado **COMPLETED** · registro `docs/implementation/phase-progress.md`.
+
+| Tarea | Criterio y cambio local sobre 05252f9 | Verificación y evidencia |
+|---|---|---|
+| H0 | Delimitar los seis frentes locales y sus dependencias | PLAN-LANGGRAPH §3 y §5, 10H.md. Contrato de entrada y salida de RF-41. Cinco frentes delegados y lanzador a cargo del líder. La aceptación real depende de 10G. |
+| H1 | Representar el grafo real, la persistencia y la secuencia | 6/6 pruebas en docs/diagramas. Se cotejaron 11 operaciones y 25 aristas con graph.mmd. Chromium de escritorio y móvil sin conexión. |
+| H2 | Actualizar documento base y trazabilidad de requisitos | Documento base v0.60 y matriz con los mismos 68 requisitos. OOXML válido, 12 imágenes y estilos intactos. 85 páginas renderizadas y revisión visual de las 14 modificadas. |
+| H3 | Documentar instalación, operación, seguridad y reversión | README, operación, contratos y RF-63 contrastados con application-ola10.yml y MotorTurno. Tres scripts PowerShell analizados sin errores y enlaces resueltos. |
+| H4 | Preparar demostración y preguntas de evaluación | Guion actualizado con dos rutas cotejadas con las preguntas de RF-41 y el grafo. El frente comprobó 10 transiciones y 30 preguntas. Las demostraciones en vivo están pendientes. |
+| H5 | Auditar calidad y privacidad y resolver defectos locales | 10H-AUDITORIA.md. Las cinco mutaciones ahora se rechazan. 34 pruebas de ActividadAgenteTests y 8 de TopeHerramientasTests en verde. 111 artefactos sin coincidencia de patrones seleccionados y ZIP de soporte ignorado. |
+| G5 | Automatizar preparación, ejecución futura y consolidación de RF-41 | 24 pruebas de costo, procedencia, aislamiento, revisión y lanzamiento. Previo y canal locales con salida 0. JVM de prueba con WSS real en Ubuntu, un pedido sintético y procedencia del JSON verificada. Ninguna conexión a bases ni inferencia real. |
+| H7 | Integrar entregables y verificar regresión local | 888 pruebas locales. Cero errores, fallos u omisiones en las 60 clases Java. Control local de canal y procedencia, 905 enlaces locales de 15 archivos y git diff --check correctos. Ver langgraph/10H.md. |
+
+### Cierre del corte local
+
+Los [resultados y comandos](../../langgraph/10H.md) y la [auditoría](../../langgraph/10H-AUDITORIA.md) separan las verificaciones locales de los resultados reales pendientes. La revisión combina la base Git y los 16 primeros hexadecimales de SHA-256 de rutas ordenadas, byte nulo y SHA-256 binario de cada archivo incluido por git ls-files -co --exclude-standard en src/main, src/test, langgraph, docs, scripts/eliminar-datos-cliente.ps1, README.md, data-models/mongodb-model, migration/8h-rf41.csv y pom.xml, excluidos este registro y cachés Python. Se conservaron los cambios previos, sin crear commit ni publicar.
+
+### Continuación
+
+Se corrigieron las rutas de los dobles y se ejecutaron en serie los ensayos que comparten 8765. Se retiraron individualmente los 69 archivos compilados temporales de la contraprueba. La política de ejecución bloqueó la eliminación de las carpetas vacías bajo target. El último control verificó que no contienen archivos. Queda fuera de este corte el uso de infraestructura y del proveedor. Antes de abrir la ventana se revisarán presupuesto y autorización. Luego se verificará RF-41 con la copia limpia, las dos demostraciones, el aborto transaccional aislado de RF-33 y la retirada. Cinco revisiones independientes y los resultados reales condicionan la aceptación de la ola y cualquier publicación.
+
+## Registro anterior de 10G
+
+<details><summary>Verificación y tareas</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "10G · Preparación local de los cuatro frentes",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "G0",
+          "description": "Diseño y separación de frentes",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Diseño y separación de frentes",
+              "method": "10G.md",
+              "result": "PASS",
+              "evidence": "Diseño, asignación paralela y límites sin infraestructura en langgraph/10G.md.",
+              "revision": "05252f9-c3055591c0e3e5bb"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Diseño, asignación paralela y límites sin infraestructura en langgraph/10G.md.",
+          "issues": []
+        },
+        {
+          "id": "G1",
+          "description": "Adaptar RF-41 a MotorTurno para turnos actuales y previos",
+          "depends": [
+            "G0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Adaptar RF-41 a MotorTurno para turnos actuales y previos",
+              "method": "Tests de servicio y de configuración",
+              "result": "PASS",
+              "evidence": "EnsayoLocal10GTests, TurnosEvaluacionTests, BancoEvaluacionTests y EvaluacionSpringConfigTests. Cada motor recorrió los 30 casos y el previo con admisión controlada.",
+              "revision": "05252f9-c3055591c0e3e5bb"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "EnsayoLocal10GTests, TurnosEvaluacionTests, BancoEvaluacionTests y EvaluacionSpringConfigTests. Cada motor recorrió los 30 casos y el previo con admisión controlada.",
+          "issues": []
+        },
+        {
+          "id": "G2",
+          "description": "Contar llamadas, tokens, herramientas y latencia por fase",
+          "depends": [
+            "G0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Contar llamadas, tokens, herramientas y latencia por fase",
+              "method": "Medidor y pruebas sin proveedor",
+              "result": "PASS",
+              "evidence": "ChatModelMedidorTests y MetricasEvaluacionTests. 66 llamadas simuladas con el grafo y 67 con Java. Se registraron 12 lecturas sintéticas por motor. El cliente independiente del grafo comparte controles de gasto.",
+              "revision": "05252f9-c3055591c0e3e5bb"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "ChatModelMedidorTests y MetricasEvaluacionTests. 66 llamadas simuladas con el grafo y 67 con Java. Se registraron 12 lecturas sintéticas por motor. El cliente independiente del grafo comparte controles de gasto.",
+          "issues": []
+        },
+        {
+          "id": "G3",
+          "description": "Banco, comparación con 8H y cinco revisiones",
+          "depends": [
+            "G0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Banco, comparación con 8H y cinco revisiones",
+              "method": "Pruebas de validación y plan sin datos reales",
+              "result": "PASS",
+              "evidence": "Doce pruebas de banco. Huella del banco, 30 identificadores y 9 críticos verificados. Se prepara la revisión de 5 muestras sin conceder aprobación.",
+              "revision": "05252f9-c3055591c0e3e5bb"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Doce pruebas de banco. Huella del banco, 30 identificadores y 9 críticos verificados. Se prepara la revisión de 5 muestras sin conceder aprobación.",
+          "issues": []
+        },
+        {
+          "id": "G4",
+          "description": "Demostraciones y presupuesto",
+          "depends": [
+            "G0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Demostraciones y presupuesto",
+              "method": "Pruebas de límite y estimación reproducible",
+              "result": "PASS",
+              "evidence": "Guion, calculadora y control previo de inferencia con 8 pruebas Java de presupuesto y 3 Python. La configuración sigue en 0.50 USD por proceso.",
+              "revision": "05252f9-c3055591c0e3e5bb"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Guion, calculadora y control previo de inferencia con 8 pruebas Java de presupuesto y 3 Python. La configuración sigue en 0.50 USD por proceso.",
+          "issues": []
+        },
+        {
+          "id": "G5",
+          "description": "Integración y regresión local",
+          "depends": [
+            "G1",
+            "G2",
+            "G3",
+            "G4"
+          ],
+          "criteria": [
+            {
+              "criterion": "Integración y regresión local",
+              "method": "Pruebas sin Atlas y revisión de entregables",
+              "result": "PASS",
+              "evidence": "859 pruebas locales sin fallos. 776 Java en 60 clases, 26 de grafo, 25 de preparación, 6 del supervisor, 15 de banco y presupuesto, 11 de datos. git diff --check y enlaces locales correctos.",
+              "revision": "05252f9-c3055591c0e3e5bb"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "859 pruebas locales sin fallos. 776 Java en 60 clases, 26 de grafo, 25 de preparación, 6 del supervisor, 15 de banco y presupuesto, 11 de datos. git diff --check y enlaces locales correctos.",
+          "issues": []
+        }
+      ],
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "revision": "05252f9-c3055591c0e3e5bb",
+          "evidence": "859 pruebas locales correctas. Selección, límites y comandos en langgraph/10G.md."
+        },
+        "integrations": {
+          "result": "PASS",
+          "revision": "05252f9-c3055591c0e3e5bb",
+          "evidence": "Recorrido Java y LangGraph real por WSS de bucle local. Se sustituyeron datos, recuperación, proveedor conversacional y juez. Sin consumo de inferencia."
+        },
+        "documentation": {
+          "result": "PASS",
+          "revision": "05252f9-c3055591c0e3e5bb",
+          "evidence": "10G.md, DEMOSTRACIONES.md, PLAN-LANGGRAPH.md, PRUEBAS.md, herramientas de revisión y tres artefactos agregados verificados."
+        },
+        "regressions": {
+          "result": "PASS",
+          "revision": "05252f9-c3055591c0e3e5bb",
+          "evidence": "776 pruebas Java en 60 clases sin fallos, errores ni omisiones y 83 controles Python y Node satisfactorios."
+        },
+        "defects": {
+          "result": "PASS",
+          "revision": "05252f9-c3055591c0e3e5bb",
+          "evidence": "Cliente de una ronda y llamadas auxiliares conectados al medidor. Q30 contrasta el corte temprano con Java y comprueba la ausencia de datos del pedido ajeno. Sin incidencias abiertas del alcance local."
+        }
+      },
+      "revision": "05252f9-c3055591c0e3e5bb"
+    }
+
+</details>
+
+# Informe de ejecución de 10G · Preparación local
+
+Wellmart ROC Atlas · **COMPLETED** · Revisión 05252f9-c3055591c0e3e5bb · docs/implementation/phase-progress.md
+
+| Tarea | Criterio | Cambio | Verificación | Evidencia |
+|---|---|---|---|---|
+| G0 y G1 | Admisión y recorrido | Adaptador y separación de los perfiles | 30 casos y un turno previo por motor | [LangGraph](../../langgraph/evidencia/10g/simulacion-langgraph.json) y [Java](../../langgraph/evidencia/10g/simulacion-java.json) |
+| G2 | Medición por etapas | Medidor común al asistente y juez | 12 lecturas y 25 juicios simulados por motor | [Informe](../../langgraph/10G.md) |
+| G3 | Comparación y revisión | Validaciones y control de integridad | 12 pruebas Python del banco | [Ensayo](../../langgraph/evaluacion/banco/ensayo.json) |
+| G4 | Demostraciones y control de gasto | Cálculo de llamadas previas y límite por proceso | 8 pruebas Java y 3 Python de presupuesto | [Estimación](../../langgraph/evidencia/10g/presupuesto.json) |
+| G5 | Regresión | Revisión integrada | 859 pruebas locales correctas | [Comandos](../../langgraph/10G.md#reproducción-sin-infraestructura) |
+
+## Cierre local
+
+Rama codex/ola10-10g sobre 05252f9. Cambios locales sin publicación. Se incluyen código y pruebas, criterios de aceptación, herramientas de evaluación y CSV de referencia en la huella. Tras la regresión solamente se actualizaron documentos y agregados. La evaluación anterior contabilizaba de forma incompleta el turno previo y el cliente del grafo podía omitir el medidor. Se corrigieron ambos puntos y se verificó el rechazo previo a Spring de una corrida que supera el límite.
+
+## Continuación
+
+Revisar la estimación con el usuario. No se aprovisionó Atlas ni se activó PostgreSQL. El límite de inferencia permanece intacto. La fase 10G completa queda pendiente de la decisión de gasto, el proveedor real, el entorno aislado, RF-41 y cinco revisiones independientes. Las simulaciones no se usarán como evidencia de calidad. 10H queda fuera del alcance autorizado.
+
+## Registro anterior de 10F
+
+<details><summary>Verificación y tareas</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "10F · Integración en entorno aislado",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "F0",
+          "description": "Diseño y alcance del ensayo",
+          "depends": [],
+          "criteria": [
+            {
+              "criterion": "Diseño y alcance del ensayo",
+              "method": "10F.md",
+              "result": "PASS",
+              "evidence": "Rama codex/ola10-10f, proyecto aislado sin clúster y diseño en langgraph/10F.md",
+              "revision": "05252f9-69471fa9adbadb9b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Rama codex/ola10-10f, proyecto aislado sin clúster y diseño en langgraph/10F.md",
+          "issues": []
+        },
+        {
+          "id": "F1",
+          "description": "Relevo, firma del clon y acceso PG3",
+          "depends": [
+            "F0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Relevo, firma del clon y acceso PG3",
+              "method": "langgraph/pg/relevo.py",
+              "result": "PASS",
+              "evidence": "FIRMA_OK PG18, JDBC_PG3_OK, RESTAURADO 3. Sin exportaciones.",
+              "revision": "05252f9-69471fa9adbadb9b"
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "Identidad del clon",
+              "signature": "Marca no detectada",
+              "change": "Leer con shobj_description al igual que el control JDBC",
+              "outcome": "Firma idéntica, PG3 pasó y los tres servicios volvieron a healthy",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "FIRMA_OK PG18, JDBC_PG3_OK, RESTAURADO 3. Sin exportaciones.",
+          "issues": []
+        },
+        {
+          "id": "F2",
+          "description": "Preparación y regresión del banco integrado",
+          "depends": [
+            "F0"
+          ],
+          "criteria": [
+            {
+              "criterion": "Preparación y regresión del banco integrado",
+              "method": "Compilación y controles sin red",
+              "result": "PASS",
+              "evidence": "Compilación de la aplicación de prueba, 89 pruebas focalizadas, WSL con mTLS y Chromium 159 verificados. Falta ejecutar el flujo conectado.",
+              "revision": "05252f9-69471fa9adbadb9b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Compilación de la aplicación de prueba, 89 pruebas focalizadas, WSL con mTLS y Chromium 159 verificados. Falta ejecutar el flujo conectado.",
+          "issues": []
+        },
+        {
+          "id": "F3",
+          "description": "Atlas aislado y corpus aprobado",
+          "depends": [
+            "F1",
+            "F2"
+          ],
+          "criteria": [
+            {
+              "criterion": "Atlas aislado y corpus aprobado",
+              "method": "Plan, aplicación, verificación de inventario",
+              "result": "PASS",
+              "evidence": "M20 aislado creado y verificado. Copia con firmas de 87 FAQ, 227 secciones y un control vencido, 19 índices ordinarios y 7 de búsqueda consultables. Inventario inicial archivado.",
+              "revision": "05252f9-69471fa9adbadb9b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "M20 aislado creado y verificado. Copia con firmas de 87 FAQ, 227 secciones y un control vencido, 19 índices ordinarios y 7 de búsqueda consultables. Inventario inicial archivado.",
+          "issues": []
+        },
+        {
+          "id": "F4",
+          "description": "I1–I9 con la aplicación y reversión",
+          "depends": [
+            "F3"
+          ],
+          "criteria": [
+            {
+              "criterion": "I1–I9 con la aplicación y reversión",
+              "method": "Pruebas en ambos almacenes y navegador",
+              "result": "PASS",
+              "evidence": "Recorrido de navegador, cancelación, cuatro combinaciones de entrada y motor, interrupción después de la herramienta, reversión y conciliación. Cotejo de 43 ejecuciones sin discrepancias. Evidencia en langgraph/evidencia/10f.",
+              "revision": "05252f9-69471fa9adbadb9b"
+            }
+          ],
+          "attempts": [
+            {
+              "problem": "Arranque",
+              "signature": "Dependencia del controlador de 10B",
+              "change": "Limitar las clases de prueba a las del lanzador y el control JDBC",
+              "outcome": "Spring Boot, JDBC y formulario con grafo pasaron",
+              "progress": true
+            },
+            {
+              "problem": "Flujo SSE",
+              "signature": "El navegador cerró la respuesta al recibir el terminal",
+              "change": "Comprobar el DOM y solicitar el mismo flujo en modo reproducción",
+              "outcome": "Repetición en curso",
+              "progress": true
+            }
+          ],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "Recorrido de navegador, cancelación, cuatro combinaciones de entrada y motor, interrupción después de la herramienta, reversión y conciliación. Cotejo de 43 ejecuciones sin discrepancias. Evidencia en langgraph/evidencia/10f.",
+          "issues": []
+        },
+        {
+          "id": "F5",
+          "description": "Retiro, restauración y revisión",
+          "depends": [
+            "F4"
+          ],
+          "criteria": [
+            {
+              "criterion": "Retiro, restauración y revisión",
+              "method": "Inventario Atlas y estados de Docker",
+              "result": "PASS",
+              "evidence": "DESTROY_OK. Estado de Terraform vacío, vínculo retirado, Atlas sin clústeres. Clon detenido y tres servicios saludables. Regresión y revisión documental completas.",
+              "revision": "05252f9-69471fa9adbadb9b"
+            }
+          ],
+          "attempts": [],
+          "commits": [
+            "05252f9"
+          ],
+          "status": "COMPLETED",
+          "lastAction": "DESTROY_OK. Estado de Terraform vacío, vínculo retirado, Atlas sin clústeres. Clon detenido y tres servicios saludables. Regresión y revisión documental completas.",
+          "issues": []
+        }
+      ],
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "revision": "05252f9-69471fa9adbadb9b",
+          "evidence": "768 pruebas de la selección local y seis de Terraform sin fallos. Recuentos en langgraph/evidencia/10f/cierre.json."
+        },
+        "integrations": {
+          "result": "PASS",
+          "revision": "05252f9-69471fa9adbadb9b",
+          "evidence": "Ambos motores y entradas con Chromium, Atlas y PostgreSQL. Cotejo de 43 ejecuciones con cero diferencias, 41 pares y dos interrupciones sin mensajes."
+        },
+        "documentation": {
+          "result": "PASS",
+          "revision": "05252f9-69471fa9adbadb9b",
+          "evidence": "Enlaces comprobados, plan, matriz, pruebas e informe actualizados en langgraph."
+        },
+        "regressions": {
+          "result": "PASS",
+          "revision": "05252f9-69471fa9adbadb9b",
+          "evidence": "700 pruebas Java en 45 clases sin errores ni omisiones, 26 de servicio, 25 de preparación, seis de supervisor, 11 de Node, seis de Terraform. git diff --check correcto."
+        },
+        "defects": {
+          "result": "PASS",
+          "revision": "05252f9-69471fa9adbadb9b",
+          "evidence": "Se corrigieron la comprobación de la marca del clon, la inclusión de controladores de 10B y la lectura de SSE terminado. Sin defectos bloqueantes observados en el ensayo."
+        }
+      },
+      "revision": "05252f9-69471fa9adbadb9b"
+    }
+
+</details>
+
+# Informe de ejecución de 10F
+
+Wellmart ROC Atlas · Integración aislada · **COMPLETED** · Revisión 05252f9-69471fa9adbadb9b · docs/implementation/phase-progress.md
+
+| Tarea | Criterio | Cambio | Resultado | Evidencia |
+|---|---|---|---|---|
+| F0–F1 | Diseño y exclusión | Relevo comprobado | Misma firma y PG3 correctos | [Informe](../../langgraph/10F.md) |
+| F2 | Lanzador y seguridad | Control de credenciales en memoria y JVM de prueba | Seis pruebas del supervisor | [Banco](../../langgraph/integracion/test_ensayo.py) |
+| F3 | Destino y corpus | M20 mediante Terraform | Siete índices de búsqueda consultables | [Inventario](../../langgraph/evidencia/10f/inventario-inicial.json) |
+| F4 | I1–I9 y reversión | Chromium, WSS, dos motores, almacenes reales y proveedor sintético | Cero discrepancias en 43 ejecuciones | [Recorrido](../../langgraph/evidencia/10f/integracion.txt) y [cotejo](../../langgraph/evidencia/10f/cotejo.json) |
+| F5 | Restauración y regresión | Retiro de cinco recursos | Cero clústeres, clon detenido, tres servicios saludables y 768 pruebas más seis de Terraform | [Cierre](../../langgraph/evidencia/10f/cierre.json) |
+
+## Cierre de 10F
+
+Rama codex/ola10-10f con cambios locales sobre 05252f9. La huella incluye fuentes, pruebas, perfiles, infraestructura, aceptación y criterios. La revisión posterior a las pruebas solo cambió documentación. El informe distingue pruebas en navegador, banco de persistencia y regresión local. Las incidencias y su corrección se documentan en 10F.md. No se han publicado cambios.
+
+## Continuación
+
+Revisar 10F antes de una nueva ventana. El siguiente paso es 10G con proveedor real y presupuesto confirmado. No se ha iniciado la evaluación RF-41 ni la entrega de 10H.
+
+## Registro anterior de 10C–10E
+
+<details><summary>Verificación y tareas</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "10C–10E sin infraestructura",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "C0",
+          "description": "Delimitar servicio y contrato v2",
+          "depends": [],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Delimitar servicio y contrato v2",
+              "method": "10CDE.md y 10A-CONTRATO.md",
+              "result": "PASS",
+              "evidence": "10CDE.md y contrato v2, alcance y hechos permitidos.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "10CDE.md y contrato v2, alcance y hechos permitidos.",
+          "attempts": [],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "D0",
+          "description": "Delimitar autoridad y cierre en Java",
+          "depends": [],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Delimitar autoridad y cierre en Java",
+              "method": "10CDE.md",
+              "result": "PASS",
+              "evidence": "10CDE.md, decisiones D2-C y D3-C, autoridad de Java y efectos.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "10CDE.md, decisiones D2-C y D3-C, autoridad de Java y efectos.",
+          "attempts": [],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "E0",
+          "description": "Separar pruebas locales de pruebas con Atlas y PostgreSQL",
+          "depends": [],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Separar pruebas locales de pruebas con Atlas y PostgreSQL",
+              "method": "10CDE.md",
+              "result": "PASS",
+              "evidence": "10CDE.md y aceptacion/COBERTURA.md, límites del banco local.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "10CDE.md y aceptacion/COBERTURA.md, límites del banco local.",
+          "attempts": [],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "C1",
+          "description": "Grafo real, rutas, rondas, límites, trazas y exportación",
+          "depends": [
+            "C0"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Grafo real, rutas, rondas, límites, trazas y exportación",
+              "method": "Pruebas del servicio Python con WSL2",
+              "result": "PASS",
+              "evidence": "26 pruebas de Python en WSL2 junto con C2. La exportación de graph.py coincide con graph.mmd.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "26 pruebas de Python en WSL2 junto con C2. La exportación de graph.py coincide con graph.mmd.",
+          "attempts": [],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "C2",
+          "description": "Servidor de un turno por conexión, mTLS, entrada estricta y cancelación",
+          "depends": [
+            "C0"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Servidor de un turno por conexión, mTLS, entrada estricta y cancelación",
+              "method": "Pruebas del servidor y del canal",
+              "result": "PASS",
+              "evidence": "Servidor WSS probado en Python y en InteropGrafoTests con cliente Java y TLS mutuo.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "Servidor WSS probado en Python y en InteropGrafoTests con cliente Java y TLS mutuo.",
+          "attempts": [],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "D1",
+          "description": "Cliente WSS validado, secuencia y plazos en hilo propietario",
+          "depends": [
+            "D0"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Cliente WSS validado, secuencia y plazos en hilo propietario",
+              "method": "Pruebas del canal Java",
+              "result": "PASS",
+              "evidence": "AristasTests 15 y CanalGrafoTests 47, incluido corte durante el servicio. Canal real verificado.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "AristasTests 15 y CanalGrafoTests 47, incluido corte durante el servicio. Canal real verificado.",
+          "attempts": [],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "D2",
+          "description": "Spring AI por ronda, permisos y memoria sin respuestas dobles",
+          "depends": [
+            "D0"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Spring AI por ronda, permisos y memoria sin respuestas dobles",
+              "method": "Pruebas unitarias de operaciones y herramientas",
+              "result": "PASS",
+              "evidence": "TurnoGrafoTests 13 y PedidoV2Tests 4. Dos rondas y una lectura verificadas también entre procesos.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "TurnoGrafoTests 13 y PedidoV2Tests 4. Dos rondas y una lectura verificadas también entre procesos.",
+          "attempts": [],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "D3",
+          "description": "Admisión, exclusión y cierre común transaccional, conciliación, TTL y borrado",
+          "depends": [
+            "D0"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Admisión, exclusión y cierre común transaccional, conciliación, TTL y borrado",
+              "method": "Pruebas con dobles y manifiesto sin red",
+              "result": "PASS",
+              "evidence": "AdmisionDurableTests 6, AdmisionMemoriaTests 2, CierreEjecucionTests 7. Manifiesto de 7 colecciones, 19 índices ordinarios sin _id y 7 de búsqueda. 11 pruebas Node sin red.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "AdmisionDurableTests 6, AdmisionMemoriaTests 2, CierreEjecucionTests 7. Manifiesto de 7 colecciones, 19 índices ordinarios sin _id y 7 de búsqueda. 11 pruebas Node sin red.",
+          "attempts": [],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "D4",
+          "description": "Formulario y SSE comparten admisión y resultado, selector y aislamiento",
+          "depends": [
+            "D0"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Formulario y SSE comparten admisión y resultado, selector y aislamiento",
+              "method": "Pruebas del servicio y controladores",
+              "result": "PASS",
+              "evidence": "EntradasDurablesTests 3, EntradasTurnoTests 8 y ConfiguracionOrquestacionTests 4. Formulario, SSE, aislamiento y estado tras perder el índice.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "EntradasDurablesTests 3, EntradasTurnoTests 8 y ConfiguracionOrquestacionTests 4. Formulario, SSE, aislamiento y estado tras perder el índice.",
+          "attempts": [],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "E1",
+          "description": "I1–I9, preparar casos y ejecutar los independientes de infraestructura",
+          "depends": [
+            "E0"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "I1–I9, preparar casos y ejecutar los independientes de infraestructura",
+              "method": "Matriz de aceptación y pruebas negativas",
+              "result": "PASS",
+              "evidence": "24 pruebas de aceptación dentro de 700 Java. La matriz separa las condiciones I1–I9 reservadas para 10F.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "24 pruebas de aceptación dentro de 700 Java. La matriz separa las condiciones I1–I9 reservadas para 10F.",
+          "attempts": [
+            {
+              "problem": "Entrada sin folio",
+              "signature": "Seis fallos al esperar el pedido",
+              "change": "Separar aclaración de la ruta con folio sintético",
+              "outcome": "Se alcanza Spring AI y la herramienta",
+              "progress": true
+            },
+            {
+              "problem": "Reproducción SSE",
+              "signature": "Espacio opcional tras data",
+              "change": "Interpretar el separador sin alterar el contenido JSON",
+              "outcome": "EntradasTurnoTests 8/8",
+              "progress": true
+            }
+          ],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "E2",
+          "description": "Verificar interoperabilidad local sin credenciales ni bases",
+          "depends": [
+            "C1",
+            "C2",
+            "D1"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Verificar interoperabilidad local sin credenciales ni bases",
+              "method": "Canal Java-Python y regresiones seguras",
+              "result": "PASS",
+              "evidence": "InteropGrafoTests aprobado en la suite y en repetición dirigida. Dos intercambios simultáneos y pedido desde MockMvc con proveedor y repositorios simulados.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "InteropGrafoTests aprobado en la suite y en repetición dirigida. Dos intercambios simultáneos y pedido desde MockMvc con proveedor y repositorios simulados.",
+          "attempts": [
+            {
+              "problem": "WSL",
+              "signature": "identidad no recibida",
+              "change": "Entorno mínimo con PATH y HOME para WSL",
+              "outcome": "Dos turnos simultáneos completos",
+              "progress": true
+            },
+            {
+              "problem": "WSL",
+              "signature": "TRANSPORT al abrir durante la suite",
+              "change": "Comprobar disponibilidad de loopback antes del primer turno, sin reintento de negocio",
+              "outcome": "Dos intercambios y un pedido integrado correctos en prueba dirigida",
+              "progress": true
+            }
+          ],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        },
+        {
+          "id": "REV",
+          "description": "Validación del alcance local y límites para la revisión previa a 10F",
+          "depends": [
+            "C1",
+            "C2",
+            "D1",
+            "D2",
+            "D3",
+            "D4",
+            "E1",
+            "E2"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Validación del alcance local y límites para la revisión previa a 10F",
+              "method": "Revisar diferencias, evidencia y documentación",
+              "result": "PASS",
+              "evidence": "git diff --check correcto. Enlaces y diagrama comprobados. Se revisaron los cambios sin confirmar y los límites del ensayo local.",
+              "revision": "05252f9-14b9a8ceb6a427f2"
+            }
+          ],
+          "lastAction": "git diff --check correcto. Enlaces y diagrama comprobados. Se revisaron los cambios sin confirmar y los límites del ensayo local.",
+          "attempts": [],
+          "issues": [],
+          "commits": [
+            "05252f9"
+          ]
+        }
+      ],
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "evidence": "761 pruebas seleccionadas. 700 Java, 26 Python de servicio, 24 de preparación y 11 Node, todas correctas.",
+          "revision": "05252f9-14b9a8ceb6a427f2"
+        },
+        "integrations": {
+          "result": "PASS",
+          "evidence": "Cliente WSS y servicio Python reales, TLS mutuo y recorrido Spring AI. Sin infraestructura ni proveedor real.",
+          "revision": "05252f9-14b9a8ceb6a427f2"
+        },
+        "documentation": {
+          "result": "PASS",
+          "evidence": "10CDE.md, PLAN-LANGGRAPH.md, PRUEBAS.md, aceptacion/COBERTURA.md. Enlaces locales y exportación comprobados.",
+          "revision": "05252f9-14b9a8ceb6a427f2"
+        },
+        "regressions": {
+          "result": "PASS",
+          "evidence": "Maven sin red, 45 clases, 700 pruebas, 0 errores, 0 fallos y 0 omitidas. Comandos en 10CDE.md.",
+          "revision": "05252f9-14b9a8ceb6a427f2"
+        },
+        "defects": {
+          "result": "PASS",
+          "evidence": "Resueltos folio del caso sintético, separador SSE, entorno y apertura de WSL. Se revisó la vigencia durante llamadas y la confirmación antes del acuse.",
+          "revision": "05252f9-14b9a8ceb6a427f2"
+        }
+      },
+      "revision": "05252f9-14b9a8ceb6a427f2"
+    }
+
+</details>
+
+# Informe de ejecución de 10C–10E
+
+Wellmart ROC Atlas · Alcance local · **COMPLETED** · Revisión 05252f9-14b9a8ceb6a427f2 · docs/implementation/phase-progress.md
+
+| Tarea | Criterio | Cambio | Resultado | Evidencia |
+|---|---|---|---|---|
+| 10C | Grafo y transporte | StateGraph y WSS v2 | 26 pruebas y exportación verificada | [Servicio](../../langgraph/servicio/graph.py) |
+| 10D | Rondas y admisión | Motor por turno, Spring AI, memoria y transacción | 700 pruebas Java en la selección conjunta con 10E | [Informe y comandos](../../langgraph/10CDE.md) |
+| 10E | Verificación local de I1–I9 | Banco y recorrido entre procesos | 24 casos de aceptación incluidos en Java. 24 controles Python y 11 Node adicionales | [Matriz](../../langgraph/aceptacion/COBERTURA.md) |
+
+## Cierre local
+
+761 pruebas correctas. La repetición dirigida fue satisfactoria y no se suma al total. El informe incluye los criterios, las correcciones y los límites de los servicios simulados. Se verificaron las referencias y el diagrama. Los cambios permanecen en la rama local codex/ola10-10cde sobre 05252f9, sin commit nuevo. La huella incluye código, configuración, pruebas, contrato y criterios. Los cambios posteriores a la suite fueron documentales.
+
+## Continuación de la ola
+
+Se corrigieron el arranque del canal desde WSL, el escenario de pedido sin folio y la comparación SSE. No hay impedimento local abierto. Revisar el alcance con el usuario antes de 10F. El ensayo en navegador, Atlas, PostgreSQL y la reversión real siguen pendientes. El modelo real y RF-41 corresponden a 10G. No se ha reactivado infraestructura.
+
+## Archivo de 10B
+
+La revisión se calcula con HEAD y SHA-256 de rutas y contenidos de código, pruebas, configuración, contrato y criterios, incluidos archivos nuevos sin ignorar. Se excluyen el registro, los informes de resultados y los secretos.
+
+Los casos funcionales fueron verificados en 05252f9-4d0288a45785f5ba. Se cotejó que solo cambiaron el método de medición de B12 en Mediciones y BancoB12Test. El método de historial y los recorridos funcionales permanecieron intactos.
+
+Revisión final de criterios. Desde 05252f9-2ba1f9ff02f68644 solo cambió el enlace de estado de PRUEBAS.md en el conjunto de revisión. Se revalidaron los diez informes de B12, los diarios de las cuatro matrices finales y los enlaces. Los umbrales y el código ejecutado permanecen iguales.
+
+
+# Informe de ejecución
+
+Wellmart ROC Atlas · Fase 10B · **COMPLETED** · Revisión 05252f9-859ad39c5eafd4f5 · Registro en `docs/implementation/phase-progress.md`.
+
+| Tarea | Criterio | Cambio | Verificación | Evidencia |
+|---|---|---|---|---|
+| PG1–PG3 | Exclusión e integridad | Relevo temporal de tres servicios | Firma idéntica al inicio y al final, JDBC de lectura y servicios restaurados | [Relevo](../../langgraph/evidencia/m20/docker-restaurado.json) |
+| ATLAS, SONDA | Identidad y búsqueda estable | Actualización por Terraform | Finalización confirmada y 648/648 operaciones | [Ensayo M20](../../langgraph/10B-M20.md) |
+| B1–B7 | Control de rondas y herramientas | Grafo Python y adaptadores de ensayo Java | Canal, permisos, historial y citas verificados | [Cobertura](../../langgraph/10B-RESULTADOS.md#cobertura-funcional-y-límites) |
+| B8–B11, INC | Un propietario y un cierre | Transacción en Atlas y conciliación | Aborto, reinicios y TTL comprobados | [Controles](../../langgraph/evidencia/m20/controles-atlas.txt) |
+| LOCAL, B12A, B12B, B12 | Presupuesto por ruta e historial | Notificador por turno, 55 pruebas locales | 2 304 turnos sin fallos, 16/16 comparaciones aprobadas | [Resultado](../../langgraph/10B-RESULTADOS.md) |
+| REV, BAJA | Veredicto y retiro | Recomendación de D2-C y D3-C | Terraform y Atlas vacíos, volumen de ensayo conservado | [Cierre](../../langgraph/10B-RESULTADOS.md#cierre-de-atlas) |
+
+## Cierre
+
+El alcance de 10B es el prototipo. Se midieron las consultas con embeddings, sin inferir consumo facturado a partir de ellas. Los tiempos del proveedor simulado y de una carga sintética no predicen la calidad o latencia de un modelo en producción. Los límites de la prueba de recuperación de commit se detallan en el informe.
+
+## Continuación
+
+Tras el fallo intermitente en M10 se comprobó la finalización efectiva del cambio a M20. Tras detectar el monitor compartido del banco se repitieron las matrices. Las series anteriores siguen disponibles. Se revisó el cierre en ambos almacenes y se retiró la comprobación programada. La siguiente decisión corresponde al usuario antes de iniciar 10C, 10D y 10E. No hay que reactivar el clon ni crear infraestructura para esa revisión.

@@ -16,6 +16,7 @@ function contarDatosDeCliente(base, clienteId, sesionesAntes) {
   return {
     memorias: base.customer_memory.countDocuments({ "metadata.customer_id": clienteId }),
     conversaciones: base.session.countDocuments({ _id: { $in: sesiones } }),
+    ejecuciones: base.agent_execution.countDocuments({ session_id: { $in: sesiones } }),
     eventos: base.session_event.countDocuments({ session_id: { $in: sesiones } }),
   };
 }
@@ -28,7 +29,7 @@ if (confirmarEliminacion) {
     .map((sesion) => sesion._id);
   resultadoEliminacion = eliminarDatosDeCliente(baseEliminacion, clienteEliminacion);
   const restantes = contarDatosDeCliente(baseEliminacion, clienteEliminacion, sesionesAntes);
-  if (restantes.memorias !== 0 || restantes.conversaciones !== 0 || restantes.eventos !== 0) {
+  if (restantes.memorias !== 0 || restantes.conversaciones !== 0 || restantes.eventos !== 0 || restantes.ejecuciones !== 0) {
     throw new Error("La comprobación posterior encontró documentos del cliente.");
   }
   const vectorDeComprobacion = Array(1024).fill(0);
@@ -39,6 +40,7 @@ if (confirmarEliminacion) {
   resultadoEliminacion = {
     memorias: resultadoEliminacion.memorias,
     conversaciones: resultadoEliminacion.sesiones,
+    ejecuciones: resultadoEliminacion.ejecuciones,
     eventos: resultadoEliminacion.eventos,
   };
 } else {
@@ -47,6 +49,7 @@ if (confirmarEliminacion) {
 
 print("RESULTADO_RF33=" + JSON.stringify({
   cliente: String(clienteEliminacion),
+  ejecuciones: resultadoEliminacion.ejecuciones,
   modo: confirmarEliminacion ? "eliminacion" : "conteo",
   memorias: resultadoEliminacion.memorias,
   conversaciones: resultadoEliminacion.conversaciones,

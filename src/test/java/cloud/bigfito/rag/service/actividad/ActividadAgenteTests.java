@@ -36,12 +36,20 @@ import cloud.bigfito.rag.service.busqueda.BusquedaConocimientoService;
 import cloud.bigfito.rag.service.cliente.ClienteService;
 import cloud.bigfito.rag.service.copiloto.CopilotoService;
 import cloud.bigfito.rag.service.copiloto.herramientas.EjecutorHerramientas;
+import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion;
+import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion.Admision;
+import cloud.bigfito.rag.service.ejecucion.ServicioAdmisionEjecucion.Estado;
 import cloud.bigfito.rag.service.embeddings.EmbeddingsService;
 import cloud.bigfito.rag.service.memoria.ControlConcurrenciaConversacion;
 import cloud.bigfito.rag.service.memoria.ConversacionMemoriaService;
 import cloud.bigfito.rag.service.memoria.TurnoMemoriaSessionService;
 import cloud.bigfito.rag.service.memoriacliente.MemoriaClienteService;
+import cloud.bigfito.rag.service.orquestacion.MotorTurno;
+import cloud.bigfito.rag.service.orquestacion.OperacionesTurno;
+import cloud.bigfito.rag.service.orquestacion.canal.CanalGrafo;
+import cloud.bigfito.rag.service.orquestacion.canal.FalloCanal;
 import cloud.bigfito.rag.service.pedido.PresentadorEstados;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -1232,6 +1240,125 @@ class ActividadAgenteTests {
         caso.enviarOtro();
         tareas.remove().run();
         assertThat(caso.llamadas).hasValue(1);
+    }
+
+    @Test
+    void marcaConfirmadaDuranteLaRondaImpideLaHerramienta() throws Exception {
+        comprobarPermisoDuranteMarca(null, true, "AGENT_CANCELLED");
+    }
+
+    @Test
+    void marcaAbortadaDuranteLaRondaPermiteUnaSolaLectura() throws Exception {
+        comprobarPermisoDuranteMarca(new IllegalStateException("aborto confirmado"), true, "AGENT_COMPLETED");
+    }
+
+    @Test
+    void marcaAbortadaFueraDePlazoNoPermiteLaHerramienta() throws Exception {
+        comprobarPermisoDuranteMarca(new IllegalStateException("aborto confirmado"), false, "AGENT_FAILED");
+    }
+
+    @Test
+    void marcaInciertaNoReanudaNiPublicaUnTerminal() throws Exception {
+        comprobarPermisoDuranteMarca(new ServicioAdmisionEjecucion.CierreIncierto(null), true, null);
+    }
+
+    private static void comprobarPermisoDuranteMarca(RuntimeException fallo, boolean quedaPlazo,
+                                                      String terminal) throws Exception {
+        var tareas = new ArrayDeque<Runnable>();
+        var control = new ControlConcurrenciaConversacion();
+        var memoria = mock(ConversacionMemoriaService.class);
+        var copiloto = mock(CopilotoService.class);
+        var servicio = new ServicioEjecucionAgente(copiloto, control, RELOJ, ZONA, tareas::add, memoria);
+        var admision = mock(ServicioAdmisionEjecucion.class);
+        var canal = mock(CanalGrafo.class);
+        servicio.configurarMotor(new MotorTurno(admision, canal));
+        var inicio = RELOJ.instant();
+        var reserva = new Admision("id", "turno", "conv", Estado.RUNNING, true, 1,
+                inicio, inicio.plusSeconds(90), null, null);
+        var conciliando = new Admision("id", "turno", "conv", Estado.RECONCILING, false, 2,
+                inicio, reserva.limite(), null, null);
+        when(admision.admitir(anyString(), any(), anyString(), anyString(), anyString()))
+                .thenReturn(reserva, conciliando);
+        when(admision.recuperar("ana", 7L, "conv", "id")).thenReturn(Optional.of(new Admision(
+                "id", "turno", "conv", Estado.COMPLETED, false, 2, inicio, reserva.limite(), "ABSTAIN", null)));
+        when(admision.fallar(eq(reserva), anyString(), any(), eq("TIMEOUT"))).thenReturn(new Admision(
+                "id", "turno", "conv", Estado.FAILED, false, 2, inicio, reserva.limite(), "FAILED", "TIMEOUT"));
+
+        var enModelo = new CountDownLatch(1);
+        var enMarca = new CountDownLatch(1);
+        var decidirMarca = new CountDownLatch(1);
+        var pideHerramienta = new CountDownLatch(1);
+        var lecturas = new AtomicInteger();
+        when(admision.vigente("turno")).thenAnswer(inv -> decidirMarca.getCount() > 0 || quedaPlazo);
+        doAnswer(inv -> {
+            enMarca.countDown();
+            esperar(decidirMarca);
+            if (fallo != null) throw fallo;
+            return null;
+        }).when(memoria).marcarPreguntaCancelada(anyString(), anyString(), anyBoolean(), anyString(), any(), any());
+
+        var operaciones = mock(OperacionesTurno.class);
+        when(copiloto.abrirTurno(anyString(), any(), any(), anyString(), any())).thenReturn(operaciones);
+        when(operaciones.respuesta("ABSTAIN")).thenReturn(respuestaLocal("pedido"));
+        when(operaciones.ejecutar("CALL_MODEL", "")).thenAnswer(inv -> {
+            enModelo.countDown();
+            esperar(enMarca);
+            return Map.of("tool", "ORDER");
+        });
+        when(operaciones.ejecutar("EXECUTE_ORDER", "")).thenAnswer(inv -> {
+            lecturas.incrementAndGet();
+            return Map.of();
+        });
+        when(canal.ejecutar(any(), any(), any(), anyLong(), any())).thenAnswer(inv -> {
+            OperacionesTurno pasos = inv.getArgument(0);
+            java.util.function.BooleanSupplier vigente = inv.getArgument(1);
+            java.util.function.Consumer<String> confirmar = inv.getArgument(2);
+            pasos.ejecutar("CALL_MODEL", "");
+            pideHerramienta.countDown();
+            if (!vigente.getAsBoolean()) throw new FalloCanal("CANCELLED");
+            pasos.ejecutar("EXECUTE_ORDER", "");
+            confirmar.accept("ABSTAIN");
+            return "ABSTAIN";
+        });
+
+        var turno = servicio.buscar(servicio.iniciar("ana", 7L, "conv", "envio", "pedido",
+                TipoBusqueda.HIBRIDA).executionId());
+        var trabajo = new FutureTask<>(tareas.remove(), null);
+        var hilo = Thread.startVirtualThread(trabajo);
+        esperar(enModelo);
+        var cancelar = new FutureTask<>(() -> servicio.cancelar(turno));
+        Thread.startVirtualThread(cancelar);
+        try {
+            esperar(pideHerramienta);
+            // Tras la respuesta, el trabajador debe estar esperando la marca antes de la lectura.
+            Awaitility.await().atMost(Duration.ofSeconds(3)).until(() ->
+                    hilo.getState() == Thread.State.WAITING || lecturas.get() > 0 || trabajo.isDone());
+            assertThat(lecturas).hasValue(0);
+            assertThat(trabajo.isDone()).isFalse();
+            assertThat(turno.cancelacionPendiente()).isTrue();
+            assertThat(control.estaEnCurso("conv")).isTrue();
+        } finally {
+            decidirMarca.countDown();
+        }
+        assertThat(cancelar.get(5, TimeUnit.SECONDS)).isEqualTo(fallo == null);
+        trabajo.get(5, TimeUnit.SECONDS);
+        verify(operaciones).ejecutar("CALL_MODEL", "");
+        assertThat(lecturas).hasValue("AGENT_COMPLETED".equals(terminal) ? 1 : 0);
+        assertThat(turno.resultado() != null).isEqualTo("AGENT_COMPLETED".equals(terminal));
+        assertThat(control.estaEnCurso("conv")).isFalse();
+        var finales = turno.desde(0).stream().map(EventoAgente::eventType)
+                .filter(tipo -> List.of("AGENT_COMPLETED", "AGENT_CANCELLED", "AGENT_FAILED").contains(tipo)).toList();
+        if (terminal == null) {
+            assertThat(finales).isEmpty();
+            assertThat(servicio.buscar("id")).isNull();
+            verify(admision, never()).fallar(any(), any(), any(), any());
+            var reenvio = servicio.iniciar("ana", 7L, "conv", "envio", "pedido", TipoBusqueda.HIBRIDA);
+            assertThat(reenvio.repetido()).isTrue();
+            assertThat(reenvio.executionId()).isEqualTo(turno.executionId());
+            assertThat(tareas).isEmpty();
+        } else {
+            assertThat(finales).containsExactly(terminal);
+        }
     }
 
     @Test

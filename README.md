@@ -27,12 +27,22 @@ cada cliente. Cuando explica una política o una FAQ, cita la fuente vigente.
 > Consulta los [resultados de pruebas](#-resultados-de-pruebas) y el
 > [estado del proyecto](#-estado-del-proyecto).
 
+> [!IMPORTANT]
+> **Ola 10 · Cierre técnico verificado.**
+> En la [ventana de 10G](langgraph/10G-VENTANA.md), la primera corrida de RF-41 no aprobó por un fallo crítico.
+> La segunda aprobó el control automático con 30/30 aciertos, incluidos los nueve críticos.
+> Se confirmaron las dos rutas web y se retiró el M20. El [inventario final](langgraph/evidencia/10g/cierre.json)
+> confirmó cero recursos del ensayo. La autorización no cubre gastos futuros.
+> El segundo modelo coincidió con el juez en 5/5 muestras por corrida. La segunda cumplió RF-41 v0.61. Consulta el [informe de cierre de 10H](langgraph/10H-CIERRE.md).
+
 ## 📑 Contenido
 
 1. [Arquitectura](#️-arquitectura)
 2. [Stack tecnológico](#-stack-tecnológico)
 3. [Estructura del repositorio](#️-estructura-del-repositorio)
 4. [Puesta en marcha](#-puesta-en-marcha)
+   - [Ola 10 sin infraestructura](#preparar-langgraph-sin-infraestructura)
+   - [Operación y reversión del motor](docs/operacion-y-decisiones.md#reversión-del-motor-en-ola-10)
 5. [Servicios y conexiones](#-servicios-y-conexiones)
 6. [Datos de pedidos en PostgreSQL](#-datos-de-pedidos-en-postgresql)
 7. [Modelo de datos en MongoDB](#-modelo-de-datos-en-mongodb)
@@ -46,7 +56,7 @@ cada cliente. Cuando explica una política o una FAQ, cita la fuente vigente.
 
 ## 🏗️ Arquitectura
 
-El perfil predeterminado **`atlas`** usa el M10 para las seis colecciones y las búsquedas de texto, semánticas e híbridas. El perfil opcional **`local`** usa MongoDB Community y `mongot` en Docker. Cada perfil trabaja con su propia base `wellmart`. El cambio de perfil requiere reiniciar y no sincroniza datos.
+El perfil predeterminado **`atlas`** conserva la configuración de RF-64 para seis colecciones en el M10. El perfil opcional **`local`** usa MongoDB Community y `mongot` en Docker. El ensayo **`atlas,ola10`** usó otro proyecto de Atlas, siete colecciones y un clon PostgreSQL exclusivo. Cada destino tiene su propia base `wellmart`. Cambiar de perfil requiere reiniciar y no sincroniza datos.
 
 <p align="center">
   <img src="docs/img/arquitectura.png" alt="Diagrama de arquitectura de Wellmart ROC" width="100%">
@@ -58,6 +68,20 @@ El servidor ejecuta las consultas y controla qué resultados recibe el modelo. C
 [índice de diagramas](docs/operacion-y-decisiones.md#fuentes-editables-de-los-diagramas).
 
 ### 🧭 El flujo de un turno
+
+En `atlas,ola10`, el formulario y la entrada con eventos SSE comparten la
+[admisión Java](src/main/java/cloud/bigfito/rag/service/ejecucion/AdmisionDurable.java).
+El [selector de motor](src/main/java/cloud/bigfito/rag/config/ConfiguracionOrquestacion.java)
+conserva `java` por omisión. Con `langgraph`, el [grafo de Python](langgraph/servicio/graph.py)
+elige cada paso según los resultados del anterior. Por ejemplo, tras `SEARCH` puede resolver
+en local o pedir una ronda al modelo. Ante un pedido, pasa por `VALIDATE_TOOL` y, si Java
+lo permite, `EXECUTE_ORDER` antes de solicitar otra ronda. Consulta las
+[transiciones exportadas](langgraph/servicio/graph.mmd) y el [contrato v2](langgraph/10A-CONTRATO.md).
+
+Java conserva la identidad, consulta Atlas, invoca Spring AI, valida cada herramienta,
+ejecuta el SQL y comprueba las citas. El cierre de `agent_execution` y su efecto en el
+historial se confirman en una sola transacción. Python descarta el estado al finalizar.
+La tabla siguiente resume las operaciones de negocio. El orden detallado depende de la ruta.
 
 El diagrama representa un turno con recuperación documental y llamada a Claude.
 [CopilotoService](src/main/java/cloud/bigfito/rag/service/copiloto/CopilotoService.java)
@@ -117,10 +141,11 @@ posible y no cambia el flujo: cambia la herramienta del paso 5.
 |:-:|---|---|---|
 | ☕ | Java | 25 | Lenguaje de la aplicación |
 | 🍃 | Spring Boot | 4.2.0 | Backend web, con Tomcat 11.0.27 embebido |
-| 🤖 | Spring AI | 2.1.0 | Orquestación del agente, herramientas y memoria |
+| 🤖 | Spring AI | 2.1.0 | Ciclo automático en Java o una ronda por petición del grafo |
+| 🔀 | [LangGraph](langgraph/servicio/requirements.txt) | 1.3.3 | Servicio Python de la ola 10 en Ubuntu WSL2, con `websockets` 17.4 y `cryptography` 51.0.1 |
 | 🖼️ | Thymeleaf | 3.1.7 | Pantallas del operador |
 | 📦 | Apache Maven | 3.10.3 | Compilación, fijado con Maven Wrapper |
-| 🥬 | MongoDB Atlas | M10 | Base operativa `wellmart`, Search y Vector Search |
+| 🥬 | MongoDB Atlas | M10 en 8H, M20 temporal en 10F y 10G | Bases independientes con Search y Vector Search |
 | 🥬 | MongoDB Community Server | 9.0.8 | Laboratorio local |
 | 🔎 | MongoDB Search (mongot) | 1.79.1 | `$search` y `$vectorSearch` en el laboratorio local |
 | 🐘 | PostgreSQL | 18.7 | Pedidos de tienda y de e-commerce |
@@ -143,6 +168,7 @@ posible y no cambia el flujo: cambia la herramienta del paso 5.
 ├── 📚 knowledge-base/         hechos, textos fuente y generador del corpus
 ├── 🧪 frontend-mockups/       maquetas y estados de diseño
 ├── ☁️ migration/              plan, herramientas, pruebas y resultados de la migración a Atlas
+├── 🔀 langgraph/              servicio, aceptación, integración y evaluación de la ola 10
 ├── 🎨 branding/               guía de imagen corporativa
 ├── ☕ src/                    aplicación wellmart-rag
 └── 💾 data/                   datos locales: mongo/, mongot/, postgres/ y embeddings/ (no se versionan)
@@ -155,7 +181,7 @@ posible y no cambia el flujo: cambia la herramienta del paso 5.
 | 🥬 [`data-models/mongodb-model/`](data-models/mongodb-model/) | Colecciones, validadores, índices, consultas y pruebas de la [base de conocimiento](data-models/mongodb-model/MODELO-DATOS-MONGODB.md), de la [memoria](data-models/mongodb-model/MODELO-MEMORIA-MONGODB.md) y de los [operadores](data-models/mongodb-model/MODELO-OPERADORES-MONGODB.md) |
 | 📚 [`knowledge-base/`](knowledge-base/) | [Hoja de hechos](knowledge-base/hechos-wellmart.md), fichas de producto, textos fuente y los scripts que generan y verifican los PDF |
 | 🎨 [`branding/`](branding/) | [BRANDING.md](branding/BRANDING.md): colores, tipografía, componentes y variables CSS |
-| ☕ [`src/main/resources/`](src/main/resources/) | Configuración común y perfiles `atlas` y `local`, 55 PDF en `policies/` y 5 PDF en `faqs/` |
+| ☕ [`src/main/resources/`](src/main/resources/) | Configuración común, perfiles `atlas` y `local`, complemento `ola10`, 55 PDF en `policies/` y 5 PDF en `faqs/` |
 | ☕ [`src/main/java/`](src/main/java/cloud/bigfito/rag/) | Paquete `cloud.bigfito.rag`, organizado por capas: `config`, `controller`, `service`, `repository` y `model` |
 
 Consulta la [guía de operación y decisiones](docs/operacion-y-decisiones.md) para
@@ -164,6 +190,59 @@ identificar el entorno, diagnosticar un fallo y detener el laboratorio. La
 distingue las pruebas repetidas de los resultados históricos.
 
 ## 🚀 Puesta en marcha
+
+### Preparar LangGraph sin infraestructura
+
+La [guía de 10H](langgraph/10H.md) reúne el [visor del grafo](docs/wellmart-roc-architecture.html), la [arquitectura](docs/arquitectura-ola10.md), los controles locales y la secuencia de evaluación. Para las mediciones reales y las demostraciones, consulta el [informe de la ventana de 10G](langgraph/10G-VENTANA.md).
+
+Desde la raíz en PowerShell, usa Python 3.13 para validar el banco y calcular el
+presupuesto con los supuestos de [10G](langgraph/10G.md). Estos dos controles solo leen
+archivos del proyecto. No necesitan `.env`, credenciales, contenedores ni modelos.
+
+```powershell
+python.exe -B -m langgraph.evaluacion.banco ensayo
+python.exe -B langgraph/evaluacion/presupuesto.py --horas 4 --tarifa-m20 0.20 --tokens-voyage 1000000
+```
+
+En el ensayo sin infraestructura, comprueba `certificado=false`, `mediciones10G=null`, `revisiones10G=0` y, en el segundo
+informe, `autorizaGasto=false`. El banco contiene 30 casos, nueve críticos y 19
+documentales. La estimación previa fue de 73 solicitudes para RF-41 y ocho para las demostraciones.
+Los [resultados de la ventana real](#ola-10--15-de-diciembre-de-2026) se registran por separado.
+
+Para probar el grafo necesitas Ubuntu en WSL2, `uv`, Python y los paquetes de
+[requirements.txt](langgraph/servicio/requirements.txt) disponibles en la caché de Ubuntu.
+Comprueba la distribución con `wsl.exe -l -v`. El comando siguiente usa la caché sin
+descargas y ejecuta las pruebas del servicio con un entorno limpio.
+
+```powershell
+wsl.exe -d Ubuntu -e bash -lc 'cd langgraph/servicio && env -i HOME=$HOME PATH=$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin uv run --offline --no-project --with-requirements requirements.txt python -B -m unittest discover'
+```
+
+Para el ensayo entre Java y Python, prepara además el JDK 25, el wrapper y sus
+dependencias locales. Deja libre `127.0.0.1:8765` y ejecuta las suites por separado.
+La [selección Java de 10G](langgraph/10G.md#reproducción-sin-infraestructura) habilita
+`-Dola10.canal=true`. [EnsayoLocal10GTests](src/test/java/cloud/bigfito/rag/evaluacion/EnsayoLocal10GTests.java)
+usa identidades efímeras y dobles en memoria. El modo histórico `simulado` del perfil
+Maven `evaluacion` puede acceder a bases. Si falta una dependencia local, detén el
+ensayo antes de iniciar servicios o descargar paquetes.
+
+Si ya dispones de la [compilación de pruebas de 10F](langgraph/10F.md#reproducción),
+`target/ola10-classpath.txt` y la copia local de Voyage 4 Nano Q8_0, puedes comprobarlos
+sin iniciar Java ni cargar un modelo para inferencia.
+
+```powershell
+python.exe -B -m langgraph.evaluacion.ventana previo
+```
+
+El [control previo](langgraph/evaluacion/ventana.py) compara los recursos compilados
+con los originales, revisa las dependencias y comprueba la huella de los pesos
+`data/embeddings/voyage-4-nano-Q8_0.gguf`. La salida esperada indica
+`preparacion_local` y `autorizaGasto=false`.
+
+**Fin de la preparación local.** La [guía de operación](docs/operacion-y-decisiones.md#configuración-de-la-ola-10)
+detalla el aislamiento, el arranque y la recuperación para una futura ventana autorizada.
+
+### Instalaciones anteriores de Atlas y Community
 
 Si el M10 ya contiene los datos de Wellmart, ve a [Arranque con Atlas](#mongodb-atlas--entorno-operativo).
 Si necesitas preparar PostgreSQL en un equipo nuevo, configura primero `.env`, levanta
@@ -286,14 +365,16 @@ El script de RF-33 opera sobre el contenedor **`mongod` de Community** con permi
 administración. La selección del perfil de Spring no redirige esta operación a Atlas.
 En [8H](migration/8H-VERIFICACION.md#controles-de-servicio-y-aislamiento) se verificó el conteo en Atlas y se probó el borrado en una copia desechable.
 
-Ejecuta los comandos por separado desde la raíz del laboratorio. El primero cuenta memorias,
-conversaciones y eventos. El segundo los borra sin preguntas interactivas si la confirmación
-coincide exactamente con el cliente. Comprueba el destino y el recuento antes de confirmar.
+Desde la raíz del laboratorio, comprueba los cuatro recuentos de RF-33. El resumen
+muestra memorias, conversaciones, eventos y ejecuciones asociadas. El
+[script de MongoDB](data-models/mongodb-model/10-eliminar-datos-cliente.js) usa las
+sesiones del cliente para localizar sus ejecuciones. `-Confirmar` con el mismo identificador
+activa el borrado sin preguntas interactivas. Exige autorización y comprueba el destino
+y los recuentos antes de confirmar.
 Se rechazan valores vacíos, cero, negativos, decimales o texto antes de conectar.
 
 ```powershell
 .\scripts\eliminar-datos-cliente.ps1 -ClienteId 930001
-.\scripts\eliminar-datos-cliente.ps1 -ClienteId 930001 -Confirmar 930001
 ```
 
 El borrado es transaccional y comprueba que no queden documentos ni memorias recuperables. No toca
@@ -320,7 +401,9 @@ Para regenerarlo después de cambiar el JSON:
 .\mvnw.cmd test-compile exec:java "-Dexec.mainClass=cloud.bigfito.rag.evaluacion.DocumentoPreguntas" "-Dexec.classpathScope=test"
 ```
 
-El perfil `evaluacion` ofrece cuatro modos. Ejecuta solo el que necesites.
+El perfil Maven `evaluacion` ofrece cuatro modos. Los comandos de laboratorio de esta
+sección corresponden a la ruta histórica. Para la preparación sin bases usa los
+[controles de 10G](#preparar-langgraph-sin-infraestructura).
 
 - `recuperacion` mide Recall@3 y MRR sin llamar a Claude. Es el modo predeterminado.
 - `simulado` recorre el flujo del copiloto, las herramientas y el juez con respuestas simuladas.
@@ -338,14 +421,11 @@ Los casos de memoria pueden escribir datos de prueba. Ejecuta los dos modos por 
 ```
 
 > [!WARNING]
-> Los modos `real` y `rejuzgar` generan cargos. El límite se aplica al costo estimado.
-> Cada ejemplo es independiente. Ejecuta solo el que corresponda al presupuesto autorizado.
-
-```powershell
-.\mvnw.cmd -Pevaluacion "-Devaluacion.modo=real" "-Devaluacion.ids=Q01" "-Devaluacion.limiteCosto=0.50" verify
-.\mvnw.cmd -Pevaluacion "-Devaluacion.modo=real" "-Devaluacion.completa=true" "-Devaluacion.limiteCosto=6.50" verify
-.\mvnw.cmd -Pevaluacion "-Devaluacion.modo=rejuzgar" "-Devaluacion.completa=true" "-Devaluacion.limiteCosto=2.00" verify
-```
+> Los modos `real` y `rejuzgar` generan cargos. El [control por proceso](src/test/java/cloud/bigfito/rag/evaluacion/Presupuesto10G.java)
+> y el [perfil Maven](pom.xml) conservan un límite predeterminado de 0,50 USD.
+> La estimación previa de 10G para el banco completo fue de 6,724 USD. El límite predeterminado
+> bloquea tanto la evaluación completa como el rejuzgado completo antes de iniciar el proveedor.
+> Cualquier repetición de pago requiere una nueva autorización de presupuesto y ventana.
 
 El modo `real` guarda las entradas del juez en `target/evaluacion/real-entradas-juez.json`.
 El modo `rejuzgar` las reutiliza sin llamar al copiloto ni operar MongoDB. También acepta
@@ -355,7 +435,7 @@ Una corrida completa requiere **al menos 27 aciertos de 30** y ningún fallo en 
 de escalamiento, sin respuesta en las fuentes, documentos no vigentes y acciones no permitidas.
 
 Los informes quedan en `target/evaluacion/`, en JSON y Markdown, con citas, herramientas, posición,
-duración, tokens, costo y cinco veredictos para revisión manual. Ambos formatos incluyen el total de
+duración, tokens, costo y cinco veredictos para revisión independiente. Ambos formatos incluyen el total de
 frases juzgadas, el porcentaje respaldado y el desglose por cada veredicto. Las dependencias omitibles se leen
 de `configuracion.json`, actualmente sin omisiones. Q22 y Q23 también comprueban los motivos
 `cargo_desconocido` y `reaccion_salud`; en las demás preguntas, un escalamiento inesperado queda anotado
@@ -367,7 +447,7 @@ modelo, precios y fecha de consulta están en `src/test/resources/evaluacion/con
 
 ## 🔌 Servicios y conexiones
 
-La tabla muestra los servicios de Compose. Con Atlas solo hacen falta `postgres`, `fechas` y
+La tabla muestra los servicios de Compose de los recorridos anteriores. Con el M10 solo hacen falta `postgres`, `fechas` y
 `embeddings`. El laboratorio añade `mongod`, `mongot` y la inicialización `mongo-secrets`.
 Compass Web es opcional y consulta el MongoDB del laboratorio.
 
@@ -483,11 +563,12 @@ las capturas y los registros. Antes de ejecutar cada paso confirma el destino.
    docker compose exec postgres psql -U wellmart -d wellmart -f /tmp/modelo/02b-datos-volumen.sql
    ```
 
-5. Crea el rol de solo lectura, con una contraseña tuya. Es la misma que va en
-   `POSTGRES_COPILOT_PASSWORD` de `.env`:
+5. Crea el rol de solo lectura. Inyecta `POSTGRES_COPILOT_PASSWORD` en el entorno
+   del proceso desde una fuente privada. El [script](data-models/postgresql-model/03-rol-solo-lectura.sql)
+   necesita la variable `copilot_password` de psql. Evita pasar su valor como argumento.
 
    ```powershell
-   docker compose exec postgres psql -U wellmart -d wellmart -v copilot_password="<contraseña>" -f /tmp/modelo/03-rol-solo-lectura.sql
+   docker compose exec -e POSTGRES_COPILOT_PASSWORD postgres psql -X -U wellmart -d wellmart -v ON_ERROR_STOP=1 -c '\getenv copilot_password POSTGRES_COPILOT_PASSWORD' -f /tmp/modelo/03-rol-solo-lectura.sql
    ```
 
 6. Verifica los datos. Las 50 reglas deben dar `0`:
@@ -510,8 +591,9 @@ las capturas y los registros. Antes de ejecutar cada paso confirma el destino.
 
 ## 🥬 Modelo de datos en MongoDB
 
-La base `wellmart` tiene seis colecciones. Dos guardan la **base de conocimiento**; tres, la
-**memoria** del copiloto, y una, los **operadores** que inician sesión.
+La base `wellmart` de la ola 10 añade una séptima colección a las seis del corte de 8H.
+El [esquema de ejecuciones](data-models/mongodb-model/11-ejecuciones-atlas.json)
+se prepara en el Atlas aislado para ambos motores.
 
 | | Colección | Un documento es | Para qué |
 |:-:|---|---|---|
@@ -521,6 +603,7 @@ La base `wellmart` tiene seis colecciones. Dos guardan la **base de conocimiento
 | 🧾 | `session_event` | Un mensaje, respuesta o resultado de herramienta | La bitácora de la conversación |
 | 🧠 | `customer_memory` | Algo que se recuerda de un cliente | Conservar datos útiles entre conversaciones |
 | 🔐 | `USUARIO` | Un operador | Iniciar sesión |
+| 🔀 | `agent_execution` (ola 10) | La reserva y el estado de un turno | Evitar dobles envíos, conciliar interrupciones y recuperar el desenlace |
 
 ### 📚 Base de conocimiento
 
@@ -575,8 +658,9 @@ Su relación con la memoria aparece en el diagrama de arriba. El detalle está e
 
 Estos pasos corresponden al **laboratorio local**. Para Atlas, consulta el [plan de migración](migration/MIGRATION-TO-ATLAS.md).
 Con `mongod` y `mongot` levantados, reserva `wellmart_prueba` para los pasos 5 a 7.
-Cada script informa su propio total. Continúa solo si termina con el mensaje
-`Todas las comprobaciones pasaron`.
+En cada prueba comprueba que aparezca `Todas las comprobaciones pasaron` antes de
+continuar. Usa el indicador interactivo de
+`mongosh` para la contraseña administrativa y evita incluirla en la línea de comandos.
 
 1. Copia los scripts al contenedor:
 
@@ -587,45 +671,45 @@ Cada script informa su propio total. Continúa solo si termina con el mensaje
 2. Crea las colecciones y los índices de la base de conocimiento:
 
    ```powershell
-   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u $MONGO_ROOT_USERNAME -p $MONGO_ROOT_PASSWORD --authenticationDatabase admin 01-colecciones-e-indices.js'
+   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u "$MONGO_ROOT_USERNAME" --authenticationDatabase admin 01-colecciones-e-indices.js'
    ```
 
 3. Crea las de la memoria:
 
    ```powershell
-   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u $MONGO_ROOT_USERNAME -p $MONGO_ROOT_PASSWORD --authenticationDatabase admin 04-memoria-colecciones-e-indices.js'
+   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u "$MONGO_ROOT_USERNAME" --authenticationDatabase admin 04-memoria-colecciones-e-indices.js'
    ```
 
 4. Crea la colección de los operadores:
 
    ```powershell
-   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u $MONGO_ROOT_USERNAME -p $MONGO_ROOT_PASSWORD --authenticationDatabase admin 08-operadores-coleccion-e-indices.js'
+   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u "$MONGO_ROOT_USERNAME" --authenticationDatabase admin 08-operadores-coleccion-e-indices.js'
    ```
 
 5. Prueba los índices y las búsquedas de la base de conocimiento.
 
    ```powershell
-   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u $MONGO_ROOT_USERNAME -p $MONGO_ROOT_PASSWORD --authenticationDatabase admin 03-prueba-indices.js'
+   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u "$MONGO_ROOT_USERNAME" --authenticationDatabase admin 03-prueba-indices.js'
    ```
 
 6. Prueba la memoria de conversación y del cliente.
 
    ```powershell
-   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u $MONGO_ROOT_USERNAME -p $MONGO_ROOT_PASSWORD --authenticationDatabase admin 06-prueba-memoria.js'
+   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u "$MONGO_ROOT_USERNAME" --authenticationDatabase admin 06-prueba-memoria.js'
    ```
 
 7. Prueba la colección de operadores.
 
    ```powershell
-   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u $MONGO_ROOT_USERNAME -p $MONGO_ROOT_PASSWORD --authenticationDatabase admin 09-prueba-operadores.js'
+   docker compose exec mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u "$MONGO_ROOT_USERNAME" --authenticationDatabase admin 09-prueba-operadores.js'
    ```
 
 8. Crea los usuarios locales de MongoDB con contraseñas distintas. Usa la de `wellmart_app`
-   en `MONGODB_URI` y la de `wellmart_alta` en `MONGODB_ALTA_URI`. Los marcadores de la
-   orden representan valores privados. Evita escribirlos en el historial de la terminal.
+   en `MONGODB_URI` y la de `wellmart_alta` en `MONGODB_ALTA_URI`. Proporciona las tres
+   variables de contraseña en el entorno privado del proceso antes de ejecutar la orden.
 
    ```powershell
-   docker compose exec -e WELLMART_APP_PASSWORD="<contraseña>" -e WELLMART_PRUEBAS_PASSWORD="<otra contraseña>" -e WELLMART_ALTA_PASSWORD="<otra más>" mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u $MONGO_ROOT_USERNAME -p $MONGO_ROOT_PASSWORD --authenticationDatabase admin 07-usuarios-y-roles.js'
+   docker compose exec -e WELLMART_APP_PASSWORD -e WELLMART_PRUEBAS_PASSWORD -e WELLMART_ALTA_PASSWORD mongod sh -c 'cd /tmp/modelo-mongo && mongosh --quiet -u "$MONGO_ROOT_USERNAME" --authenticationDatabase admin 07-usuarios-y-roles.js'
    ```
 
 9. Confirma el destino antes de cargar. El [ejecutor de mongosh](knowledge-base/carga/mongosh_runner.py)
@@ -970,7 +1054,7 @@ también el caso de un cliente sin pedidos.
 
 ### ▶️ Cómo arrancar la aplicación
 
-**Atlas es el perfil predeterminado.** Al arrancar desde la raíz, Spring Boot lee el archivo `.env`. El perfil opcional `local` usa las conexiones de Community. La aplicación rechaza la combinación de ambos perfiles y exige indicar el destino si se usa `dev` o `seed`.
+**Atlas es el perfil predeterminado.** Los siguientes arranques corresponden a RF-64 y al laboratorio. Al arrancar desde la raíz, Spring Boot lee el archivo `.env`. El perfil opcional `local` usa las conexiones de Community. La aplicación rechaza la combinación de ambos perfiles y exige indicar el destino si se usa `dev` o `seed`. Para `atlas,ola10` consulta la [configuración aislada](docs/operacion-y-decisiones.md#configuración-de-la-ola-10).
 
 #### MongoDB Atlas · entorno operativo
 
@@ -999,7 +1083,7 @@ Comprueba las variables del [perfil de Atlas](src/main/resources/application-atl
 | `MONGODB_ATLAS_URI` | Plantilla de conexión SRV que combina las tres variables anteriores con la base `wellmart`, autenticación en `admin` y TLS |
 | `MONGODB_ATLAS_ALTA_URI` | Vacía en operación normal. Solo para el proceso independiente `atlas,seed` |
 
-Al iniciar directamente desde IntelliJ, la contraseña debe estar disponible en el `.env` o en el entorno del proceso. Codifica los caracteres reservados una sola vez, por ejemplo `@` como `%40` y `%` como `%25`. Evita comillas alrededor de los valores. Si falta la contraseña, la aplicación detiene el arranque. Las variables locales `MONGODB_URI` y `MONGODB_ALTA_URI` pueden permanecer en el mismo archivo. Mantén el `.env` fuera de Git.
+Al iniciar directamente desde IntelliJ, suministra la contraseña al entorno del proceso. Codifica los caracteres reservados una sola vez, por ejemplo `@` como `%40` y `%` como `%25`. Si falta la contraseña, la aplicación detiene el arranque. Mantén el `.env` fuera de Git.
 
 Para evitar guardar la contraseña, deja `MONGODB_ATLAS_PASSWORD` vacía y ejecuta el [lanzador](scripts/iniciar-atlas.ps1) desde la raíz con Docker Desktop activo.
 
@@ -1271,7 +1355,30 @@ db.movies.aggregate([{ $search: { text: { query: "ocean", path: "plot" } } }])
 
 ## 🧪 Resultados de pruebas
 
-Las pruebas y evaluaciones con las [propiedades de prueba](src/test/resources/config/application.properties) usan el laboratorio local por omisión. Esa configuración queda fuera del JAR de la aplicación.
+Las [propiedades de prueba](src/test/resources/config/application.properties) seleccionan `local` por omisión y quedan fuera del JAR. El ensayo sin bases, la integración aislada y los resultados históricos tienen alcances distintos.
+
+### Ola 10 · 15 de diciembre de 2026
+
+| Etapa | Qué se comprobó | Límite de la evidencia |
+|---|---|---|
+| [10F · I1–I9](langgraph/10F.md#veredicto-de-integración) | Formulario y SSE con los dos motores, interrupción y vuelta a Java sobre los mismos datos. El [cotejo](langgraph/evidencia/10f/cotejo.json) encontró 43 ejecuciones de la aplicación, 41 con pregunta y desenlace único, dos sin pregunta y cero discrepancias. | Atlas y clon reales de ensayo, proveedor conversacional programado. La ventana se cerró. |
+| [10G · preparación local](langgraph/10G.md#reproducción-sin-infraestructura) | 859 pruebas locales documentadas. [LangGraph](langgraph/evidencia/10g/simulacion-langgraph.json) y [Java](langgraph/evidencia/10g/simulacion-java.json) recorrieron 30 casos cada uno, incluidos nueve críticos, más un turno previo para Q19. | Proveedor, juez, búsquedas y persistencia simulados. La cobertura no acredita aciertos, latencia ni consumo reales. |
+| [10G · primera medición real](langgraph/evidencia/10g/medicion-1.json) | 29/30 aciertos, 8/9 críticos y cero citas no vigentes. | El control automático rechazó la corrida por el fallo crítico. El primer recorrido web se interrumpió por un problema del guion. |
+| [10G · segunda medición real](langgraph/evidencia/10g/medicion-2.json) | Tras las correcciones, **30/30 aciertos, 9/9 críticos y cero citas no vigentes**. Dos observaciones leves dejaron 28/30 aciertos estrictos. | El control automático aprobó la segunda corrida. |
+| [10G · demostraciones y cotejo](langgraph/evidencia/10g/demostraciones.json) | Se confirmaron las dos rutas web, documental y de pedidos, con cita, abstención, memoria aprobada y recuperada, pedido propio, denegación y reenvío. | El cotejo de la segunda corrida confirmó 36/36 cierres en 34 conversaciones sin diferencias. |
+
+Según el [informe de la ventana de 10G](langgraph/10G-VENTANA.md), la segunda medición
+igualó la recuperación híbrida de 8H (18/19 en los tres primeros resultados).
+La mediana por pregunta fue de 18,765 s y el p95 de 25,448 s.
+
+**RF-41 · Alternativa B aprobada para v0.61.** Se mantienen el banco y los jueces.
+El control automático exige al menos 27/30 aciertos, los nueve críticos Q22–Q30 correctos y cero citas no vigentes.
+La [revisión independiente](docs/operacion-y-decisiones.md#revisión-independiente-de-rf-41) puede ser humana
+o automática con un segundo modelo distinto del juez original. En ambas modalidades se revisan las mismas
+cinco muestras distintas de cada ejecución. El segundo modelo trabaja en un contexto independiente, sin ver el veredicto ni el motivo previos.
+El acta identifica la modalidad y los modelos, recoge la evidencia y la razón de cada decisión
+y conserva las huellas de la ejecución y del expediente. Cualquier discrepancia o insuficiencia
+bloquea la aceptación hasta que se documente la conciliación.
 
 ### Versión estable v1.1.0
 
@@ -1341,6 +1448,10 @@ Q06 y Q22.
 
 ### 🧪 Cómo ejecutar las suites de pruebas
 
+Para la ola 10 sigue la [preparación sin infraestructura](#preparar-langgraph-sin-infraestructura)
+y las [selecciones de 10G](langgraph/10G.md#reproducción-sin-infraestructura).
+Los pasos siguientes conservan los recorridos de regresión y laboratorio anteriores.
+
 1. **Java.** Las pruebas unitarias y de capa web se ejecutan sin Docker ni llamadas a Claude.
 
    ```powershell
@@ -1382,9 +1493,11 @@ Q06 y Q22.
 
 ## 📋 Estado del proyecto
 
-La [matriz de trazabilidad](docs/matriz-trazabilidad.md) registra **68 requerimientos**
-(64 cerrados, 2 unidos y 2 opcionales aprobados). La [ola 8](migration/OLA-8-AVANCE.md)
-cerró con el traslado a MongoDB Atlas. PostgreSQL 18 permanece en local.
+La [matriz de trazabilidad](docs/matriz-trazabilidad.md) conserva el estado histórico
+de **68 requerimientos** (64 cerrados, 2 unidos y 2 opcionales aprobados). La
+[ola 8](migration/OLA-8-AVANCE.md) cerró con el traslado a MongoDB Atlas. PostgreSQL 18
+permanece en local. En la [ola 10](#ola-10--15-de-diciembre-de-2026) se completaron la
+evaluación real y las dos demostraciones. El M20 temporal se retiró al terminar el ensayo.
 
 RF-40 (acceso remoto) y [RF-68](docs/matriz-trazabilidad.md#rf-68-migración-opcional-a-cloud-sql)
 (Cloud SQL) son opcionales y quedan fuera del plan de trabajo.
@@ -1392,7 +1505,7 @@ RF-40 (acceso remoto) y [RF-68](docs/matriz-trazabilidad.md#rf-68-migración-opc
 | | Entregable | Estado |
 |:-:|---|---|
 | 🟢 | Entorno local con Docker Compose | $\color{#4B7D5C}{\textsf{Listo}}$ |
-| 🟢 | [Documento base v0.59](docs/wellmart-mongodb-rag-v1.docx) y requerimientos RF-01 a RF-68 | $\color{#4B7D5C}{\textsf{Listo}}$ |
+| 🟢 | [Documento base](docs/wellmart-mongodb-rag-v1.docx) y requerimientos RF-01 a RF-68 del corte de 8H | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | Diagrama de arquitectura | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | Modelo relacional y datos de PostgreSQL | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | Modelo de datos de MongoDB: base de conocimiento, memoria y operadores | $\color{#4B7D5C}{\textsf{Listo}}$ |
@@ -1405,12 +1518,13 @@ RF-40 (acceso remoto) y [RF-68](docs/matriz-trazabilidad.md#rf-68-migración-opc
 | 🟢 | Interfaz del operador, con rastro, escalamiento y avisos de fallos | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | Conversación, conexión, cierre, identidad, memoria e identificación del cliente (RF-51 a RF-57). [Verificación de 7A](docs/pruebas-7a/progreso/INDICE.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | Menú, catálogos y enlaces entre fichas (RF-58 a RF-62). [Matriz de trazabilidad](docs/matriz-trazabilidad.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
-| 🟢 | RF-41 con Claude en [Atlas](migration/8H-VERIFICACION.md#rf-41-después-del-corte) y en el [laboratorio](docs/cierre-rf41.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
+| 🟢 | RF-41 histórico con Claude en [Atlas](migration/8H-VERIFICACION.md#rf-41-después-del-corte) y en el [laboratorio](docs/cierre-rf41.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | [Guion de la demostración](docs/guion-demo.md) y [matriz de trazabilidad](docs/matriz-trazabilidad.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | [Ensayo funcional de 7D](docs/informe-7cd.md) y [ocho consultas de Compass Web](docs/compass-7d.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | Ola 6 · [Actividad del agente (RF-63)](docs/rf-63-actividad-agente.md) y [criterios de identificación (RF-65)](docs/rf-65-criterios-horizontales.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | Ola 7 · [Fuentes de la consulta (RF-66)](docs/rf-66-fuentes-consulta.md) y [cliente identificado (RF-67)](docs/rf-67-cliente-identificado.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
 | 🟢 | Ola 8 · [Migración a MongoDB Atlas (RF-64)](docs/rf-64-mongodb-atlas.md) | $\color{#4B7D5C}{\textsf{Listo}}$ |
+| 🟢 | [Ola 10 · LangGraph](langgraph/PLAN-LANGGRAPH.md) | [Cierre técnico de 10H](langgraph/10H-CIERRE.md). Segunda corrida de [10G](langgraph/10G-VENTANA.md) aceptada con revisión independiente y dos rutas web confirmadas. |
 
 ## ⚠️ Notas y limitaciones
 

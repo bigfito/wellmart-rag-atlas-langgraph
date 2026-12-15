@@ -1,0 +1,27 @@
+**/.terraform/
+.ola10-destino.json*
+*.tfstate*
+*.tfplan
+*.tfvars*
+crash*.log
+__pycache__/
+.venv/
+*.pem
+*.p12
+*.key
+*.dump
+# Paquetes de soporte y expedientes privados. Conservar únicamente agregados revisados.
+evidencia/**/*.zip
+real.json
+real.md
+real-entradas-juez.json
+real-metricas-*.json
+real-metricas-*.md
+acta-10g*.json
+revision-10g.html
+muestras-ciegas-10g.json
+revision-independiente-10g.json
+contraste-automatizado.md
+comparacion-10g.md
+recuperacion.json
+recuperacion.md
