@@ -1,12 +1,16 @@
 # Wellmart ROC · Guion de demostración con MongoDB Atlas
 
-## Ola 10 · Dos rutas con LangGraph
+## Presentación de 12 minutos con la demo persistente
+
+Para la aplicación actual, abre el [guion de cinco escenarios](guion-presentacion.md) y las [tarjetas del presentador](tarjetas-demo.html). La [guía de la demo](../langgraph/DEMO-LOCAL.md) explica cómo iniciar los servicios. El retiro del M20 que se menciona abajo corresponde al ensayo anterior.
+
+## Referencia histórica · Dos rutas de 10G con LangGraph
 
 **Ensayo del 15 de diciembre de 2026.** La [ventana de 10G en Atlas](../langgraph/10G-VENTANA.md) terminó y se retiró el M20. Se confirmaron las [dos rutas web](../langgraph/evaluacion/DEMOSTRACIONES.md). De las dos corridas de RF-41, solo la segunda aprobó el control automático. El [plan de la ola 10](../langgraph/PLAN-LANGGRAPH.md) detalla el alcance del ensayo. Los recorridos de 1.1.0 y 7D al final del documento son históricos.
 
 > «Una persona quiere devolver una compra. ¿Qué fecha inicia el plazo? ¿Quién puede consultar su pedido? ¿Cómo comprobamos que eligió la paquetería en una conversación anterior? Busquemos una prueba distinta para cada respuesta».
 
-### Qué podemos mostrar hoy
+### Qué se comprobó en 10G
 
 - [10F](../langgraph/10F.md) documenta la integración aislada con Atlas y el clon de PostgreSQL, con un proveedor conversacional programado. El cotejo encontró un desenlace por cada uno de los 41 turnos con pregunta. Otras dos ejecuciones se interrumpieron antes de registrarla. Esa ventana terminó.
 - En la [preparación local de 10G](../langgraph/10G.md), ambos motores recorrieron 30 casos con dobles en memoria. Esa cifra mide cobertura. En la [primera medición real](../langgraph/evidencia/10g/medicion-1.json), LangGraph obtuvo 29/30 y 8/9 críticos. Faltó un crítico para aprobar. El primer recorrido web se interrumpió por el criterio de citas del guion.

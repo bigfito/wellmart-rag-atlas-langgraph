@@ -11,7 +11,7 @@ La arquitectura base mantiene LangGraph en Python y los servicios de negocio en 
 | Repositorio | [bigfito/wellmart-roc-atlas](https://github.com/bigfito/wellmart-roc-atlas), público, rama principal `main` |
 | Base | [Primer commit e66ac14](https://github.com/bigfito/wellmart-roc-atlas/commit/e66ac14d7810ac9576fc049fe495d1d53656e228), 927 archivos idénticos a [wellmart-roc@365f5de](https://github.com/bigfito/wellmart-roc/commit/365f5de7720530e4e178b34e78b601df242ee49e), historial independiente |
 | Dirección aprobada | LangGraph oficial en un servicio Python. Spring Boot conserva la interfaz y los servicios Java. Spring AI conserva la integración con el modelo. |
-| Validación 10J | [Banco real, control RF-33 y regresión](10J.md). La integración queda sujeta a revisión. |
+| Validación 10J | [Banco real, control RF-33 y regresión](10J.md). [PR #1](https://github.com/bigfito/wellmart-roc-atlas/pull/1) integrado en `main` el 15 de diciembre de 2026. |
 | Revisión 10I | [23 correcciones y pruebas](10I.md). La revisión del PR precede al merge. El registro de 10G conserva su valor histórico. |
 | Cierre técnico 10H | [Dos corridas](10G-VENTANA.md) y [dos actas automáticas independientes](10H-CIERRE.md). La segunda corrida cumple RF-41. |
 | Responsables | Adolfo decide el alcance y autoriza el inicio. El líder técnico mantiene este plan, reparte tareas, revisa evidencias y acepta las entregas. |
@@ -119,4 +119,4 @@ En cada cierre se registrarán fase, responsable, revisión de Git, entorno, pru
 
 ### Mensaje para una sesión nueva de Codex
 
-> Consulta [10J](10J.md) y el [registro de fase](../docs/implementation/phase-progress.md) antes de continuar. Conserva el clúster M20 de la demo, el clon local y los expedientes privados. La decisión de integrar el PR #1 en main queda reservada al usuario.
+> Consulta [10J](10J.md) y el [registro de fase](../docs/implementation/phase-progress.md) antes de continuar. Conserva el clúster M20 de la demo, el clon local y los expedientes privados. Para presentar la aplicación, abre el [guion de cinco escenarios](../docs/guion-presentacion.md).
