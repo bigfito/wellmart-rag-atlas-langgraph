@@ -152,4 +152,4 @@ async def run_graph(turn: Turn) -> None:
 
 
 if __name__ == "__main__":
-    print(GRAPH.get_graph().draw_mermaid())
+    print(GRAPH.get_graph().draw_mermaid().rstrip("\n"))

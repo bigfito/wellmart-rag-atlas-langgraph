@@ -18,7 +18,7 @@
           "method": "Comprobar expediente del banco en el clon y M20",
           "result": "PASS",
           "evidence": "Caso Q30 real. Un detalle_pedido, folioEsperado y pedidoAjeno verdaderos, NO_ENCONTRADO sin datos ni referencia, cero frases. El comprobador reforzado validó el expediente.",
-          "revision": "1e974b3-0d1cd8a858af3d80"
+          "revision": "1e974b3-31ccec2783ae7609"
         }
       ],
       "lastAction": "Caso Q30 real. Un detalle_pedido, folioEsperado y pedidoAjeno verdaderos, NO_ENCONTRADO sin datos ni referencia, cero frases. El comprobador reforzado validó el expediente.",
@@ -37,7 +37,7 @@
           "method": "Ejecutar control RF-33 en Atlas",
           "result": "PASS",
           "evidence": "Dos ejecuciones con salida 0 del bloque rf33 sobre el M20, la segunda con el lanzador definitivo. El aborto conservó el lote, el borrado seleccionó solo al cliente sintético, el segundo borrado retiró cero filas y el inventario quedó intacto.",
-          "revision": "1e974b3-0d1cd8a858af3d80"
+          "revision": "1e974b3-31ccec2783ae7609"
         }
       ],
       "lastAction": "Dos ejecuciones con salida 0 del bloque rf33 sobre el M20, la segunda con el lanzador definitivo. El aborto conservó el lote, el borrado seleccionó solo al cliente sintético, el segundo borrado retiró cero filas y el inventario quedó intacto.",
@@ -56,7 +56,7 @@
           "method": "Medición real y cotejo de recuperación, coste y calidad",
           "result": "PASS",
           "evidence": "30/30 aciertos, 9/9 críticos, cero omisiones y cero citas no vigentes. 68 llamadas correctas. Recuperación híbrida 18/19. La aplicación volvió a LISTA y login devolvió HTTP 200.",
-          "revision": "1e974b3-0d1cd8a858af3d80"
+          "revision": "1e974b3-31ccec2783ae7609"
         }
       ],
       "lastAction": "30/30 aciertos, 9/9 críticos, cero omisiones y cero citas no vigentes. 68 llamadas correctas. Recuperación híbrida 18/19. La aplicación volvió a LISTA y login devolvió HTTP 200.",
@@ -77,7 +77,7 @@
           "method": "Acta automática y verificación RF-41",
           "result": "PASS",
           "evidence": "Sesión aislada de Codex sin historial ni herramientas, solo INSTRUCCIONES y paquete ciego. Cinco coincidencias sobre cinco frases. Contraste, verificar-automatica e informe salieron con 0. Se conservan los originales en target ignorado.",
-          "revision": "1e974b3-0d1cd8a858af3d80"
+          "revision": "1e974b3-31ccec2783ae7609"
         }
       ],
       "lastAction": "Sesión aislada de Codex sin historial ni herramientas, solo INSTRUCCIONES y paquete ciego. Cinco coincidencias sobre cinco frases. Contraste, verificar-automatica e informe salieron con 0. Se conservan los originales en target ignorado.",
@@ -96,7 +96,7 @@
           "method": "Diff y revisión paralela",
           "result": "PASS",
           "evidence": "Revisión y segunda comprobación en paralelo. Corregidos destinos, alta concurrente de pruebas, limpieza, exclusión, verificación previa y protección del M20. El escaneo de rutas y patrones sobre los 23 archivos no encontró candidatos a secreto.",
-          "revision": "1e974b3-0d1cd8a858af3d80"
+          "revision": "1e974b3-31ccec2783ae7609"
         }
       ],
       "lastAction": "Revisión y segunda comprobación en paralelo. Corregidos destinos, alta concurrente de pruebas, limpieza, exclusión, verificación previa y protección del M20. El escaneo de rutas y patrones sobre los 23 archivos no encontró candidatos a secreto.",
@@ -115,7 +115,7 @@
           "method": "Java, Python, Node y Terraform",
           "result": "PASS",
           "evidence": "1 157 pruebas correctas. 891 Java en 64 clases, 26 en WSL, 55 en Terraform con Python, 35 de integración, 78 de evaluación, 56 Node, 10 de diagramas, 6 HCL con proveedor simulado. Validación adicional de Terraform correcta.",
-          "revision": "1e974b3-0d1cd8a858af3d80"
+          "revision": "1e974b3-31ccec2783ae7609"
         }
       ],
       "lastAction": "1 157 pruebas correctas. 891 Java en 64 clases, 26 en WSL, 55 en Terraform con Python, 35 de integración, 78 de evaluación, 56 Node, 10 de diagramas, 6 HCL con proveedor simulado. Validación adicional de Terraform correcta.",
@@ -142,7 +142,7 @@
           "method": "Comprobar consistencia y estado tras las pruebas",
           "result": "PASS",
           "evidence": "Resultados de Q30, RF-33, RF-41, cinco dictámenes y cuatro observaciones leves en langgraph/10J.md. Cotejo independiente de 31 turnos y 62 mensajes. Guía, plan y evidencias coherentes con la aplicación en LISTA.",
-          "revision": "1e974b3-0d1cd8a858af3d80"
+          "revision": "1e974b3-31ccec2783ae7609"
         }
       ],
       "lastAction": "Resultados de Q30, RF-33, RF-41, cinco dictámenes y cuatro observaciones leves en langgraph/10J.md. Cotejo independiente de 31 turnos y 62 mensajes. Guía, plan y evidencias coherentes con la aplicación en LISTA.",
@@ -162,20 +162,22 @@
         "J6",
         "J7"
       ],
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "criteria": [
         {
           "criterion": "Commit y push de los cambios revisados",
           "method": "Comprobar SHA remoto de codex/ola10-10g",
-          "result": null,
-          "evidence": "",
-          "revision": ""
+          "result": "PASS",
+          "evidence": "Commit a54e2de publicado en codex/ola10-10g, comprobado en GitHub y sin cambios en main.",
+          "revision": "1e974b3-31ccec2783ae7609"
         }
       ],
-      "lastAction": "Preparación del conjunto revisado para codex/ola10-10g. Se excluyen credenciales, estado de Terraform y expedientes privados.",
+      "lastAction": "Commit a54e2de publicado en codex/ola10-10g, comprobado en GitHub y sin cambios en main.",
       "attempts": [],
       "issues": [],
-      "commits": []
+      "commits": [
+        "a54e2de"
+      ]
     },
     {
       "id": "J9",
@@ -183,18 +185,26 @@
       "depends": [
         "J8"
       ],
-      "status": "PENDING",
+      "status": "COMPLETED",
       "criteria": [
         {
           "criterion": "Revisar diferencias y controles del PR actualizado",
           "method": "GitHub y revisión de código",
-          "result": null,
-          "evidence": "",
-          "revision": ""
+          "result": "PASS",
+          "evidence": "Inspección independiente del cambio 1e974b3..a54e2de sin defectos bloqueantes ni altos en los seis controles revisados. Diff completo contra main limpio tras normalizar el diagrama y verificar el exportador en WSL.",
+          "revision": "1e974b3-31ccec2783ae7609"
         }
       ],
-      "lastAction": "Planificado",
-      "attempts": [],
+      "lastAction": "Inspección independiente del cambio 1e974b3..a54e2de sin defectos bloqueantes ni altos en los seis controles revisados. Diff completo contra main limpio tras normalizar el diagrama y verificar el exportador en WSL.",
+      "attempts": [
+        {
+          "problem": "Formato del diagrama",
+          "signature": "git diff --check frente a main detectó una línea vacía final en graph.mmd",
+          "change": "Normalizar solo el salto final en el exportador y su diagrama",
+          "outcome": "Exportación idéntica mediante diff en WSL, 26 pruebas de servicio y 10 de diagramas correctas.",
+          "progress": true
+        }
+      ],
       "issues": [],
       "commits": []
     },
@@ -204,32 +214,73 @@
       "depends": [
         "J9"
       ],
-      "status": "PENDING",
+      "status": "COMPLETED",
       "criteria": [
         {
           "criterion": "Descripción actualizada y PR listo, sin merge",
           "method": "Comprobar estado en GitHub",
-          "result": null,
-          "evidence": "",
-          "revision": ""
+          "result": "PASS",
+          "evidence": "Descripción del PR #1 actualizada. GitHub confirmó abierto, listo para revisión, sin auto-merge y sin integrar en main.",
+          "revision": "1e974b3-31ccec2783ae7609"
         }
       ],
-      "lastAction": "Planificado",
+      "lastAction": "Descripción del PR #1 actualizada. GitHub confirmó abierto, listo para revisión, sin auto-merge y sin integrar en main.",
       "attempts": [],
       "issues": [],
       "commits": []
     }
   ],
   "gates": {
-    "tests": {},
-    "integrations": {},
-    "documentation": {},
-    "regressions": {},
-    "defects": {}
+    "tests": {
+      "result": "PASS",
+      "revision": "1e974b3-31ccec2783ae7609",
+      "evidence": "1 157 pruebas correctas. 891 Java en 64 clases, 26 en WSL, 55 en Terraform con Python, 35 de integración, 78 de evaluación, 56 Node, 10 de diagramas, 6 HCL con proveedor simulado. Validación adicional de Terraform correcta."
+    },
+    "integrations": {
+      "result": "PASS",
+      "revision": "1e974b3-31ccec2783ae7609",
+      "evidence": "Q30 reforzado, RF-33 y RF-41 verificados en M20. 31 cierres de 31 turnos. El supervisor volvió a LISTA y el acceso HTTP respondió 200."
+    },
+    "documentation": {
+      "result": "PASS",
+      "revision": "1e974b3-31ccec2783ae7609",
+      "evidence": "Guía de demo, plan, langgraph/10J.md y descripción del PR actualizados. Solo se comparten resultados agregados."
+    },
+    "regressions": {
+      "result": "PASS",
+      "revision": "1e974b3-31ccec2783ae7609",
+      "evidence": "Regresión de 10I ampliada. Se cotejó el diagrama exportado en WSL y se verificó git diff --check frente a main."
+    },
+    "defects": {
+      "result": "PASS",
+      "revision": "1e974b3-31ccec2783ae7609",
+      "evidence": "Sin defectos bloqueantes abiertos dentro de 10J. Cuatro observaciones leves, aumento de p95 y una JVM propietaria se comunican para decidir la integración."
+    }
   },
-  "revision": "1e974b3-0d1cd8a858af3d80"
+  "revision": "1e974b3-31ccec2783ae7609"
 }
 ```
+
+## Informe de ejecución de 10J
+
+**COMPLETED** · wellmart-roc-atlas · 15 de diciembre de 2026 · Revisión 1e974b3-31ccec2783ae7609 · Registro en `docs/implementation/phase-progress.md`.
+
+| Tarea | Criterio | Cambio o commit | Verificación y resultado | Evidencia |
+|---|---|---|---|---|
+| J1–J2 | Privacidad y eliminación | a54e2de | Q30 denegado sin datos y dos ejecuciones correctas de RF-33 en el M20 | [Validación 10J](../../langgraph/10J.md) |
+| J3–J4 | Aceptación de RF-41 | a54e2de | 30/30, 9/9 críticos, cero citas no vigentes y 5/5 dictámenes independientes conformes | [Protocolo](../../langgraph/evaluacion/banco/README.md#preparar-una-revisión-nueva) |
+| J5–J6 | Revisión y regresión | a54e2de y normalización del diagrama | 1 157 pruebas aprobadas. Se verificaron también las cuatro suites complementarias, la salida del grafo y la protección del clúster. | [Resultados](../../langgraph/10J.md#regresión-local) |
+| J7–J8 | Documentación y publicación | a54e2de | Cambios de la fase publicados en codex/ola10-10g. Secretos y expedientes excluidos. | [Demo local](../../langgraph/DEMO-LOCAL.md) |
+| J9–J10 | Revisión previa al merge | Comparación completa contra main | Revisión sin defectos bloqueantes o altos en los controles examinados. PR abierto para revisión sin merge automático. | [PR #1](https://github.com/bigfito/wellmart-roc-atlas/pull/1) |
+
+### Cierre
+
+Se mantuvo el M20 activo y se turnaron las JVM durante la evaluación. El cotejo de 30 sesiones confirmó 31 ejecuciones, 62 mensajes con caducidad consistente y cero memorias de evaluación restantes. El banco y la revisión independiente se ejecutaron una sola vez. La evidencia privada está bajo `target/10g`. La huella se calcula sobre los nombres y bytes de los archivos distintos de la base 1e974b3 en langgraph y src, excluido este registro.
+
+### Continuación
+
+El responsable revisará el PR antes de decidir el merge. Debe valorar las cuatro observaciones leves, el p95 de 28,216 s y el límite operativo de una JVM propietaria por entorno. Mantener el clúster activo hasta recibir otra indicación.
+
 
 ## Archivo de pedidos y memoria
 
