@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Catálogo de preguntas frecuentes de Wellmart con búsqueda de texto, semántica e híbrida.">
+  <title>FAQs | Wellmart ROC</title>
+  <link rel="stylesheet" href="css/wellmart.css" th:href="@{/css/wellmart.css}">
+  <link rel="stylesheet" href="css/mockups.css" th:href="@{/css/mockups.css}">
+  <link rel="stylesheet" href="css/menu.css" th:href="@{/css/menu.css}">
+  <link rel="stylesheet" href="css/catalogo.css" th:href="@{/css/catalogo.css}">
+  <script src="js/iconos.js" th:src="@{/js/iconos.js}" defer></script>
+  <script src="js/catalogo-datos.js" defer></script>
+  <script src="js/catalogo-comun.js" th:src="@{/js/catalogo-comun.js}" defer></script>
+  <script src="js/catalogo.js" th:src="@{/js/catalogo.js}" defer></script>
+</head>
+<!-- PAGE-06: catálogo de FAQs (RF-58 y RF-59) -->
+<body class="app-shell menu-horizontal pagina-catalogo" data-page="catalogo" data-catalogo="faqs">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="topbar">
+    <div class="topbar-start">
+      <button class="btn btn-secondary nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="app-nav" data-icon="menu-2">Menú</button>
+      <a class="brand" href="chat.html" th:href="@{/home}" aria-label="Wellmart ROC, workspace">
+        <span class="brand-word">Wellmart</span><span class="brand-roc">ROC</span>
+      </a>
+    </div>
+    <div class="topbar-actions">
+      <p class="session-status" id="session-status"><span data-icon="circle-check"></span><span>Sesión activa</span></p>
+      <div class="operator" id="operator">
+        <span class="initials" id="agent-initials" aria-hidden="true" th:text="${operadorIniciales}">ML</span>
+        <span class="operator-text">
+          <span class="operator-name" id="agent-name" th:text="${operadorNombre}">María López</span>
+          <span class="operator-user mono" id="agent-username" th:text="${operadorUsuario}">maria.lopez</span>
+        </span>
+      </div>
+      <a class="btn btn-tertiary" id="logout-action" href="login.html?estado=cerrada" th:href="@{/login(logout=true)}" data-icon="logout">Cerrar sesión</a>
+    </div>
+  </header>
+
+  <div class="app-frame">
+    <nav class="app-nav" id="app-nav" aria-label="Navegación principal">
+      <a href="chat.html" th:href="@{/home}" id="menu-conversacion" data-icon="message-circle"><span class="nav-label">Conversación</span></a>
+      <a href="pedidos.html" th:href="@{/pedidos}" id="nav-orders" data-icon="package"><span class="nav-label">Pedidos</span></a>
+      <a href="faqs.html" th:href="@{/faqs}" id="menu-faqs" aria-current="page" data-icon="help-circle"><span class="nav-label">FAQs</span></a>
+      <a href="politicas.html" th:href="@{/politicas}" id="menu-politicas" data-icon="book-2"><span class="nav-label">Políticas</span></a>
+      <a href="conversacion.html" th:href="@{/historial}" id="nav-history" data-icon="clock"><span class="nav-label">Historial</span></a>
+    </nav>
+    <button class="drawer-backdrop" id="drawer-backdrop" type="button" aria-label="Cerrar panel"></button>
+
+    <main class="page" id="contenido">
+      <header class="page-header">
+        <h1>FAQs</h1>
+        <p>Preguntas frecuentes de la base de conocimiento. Solo consulta.</p>
+      </header>
+
+      <form class="surface catalogo-busqueda" id="busqueda" role="search" method="get" action="faqs.html" th:action="@{/faqs}" aria-label="Buscar en FAQs" novalidate>
+        <div class="field">
+          <label for="consulta">Consulta</label>
+          <input id="consulta" name="consulta" type="search" placeholder="Ejemplo: ¿Cuánto tiempo tengo para devolver un producto?" autocomplete="off" aria-describedby="consulta-ayuda consulta-error">
+          <p class="field-error" id="consulta-error" role="alert" hidden>Escribe una consulta para buscar.</p>
+        </div>
+        <div class="catalogo-busqueda-pie">
+          <fieldset class="opciones">
+            <legend>Tipo de búsqueda</legend>
+            <div class="opciones-lista">
+              <label class="opcion"><input type="radio" name="tipo" value="texto"><span>Texto completo</span></label>
+              <label class="opcion"><input type="radio" name="tipo" value="semantica"><span>Semántica</span></label>
+              <label class="opcion"><input type="radio" name="tipo" value="hibrida" checked><span>Híbrida</span></label>
+            </div>
+            <p class="help" id="consulta-ayuda"></p>
+          </fieldset>
+          <div class="catalogo-acciones">
+            <a class="btn btn-tertiary" id="limpiar" href="faqs.html" data-icon="x" hidden>Limpiar</a>
+            <button class="btn btn-primary" id="buscar" type="submit" data-icon="search">Buscar</button>
+          </div>
+        </div>
+      </form>
+
+      <section class="catalogo-resultados" aria-labelledby="resumen">
+        <div class="catalogo-controles">
+          <h2 id="resumen" aria-live="polite"></h2>
+          <div class="catalogo-selectores">
+            <div class="field"><label for="orden">Ordenar por</label><div class="select-wrap"><select id="orden"><option value="id">Identificador</option><option value="titulo">Pregunta</option><option value="categoria">Categoría</option><option value="verificacion">Fecha de verificación</option><option value="tamano">Tamaño</option><option value="estado">Estado</option></select><span data-icon="chevron-down"></span></div></div>
+            <div class="field"><label for="direccion">Dirección</label><div class="select-wrap"><select id="direccion"><option value="asc">Ascendente</option><option value="desc">Descendente</option></select><span data-icon="chevron-down"></span></div></div>
+            <div class="field"><label for="tamano">Por página</label><div class="select-wrap"><select id="tamano"><option>25</option><option>50</option><option>100</option></select><span data-icon="chevron-down"></span></div></div>
+          </div>
+        </div>
+        <div id="avisos"></div>
+        <div class="table-scroll" id="tabla-contenedor" tabindex="0" role="region" aria-label="Lista de FAQs">
+          <table class="data-table catalogo-tabla">
+            <caption class="sr-only">FAQs</caption>
+            <thead><tr><th scope="col" data-col="id">Identificador</th><th scope="col" data-col="titulo">Pregunta</th><th scope="col" data-col="categoria">Categoría</th><th scope="col" data-col="alcance">Alcance</th><th scope="col" data-col="verificacion">Verificada</th><th scope="col" data-col="tamano" class="num">Tamaño</th><th scope="col" data-col="estado">Estado</th></tr></thead>
+            <tbody id="filas"></tbody>
+          </table>
+        </div>
+        <nav class="pagination" id="paginacion" aria-label="Páginas de FAQs"></nav>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

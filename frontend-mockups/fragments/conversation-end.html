@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- CMP-06: Finalizar conversación -->
+  <div id="end-dialog" class="source-dialog" hidden th:fragment="finalizar-conversacion">
+    <div class="source-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="end-dialog-title">
+      <div class="source-dialog-top">
+        <h2 id="end-dialog-title" tabindex="-1">Terminar conversación</h2>
+        <button class="btn btn-tertiary btn-icon" type="button" id="end-close" aria-label="Cerrar diálogo">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="source-dialog-body">
+        <p id="end-lead"></p>
+        <blockquote class="source-fragment" id="end-summary"></blockquote>
+      </div>
+      <div class="source-actions end-actions">
+        <button class="btn btn-primary" type="button" id="end-save" data-icon="circle-check">Guardar resumen</button>
+        <button class="btn btn-secondary" type="button" id="end-drop">Terminar sin guardar</button>
+        <button class="btn btn-secondary" type="button" id="end-confirm" hidden>Terminar sin guardar</button>
+        <button class="btn btn-tertiary" type="button" id="end-stay">Continuar conversando</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

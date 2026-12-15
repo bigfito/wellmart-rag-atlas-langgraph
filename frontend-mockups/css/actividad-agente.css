@@ -1,0 +1,90 @@
+/* RF-63. Vistas del requisito opcional de la ola 6, exclusivas del chat de ejemplo. */
+.pagina-chat .actividad {
+  margin: var(--wm-espacio-4) 0 0 var(--wm-espacio-10);
+  max-width: 32rem;
+  padding: var(--wm-espacio-4);
+  border: var(--wm-borde-1) solid var(--wm-color-primario-200);
+  border-radius: var(--wm-radio-lg);
+  background: var(--wm-color-fondo-superficie);
+  font-size: var(--wm-tamano-cuerpo-sm);
+  overflow-wrap: anywhere;
+}
+.actividad-actual, .actividad-acciones, .actividad-cancelada {
+  display: flex;
+  align-items: center;
+  gap: var(--wm-espacio-2);
+}
+.actividad-actual {
+  color: var(--wm-color-primario-800);
+  font-size: var(--wm-tamano-cuerpo);
+}
+.actividad-indicador, .actividad-paso [data-icon] {
+  display: inline-flex;
+  flex: none;
+  color: var(--wm-color-primario-600);
+}
+.actividad #actividad-pasos {
+  padding: 0;
+  margin: var(--wm-espacio-2) 0 0;
+  list-style: none;
+}
+.actividad-paso {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--wm-espacio-2);
+  padding: var(--wm-espacio-1) var(--wm-espacio-2);
+  border-radius: var(--wm-radio-sm);
+}
+.actividad-paso[data-estado="RUNNING"] {
+  background: var(--wm-color-primario-50);
+  color: var(--wm-color-primario-800);
+  font-weight: var(--wm-peso-seminegrita);
+}
+.actividad-paso[data-estado="PENDING"],
+.actividad-paso[data-estado="PENDING"] [data-icon] {
+  color: var(--wm-color-texto-secundario);
+}
+.actividad-paso[data-estado="FAILED"],
+.actividad-paso[data-estado="FAILED"] [data-icon] {
+  color: var(--wm-color-error-texto);
+  background: var(--wm-color-error-fondo);
+}
+.actividad #actividad-nota {
+  margin: var(--wm-espacio-2) 0;
+  color: var(--wm-color-texto-secundario);
+}
+.actividad-sin-canal .actividad-actual, .actividad-sin-canal .actividad-indicador {
+  color: var(--wm-color-advertencia-texto);
+}
+.actividad-acciones {
+  margin-top: var(--wm-espacio-3);
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.actividad-acciones .btn {
+  padding-inline: var(--wm-espacio-3);
+  font-size: var(--wm-tamano-cuerpo-sm);
+}
+.actividad-acciones [aria-expanded="true"] .icon { transform: rotate(180deg); }
+.actividad-cancelada {
+  margin-top: var(--wm-espacio-2);
+  font-size: var(--wm-tamano-cuerpo-sm);
+  font-weight: var(--wm-peso-seminegrita);
+}
+@media (max-width: 767px) {
+  .pagina-chat .chat-panel:has(.actividad:not([hidden])) {
+    height: auto;
+    min-height: calc(100dvh - var(--wm-espacio-8));
+  }
+  .pagina-chat .chat-historial:has(.actividad:not([hidden])) {
+    flex-basis: auto;
+    max-height: max(55dvh, 32rem);
+  }
+  .pagina-chat .actividad { margin-left: 0; padding: var(--wm-espacio-3); }
+  .actividad-acciones .btn { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .actividad-indicador .icon { animation: actividad-giro 1.6s linear infinite; }
+}
+@keyframes actividad-giro { to { transform: rotate(360deg); } }

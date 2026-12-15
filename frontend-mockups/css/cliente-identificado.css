@@ -1,0 +1,120 @@
+.comparador {
+  --bosque:var(--wm-color-primario-700);
+  --borde:#dadcd2;
+  --muted:#5b635d;
+  color:#202f26;
+  font-size:16px;
+  line-height:1.4;
+}
+.comparador main {width:min(95%,1380px); margin:auto; padding:32px 0 88px}
+.comparador :is(.titulo-prueba,.controles,.primera,.segunda,.estado,.contactos,.acciones,.banda,.herramientas,button,section h2) {
+  display:flex; align-items:center;
+}
+.titulo-prueba,.segunda,.banda {justify-content:space-between}
+.titulo-prueba {flex-wrap:wrap; gap:8px}
+.titulo-prueba h1 {font-size:30px}
+.titulo-prueba span,.nota {color:var(--muted); font-size:15px}
+.controles {gap:12px; padding:15px 18px; margin-top:18px; border-radius:12px; background:var(--wm-color-neutro-50); flex-wrap:wrap}
+.controles label {font-weight:600}
+.controles input,.controles select {min-width:0; background:white; border:1px solid #9c9d8f; padding:9px 12px; min-height:44px; color:inherit; border-radius:8px}
+.controles input {flex:1 1 320px}
+.controles output {font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums}
+.comparador section {margin-top:32px}
+.comparador section h2 {font:600 18px/1.4 var(--wm-fuente-texto); gap:10px; margin-bottom:12px}
+.comparador section h2 span {display:grid; place-items:center; width:29px; height:29px; border-radius:8px; color:var(--bosque); background:#e2ecdf; font-size:16px}
+.nota {margin-top:18px}
+.comparador button {border:1px solid transparent; min-height:44px; gap:9px; padding:10px 16px; background:white; border-radius:9px; font-weight:600; color:var(--bosque); justify-content:center; line-height:1.25}
+.comparador button:hover {background:#f0f5ef}
+.comparador .icon {stroke-width:1.8}
+.propuesta {background:white; border-radius:16px; box-shadow:0 2px 5px #2d523d0a, 0 1px 1px #2d523d08}
+.ficha {border:1px solid #ced7ca}
+.primera {gap:20px; padding:24px 28px}
+.avatar {position:relative; display:grid; place-items:center; flex:none; width:68px; height:68px; background:#e2eee3; color:var(--bosque); border-radius:50%; font:600 25px/1 var(--wm-fuente-titulo)}
+.avatar svg {position:absolute; bottom:0; right:0; width:24px; height:24px; stroke-width:3; padding:3px; border-radius:50%; background:#39654a; color:white; border:2px solid white}
+.identidad {flex:1; min-width:0}
+.estado {font-size:15px; font-weight:600; line-height:1.3; gap:7px; color:#316342}
+.numero {font:500 13px/1.2 var(--wm-fuente-mono); color:var(--muted); border-left:1px solid #b8c1b8; padding-left:12px; margin-left:5px}
+.propuesta .nombre {overflow-wrap:anywhere; white-space:normal; word-break:normal; margin-top:6px; text-wrap:balance}
+.ficha .nombre {font-size:clamp(22px,2vw,27px); line-height:1.24}
+.comparador .ficha .pedidos,.comparador dialog button {color:white; background:var(--bosque)}
+.comparador .ficha .pedidos:hover,.comparador dialog button:hover {background:var(--wm-color-primario-900)}
+.pedidos {flex:none}
+.cantidad {display:grid; place-items:center; min-width:24px; height:24px; padding:0 5px; background:#ffffff29; border-radius:6px; font-size:15px; font-weight:700}
+.segunda {border-top:1px solid #e1e6dc; margin:0 28px; padding:16px 0; gap:20px}
+.contactos {gap:clamp(28px,4vw,66px); min-width:0}
+.contactos>div {display:grid; grid-template-columns:22px minmax(0,1fr); gap:1px 10px; min-width:0}
+.contactos dt {display:contents; font-size:14px; color:var(--muted)}
+.contactos dt .icon {grid-row:1/3; align-self:center; color:#4d7257; width:22px; height:22px}
+.contactos dd {grid-column:2; font-size:17px; line-height:1.3; font-weight:600; overflow-wrap:anywhere}
+.contactos>div:last-child {flex:none}
+.acciones {gap:8px; flex:none}
+.acciones button[data-accion=cambiar] {border-color:#a6b2a5}
+.acciones button[data-accion=quitar] {color:#863e26}
+.acciones button[data-accion=quitar]:hover {background:#fdf5ee}
+.barra {position:relative}
+.banda {background:#254833; color:white; border-radius:14px; padding:20px 26px; gap:24px}
+.banda:has([aria-controls=desplegable][aria-expanded=true]) {border-radius:14px 14px 0 0}
+.banda .estado,.banda .numero {color:#dbefdc}
+.banda .numero {border-color:#799884}
+.banda .estado .icon {width:18px;height:18px}
+.barra .nombre {font:600 22px/1.25 var(--wm-fuente-texto); letter-spacing:0}
+.herramientas {gap:12px; flex:none}
+.banda :is(#contacto,#opciones) {background:transparent; color:white; border-color:#89a38e; min-height:46px}
+.banda :is(#contacto,#opciones):hover,.banda [aria-expanded=true]:is(#contacto,#opciones) {background:#ffffff1f}
+.banda #contacto[aria-expanded=true] .icon {transform:rotate(180deg)}
+.banda .cantidad {background:#e6f1e5}
+.otras {position:relative}
+.otras #opciones {width:46px; padding:0}
+.barra .contactos {padding:18px 26px; border:1px solid var(--borde); border-top:none; border-radius:0 0 14px 14px}
+#acciones-b {position:absolute; z-index:3; top:calc(100% + 8px); right:0; flex-direction:column; align-items:stretch; gap:2px; border:1px solid var(--borde); background:white; width:198px; border-radius:12px; box-shadow:var(--wm-sombra-md); padding:6px}
+#acciones-b.arriba {bottom:calc(100% + 8px); top:auto}
+#acciones-b button {border:0; justify-content:flex-start; padding:10px}
+.comparador dialog {padding:24px; background:white; border-radius:15px; border:0; width:min(90%,430px); color:inherit}
+.comparador dialog p {margin:12px 0 20px}
+.comparador dialog::backdrop {background:#13241c78}
+@media(max-width:1000px) {
+  .segunda {flex-wrap:wrap; gap:16px}
+  .segunda .contactos {flex:1 1 auto; flex-wrap:wrap; row-gap:10px}
+  .banda {flex-direction:column; align-items:stretch; gap:16px}
+  .herramientas {justify-content:flex-start}
+  .ficha .primera {padding:20px; gap:16px}
+  .segunda {margin:0 20px}
+  .avatar {width:56px; height:56px; font-size:21px}
+}
+@media(max-width:760px) {
+  .comparador main {width:calc(100% - 28px); padding-top:20px}
+  .primera {display:grid!important; grid-template-columns:54px minmax(0,1fr); align-items:start!important}
+  .avatar {width:54px; height:54px}
+  .avatar svg {width:21px; height:21px}
+  .primera .pedidos {grid-column:1/-1}
+  .segunda,.contactos {flex-direction:column; align-items:stretch!important; gap:14px}
+  .acciones {flex-wrap:wrap}
+  .acciones button {flex:1 0 auto; padding:10px}
+  .controles {gap:10px; padding:12px}
+  .controles select {flex:1}
+  .controles input {flex:1 1 64%}
+  .banda,.barra .contactos {padding:18px}
+  .herramientas {gap:8px; flex-wrap:wrap}
+  .herramientas .pedidos,.herramientas #contacto {flex:auto; padding-inline:10px; gap:6px}
+  .estado {font-size:14px}
+  .numero {font-size:12px; padding-left:8px; margin-left:1px}
+  .barra .nombre {font-size:20px}
+}
+@media(max-width:510px) {
+  .ficha .primera {grid-template-columns:42px minmax(0,1fr); padding:16px; gap:12px; align-items:center!important}
+  .primera .identidad {display:contents}
+  .avatar {width:42px; height:42px; font-size:17px}
+  .avatar svg {width:18px; height:18px; padding:1px}
+  .primera .nombre {grid-column:1/-1; margin:0 0 3px}
+  .segunda {margin:0 16px}
+  .acciones button {font-size:15px; padding-inline:6px; gap:6px}
+  .herramientas {display:grid!important; grid-template-columns:1fr auto; justify-content:stretch; width:100%}
+  .herramientas .pedidos {grid-column:1/-1; grid-row:1}
+  .herramientas #contacto {grid-column:1}
+  .banda {gap:18px}
+  .estado {flex-wrap:wrap}
+}
+@media(max-width:370px) {
+  .acciones {flex-direction:column; align-items:stretch!important; gap:2px}
+  .controles select {width:100%; flex-basis:100%}
+}

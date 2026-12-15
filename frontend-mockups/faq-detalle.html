@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Documento completo de una pregunta frecuente de Wellmart.">
+  <title>Detalle de FAQ | Wellmart ROC</title>
+  <link rel="stylesheet" href="css/wellmart.css" th:href="@{/css/wellmart.css}">
+  <link rel="stylesheet" href="css/mockups.css" th:href="@{/css/mockups.css}">
+  <link rel="stylesheet" href="css/menu.css" th:href="@{/css/menu.css}">
+  <link rel="stylesheet" href="css/catalogo.css" th:href="@{/css/catalogo.css}">
+  <script src="js/iconos.js" th:src="@{/js/iconos.js}" defer></script>
+  <script src="js/catalogo-datos.js" defer></script>
+  <script src="js/catalogo-comun.js" th:src="@{/js/catalogo-comun.js}" defer></script>
+  <script src="js/catalogo-detalle.js" th:src="@{/js/catalogo-detalle.js}" defer></script>
+</head>
+<!-- PAGE-07: detalle de una FAQ (RF-60) -->
+<body class="app-shell menu-horizontal pagina-catalogo" data-page="catalogo" data-catalogo="faqs">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="topbar">
+    <div class="topbar-start">
+      <button class="btn btn-secondary nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="app-nav" data-icon="menu-2">Menú</button>
+      <a class="brand" href="chat.html" th:href="@{/home}" aria-label="Wellmart ROC, workspace">
+        <span class="brand-word">Wellmart</span><span class="brand-roc">ROC</span>
+      </a>
+    </div>
+    <div class="topbar-actions">
+      <p class="session-status" id="session-status"><span data-icon="circle-check"></span><span>Sesión activa</span></p>
+      <div class="operator" id="operator">
+        <span class="initials" id="agent-initials" aria-hidden="true" th:text="${operadorIniciales}">ML</span>
+        <span class="operator-text">
+          <span class="operator-name" id="agent-name" th:text="${operadorNombre}">María López</span>
+          <span class="operator-user mono" id="agent-username" th:text="${operadorUsuario}">maria.lopez</span>
+        </span>
+      </div>
+      <a class="btn btn-tertiary" id="logout-action" href="login.html?estado=cerrada" th:href="@{/login(logout=true)}" data-icon="logout">Cerrar sesión</a>
+    </div>
+  </header>
+
+  <div class="app-frame">
+    <nav class="app-nav" id="app-nav" aria-label="Navegación principal">
+      <a href="chat.html" th:href="@{/home}" id="menu-conversacion" data-icon="message-circle"><span class="nav-label">Conversación</span></a>
+      <a href="pedidos.html" th:href="@{/pedidos}" id="nav-orders" data-icon="package"><span class="nav-label">Pedidos</span></a>
+      <a href="faqs.html" th:href="@{/faqs}" id="menu-faqs" aria-current="page" data-icon="help-circle"><span class="nav-label">FAQs</span></a>
+      <a href="politicas.html" th:href="@{/politicas}" id="menu-politicas" data-icon="book-2"><span class="nav-label">Políticas</span></a>
+      <a href="conversacion.html" th:href="@{/historial}" id="nav-history" data-icon="clock"><span class="nav-label">Historial</span></a>
+    </nav>
+    <button class="drawer-backdrop" id="drawer-backdrop" type="button" aria-label="Cerrar panel"></button>
+
+    <main class="page" id="contenido">
+      <a class="btn btn-secondary" id="volver" href="faqs.html" data-icon="arrow-left">Volver a FAQs</a>
+      <div id="detalle"></div>
+    </main>
+  </div>
+</body>
+</html>

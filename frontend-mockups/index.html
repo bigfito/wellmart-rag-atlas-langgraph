@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Catálogo de demostración de las cinco páginas y seis componentes contextuales de Wellmart ROC.">
+  <title>Índice de mockups | Wellmart ROC</title>
+  <link rel="stylesheet" href="css/wellmart.css">
+  <link rel="stylesheet" href="css/mockups.css">
+  <script src="js/iconos.js" defer></script>
+  <script src="js/ejemplo.js" defer></script>
+  <script src="js/datos.js" defer></script>
+  <script src="js/servicios.js" defer></script>
+  <script src="js/mockups.js" defer></script>
+</head>
+<body data-page="index">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Wellmart ROC, índice de mockups">
+      <span class="brand-word">Wellmart</span><span class="brand-roc">ROC</span>
+    </a>
+    <a class="btn btn-primary" href="login.html" data-icon="login">Abrir HOME de acceso</a>
+  </header>
+  <main class="page" id="contenido">
+    <header class="page-header">
+      <h1>Catálogo de mockups · Arquitectura visual v2</h1>
+      <p>Cinco páginas principales (<span class="mono">PAGE-01</span> a <span class="mono">PAGE-05</span>) y seis componentes contextuales reutilizables (<span class="mono">CMP-01</span> a <span class="mono">CMP-06</span>). Este archivo es únicamente el índice de demostración; el HOME real de autenticación de la aplicación es <span class="mono">login.html</span>.</p>
+    </header>
+    <div class="alert alert-info">
+      <span data-icon="info-circle"></span>
+      <div><strong class="alert-title">Funcionamiento local con adaptador de demostración</strong>Todo se abre sin servidor y sin conexión (<span class="mono">file://</span> o servidor estático). Los servicios de cliente, pedidos, RAG y memoria están desacoplados en <span class="mono">js/servicios.js</span>.</div>
+    </div>
+    <div class="index-grid">
+      <section class="surface state-group" aria-labelledby="index-login">
+        <div class="cluster"><span data-icon="login"></span><h2 id="index-login">PAGE-01 · HOME / Login</h2></div>
+        <p class="muted">Archivo: <span class="mono">login.html</span></p>
+        <div class="state-links">
+          <a class="state-link" href="login.html" data-icon="circle-check">Normal</a>
+          <a class="state-link" href="login.html?estado=vacio" data-icon="alert-triangle">Campos incompletos</a>
+          <a class="state-link" href="login.html?estado=cargando" data-icon="loader-2">Autenticando</a>
+          <a class="state-link" href="login.html?estado=incorrecto" data-icon="alert-circle">Credenciales incorrectas</a>
+          <a class="state-link" href="login.html?estado=bloqueado" data-icon="lock">Cuenta bloqueada</a>
+          <a class="state-link" href="login.html?estado=cerrada" data-icon="logout">Sesión cerrada</a>
+          <a class="state-link" href="login.html?estado=caducada" data-icon="clock">Sesión caducada</a>
+        </div>
+      </section>
+      <section class="surface state-group" aria-labelledby="index-chat">
+        <div class="cluster"><span data-icon="sparkles"></span><h2 id="index-chat">PAGE-02 · Chat con el agente (rediseño)</h2></div>
+        <p class="muted">Archivo: <span class="mono">chat.html</span> (RF-51 a RF-57)</p>
+        <div class="state-links">
+          <a class="state-link" href="chat.html" data-icon="message-circle">Agente desconectado</a>
+          <a class="state-link" href="chat.html?estado=general" data-icon="world">Desconectado, sin cliente: elegir campo de búsqueda</a>
+          <a class="state-link" href="chat.html?estado=cliente-varios" data-icon="users">Cliente: varias coincidencias</a>
+          <a class="state-link" href="chat.html?estado=cliente-ninguno" data-icon="search">Cliente: sin coincidencias</a>
+          <a class="state-link" href="chat.html?estado=cliente-formato" data-icon="alert-circle">Cliente: el dato no corresponde al campo</a>
+          <a class="state-link" href="chat.html?estado=cliente-error" data-icon="alert-circle">Cliente: error al consultar</a>
+          <a class="state-link" href="chat.html?estado=conectando" data-icon="loader-2">Conectando</a>
+          <a class="state-link" href="chat.html?estado=conectado" data-icon="sparkles">Saludo del agente, con cliente</a>
+          <a class="state-link" href="chat.html?estado=general-conectado" data-icon="sparkles">Saludo del agente, sin cliente</a>
+          <a class="state-link" href="chat.html?estado=conversacion" data-icon="message-circle">Conversación con citas, pedido y recuerdo</a>
+          <a class="state-link" href="chat.html?estado=respondiendo" data-icon="loader-2">El agente está respondiendo</a>
+          <a class="state-link" href="chat.html?estado=propuesta-memoria" data-icon="brain">Propuesta de memoria en el chat</a>
+          <a class="state-link" href="chat.html?estado=escalamiento" data-icon="arrow-up-right">Caso que debe escalarse</a>
+          <a class="state-link" href="chat.html?estado=despedida" data-icon="circle-x">Despedida y resumen por aprobar</a>
+          <a class="state-link" href="chat.html?estado=error-conexion" data-icon="alert-circle">Error al conectar</a>
+          <a class="state-link" href="chat.html?estado=error-respuesta" data-icon="alert-circle">Error al responder</a>
+        </div>
+        <h3>Actividad del agente en tiempo real</h3>
+        <p class="muted">RF-63 · Aprobado como opcional para la ola 6</p>
+        <div class="state-links">
+          <a class="state-link" href="chat.html?estado=trabajando" data-icon="loader-2">Trabajando</a>
+          <a class="state-link" href="chat.html?estado=expandido" data-icon="chevron-down">Vista expandida</a>
+          <a class="state-link" href="chat.html?estado=actividad-fallida" data-icon="alert-triangle">Actividad fallida</a>
+          <a class="state-link" href="chat.html?estado=cancelado" data-icon="circle-x">Turno cancelado</a>
+          <a class="state-link" href="chat.html?estado=reconectando" data-icon="refresh">Reconectando</a>
+        </div>
+      </section>
+      <section class="surface state-group" aria-labelledby="index-faqs">
+        <div class="cluster"><span data-icon="help-circle"></span><h2 id="index-faqs">PAGE-06 · Catálogo de FAQs</h2></div>
+        <p class="muted">Archivo: <span class="mono">faqs.html</span> (RF-59)</p>
+        <div class="state-links">
+          <a class="state-link" href="faqs.html" data-icon="file-description">Lista completa</a>
+          <a class="state-link" href="faqs.html?tamano=100&amp;orden=tamano&amp;direccion=desc" data-icon="chevron-down">Cien por página, por tamaño descendente</a>
+          <a class="state-link" href="faqs.html?tipo=texto&amp;consulta=BIENVENIDA" data-icon="search">Búsqueda de texto completo</a>
+          <a class="state-link" href="faqs.html?tipo=semantica&amp;consulta=me%20arrepent%C3%AD" data-icon="search">Búsqueda semántica</a>
+          <a class="state-link" href="faqs.html?tipo=hibrida&amp;consulta=devolver%20un%20regalo" data-icon="search">Búsqueda híbrida</a>
+          <a class="state-link" href="faqs.html?consulta=xyzzy" data-icon="info-circle">Sin resultados</a>
+          <a class="state-link" href="faqs.html?consulta=devolver&amp;estado=sin-vectores" data-icon="alert-triangle">Sin búsqueda de vectores</a>
+          <a class="state-link" href="faqs.html?estado=cargando" data-icon="loader-2">Cargando</a>
+          <a class="state-link" href="faqs.html?estado=error" data-icon="alert-circle">Error</a>
+        </div>
+      </section>
+      <section class="surface state-group" aria-labelledby="index-faq-detalle">
+        <div class="cluster"><span data-icon="help-circle"></span><h2 id="index-faq-detalle">PAGE-07 · Detalle de FAQ</h2></div>
+        <p class="muted">Archivo: <span class="mono">faq-detalle.html</span> (RF-60)</p>
+        <div class="state-links">
+          <a class="state-link" href="faq-detalle.html?id=FAQ-DEVO-001" data-icon="circle-check">FAQ vigente</a>
+          <a class="state-link" href="faq-detalle.html?id=FAQ-PROD-001" data-icon="shopping-bag">FAQ de un producto</a>
+          <a class="state-link" href="faq-detalle.html?id=FAQ-DESC-016" data-icon="archive">FAQ no vigente</a>
+          <a class="state-link" href="faq-detalle.html?id=FAQ-DEVO-999" data-icon="info-circle">No existe</a>
+          <a class="state-link" href="faq-detalle.html?id=FAQ-DEVO-001&amp;estado=error" data-icon="alert-circle">Error</a>
+        </div>
+      </section>
+      <section class="surface state-group" aria-labelledby="index-politicas">
+        <div class="cluster"><span data-icon="book-2"></span><h2 id="index-politicas">PAGE-08 · Catálogo de políticas</h2></div>
+        <p class="muted">Archivo: <span class="mono">politicas.html</span> (RF-61)</p>
+        <div class="state-links">
+          <a class="state-link" href="politicas.html" data-icon="file-description">Lista completa</a>
+          <a class="state-link" href="politicas.html?tamano=100&amp;orden=tamano&amp;direccion=desc" data-icon="chevron-down">Cien por página, por tamaño descendente</a>
+          <a class="state-link" href="politicas.html?tipo=texto&amp;consulta=TRIO3X2" data-icon="search">Búsqueda de texto completo</a>
+          <a class="state-link" href="politicas.html?tipo=semantica&amp;consulta=me%20arrepent%C3%AD" data-icon="search">Búsqueda semántica</a>
+          <a class="state-link" href="politicas.html?tipo=hibrida&amp;consulta=devolver%20un%20regalo" data-icon="search">Búsqueda híbrida</a>
+          <a class="state-link" href="politicas.html?consulta=xyzzy" data-icon="info-circle">Sin resultados</a>
+          <a class="state-link" href="politicas.html?consulta=devolver&amp;estado=sin-vectores" data-icon="alert-triangle">Sin búsqueda de vectores</a>
+          <a class="state-link" href="politicas.html?estado=cargando" data-icon="loader-2">Cargando</a>
+          <a class="state-link" href="politicas.html?estado=error" data-icon="alert-circle">Error</a>
+        </div>
+      </section>
+      <section class="surface state-group" aria-labelledby="index-politica-detalle">
+        <div class="cluster"><span data-icon="book-2"></span><h2 id="index-politica-detalle">PAGE-09 · Detalle de política</h2></div>
+        <p class="muted">Archivo: <span class="mono">politica-detalle.html</span> (RF-62)</p>
+        <div class="state-links">
+          <a class="state-link" href="politica-detalle.html?id=POL-DEVO-001" data-icon="circle-check">Política vigente</a>
+          <a class="state-link" href="politica-detalle.html?id=POL-DEVO-001#seccion-4" data-icon="hash">Abierta en una sección</a>
+          <a class="state-link" href="politica-detalle.html?id=POL-PROM-006" data-icon="archive">Política no vigente</a>
+          <a class="state-link" href="politica-detalle.html?id=POL-DEVO-999" data-icon="info-circle">No existe</a>
+          <a class="state-link" href="politica-detalle.html?id=POL-DEVO-001&amp;estado=error" data-icon="alert-circle">Error</a>
+        </div>
+      </section>
+      <section class="surface state-group" aria-labelledby="index-home">
+        <div class="cluster"><span data-icon="message-circle"></span><h2 id="index-home">PAGE-02 · Workspace conversacional</h2></div>
+        <p class="muted">Archivo: <span class="mono">inicio.html</span>, diseño anterior (incluye <span class="mono">CMP-01</span> a <span class="mono">CMP-06</span>)</p>
+        <div class="state-links">
+          <a class="state-link" href="inicio.html" data-icon="world">Consulta general</a>
+          <a class="state-link" href="inicio.html?estado=una" data-icon="user">CMP-01 · Cliente identificado</a>
+          <a class="state-link" href="inicio.html?estado=varias" data-icon="users">Varias coincidencias</a>
+          <a class="state-link" href="inicio.html?estado=sin-cliente" data-icon="search">Sin coincidencias</a>
+          <a class="state-link" href="inicio.html?estado=cliente-cargando" data-icon="loader-2">Identificando cliente (cargando)</a>
+          <a class="state-link" href="inicio.html?estado=error-cliente" data-icon="alert-circle">Error al identificar</a>
+          <a class="state-link" href="inicio.html?estado=identificado" data-icon="message-circle">Cliente e historial</a>
+          <a class="state-link" href="inicio.html?estado=sin-conversaciones" data-icon="message-circle">Cliente sin conversaciones</a>
+          <a class="state-link" href="inicio.html?estado=historial-cargando" data-icon="loader-2">Historial cargando</a>
+          <a class="state-link" href="inicio.html?estado=historial-error" data-icon="alert-circle">Historial con error</a>
+          <a class="state-link" href="inicio.html?estado=historial-sin-resultados" data-icon="search">Historial sin resultados</a>
+          <a class="state-link" href="inicio.html?estado=conversacion" data-icon="message-circle">Conversación activa</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=conversacion&amp;cita=FAQ-DEVO-009" data-icon="book-2">CMP-02 · Detalle de fuente</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=memorias" data-icon="brain">CMP-03 · Memorias del cliente</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=recordar" data-icon="user">CMP-04 · Propuesta de memoria</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=propuesta-memoria" data-icon="circle-check">CMP-04 · Diálogo de confirmación</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=resumen-pedido&amp;pedido=WM-0010" data-icon="package">CMP-05 · Resumen de pedido</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=terminar" data-icon="message-circle">CMP-06 · Finalizar y guardar resumen</a>
+          <a class="state-link" href="inicio.html?general=1&amp;estado=terminar" data-icon="world">CMP-06 · Finalizar consulta general</a>
+          <a class="state-link" href="inicio.html?estado=error-envio" data-icon="alert-circle">Error al enviar</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=generando&amp;consulta=%C2%BFMe%20reembolsan%20el%20costo%20de%20env%C3%ADo%20original%20cuando%20devuelvo%20un%20pedido%3F" data-icon="loader-2">Generando respuesta</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=insuficiente" data-icon="info-circle">Información insuficiente</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=escalamiento" data-icon="arrow-up-right">Caso que debe escalarse</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=error-copiloto" data-icon="alert-circle">Error al generar</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=retrasado" data-icon="truck-delivery">Pedido retrasado</a>
+          <a class="state-link" href="inicio.html?estado=folio-general" data-icon="user">Consulta general con folio</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=folio-ajeno&amp;consulta=%C2%BFD%C3%B3nde%20est%C3%A1%20el%20pedido%20WM-0008%3F" data-icon="search">Folio de otro cliente</a>
+          <a class="state-link" href="inicio.html?cliente=1&amp;estado=folio-ajeno&amp;consulta=%C2%BFD%C3%B3nde%20est%C3%A1%20el%20pedido%20WM-0099%3F" data-icon="search">Folio que no existe</a>
+        </div>
+      </section>
+      <section class="surface state-group" aria-labelledby="index-results">
+        <div class="cluster"><span data-icon="book-2"></span><h2 id="index-results">PAGE-03 · Resultados y fuentes RAG</h2></div>
+        <p class="muted">Archivo: <span class="mono">resultados.html</span>, diseño anterior. Lo sustituyen <span class="mono">faqs.html</span> y <span class="mono">politicas.html</span></p>
+        <div class="state-links">
+          <a class="state-link" href="resultados.html" data-icon="search">Sin consulta</a>
+          <a class="state-link" href="resultados.html?cliente=1&amp;modo=hibrida&amp;consulta=%C2%BFMe%20reembolsan%20el%20costo%20de%20env%C3%ADo%20original%20cuando%20devuelvo%20un%20pedido%3F" data-icon="sparkles">Híbrida con resultados</a>
+          <a class="state-link" href="resultados.html?cliente=1&amp;modo=texto&amp;consulta=%C2%BFMe%20reembolsan%20el%20costo%20de%20env%C3%ADo%20original%20cuando%20devuelvo%20un%20pedido%3F" data-icon="file-description">Modo Texto</a>
+          <a class="state-link" href="resultados.html?cliente=1&amp;modo=semantica&amp;consulta=%C2%BFMe%20reembolsan%20el%20costo%20de%20env%C3%ADo%20original%20cuando%20devuelvo%20un%20pedido%3F" data-icon="brain">Modo Semántica</a>
+          <a class="state-link" href="resultados.html?cliente=1&amp;estado=cargando&amp;consulta=%C2%BFMe%20reembolsan%20el%20costo%20de%20env%C3%ADo%20original%20cuando%20devuelvo%20un%20pedido%3F" data-icon="loader-2">Cargando</a>
+          <a class="state-link" href="resultados.html?cliente=1&amp;estado=sin-faqs&amp;consulta=xyzzy%20qwerty" data-icon="info-circle">Sin FAQs; sí políticas</a>
+          <a class="state-link" href="resultados.html?cliente=1&amp;estado=sin-politicas&amp;consulta=xyzzy%20qwerty" data-icon="info-circle">Sin políticas; sí FAQs</a>
+          <a class="state-link" href="resultados.html?cliente=1&amp;estado=sin-resultados&amp;consulta=xyzzy%20qwerty" data-icon="search">Sin resultados en ninguna</a>
+          <a class="state-link" href="resultados.html?cliente=1&amp;estado=error&amp;consulta=%C2%BFMe%20reembolsan%20el%20costo%20de%20env%C3%ADo%20original%20cuando%20devuelvo%20un%20pedido%3F" data-icon="alert-circle">Error de búsqueda</a>
+        </div>
+      </section>
+      <section class="surface state-group" aria-labelledby="index-orders">
+        <div class="cluster"><span data-icon="package"></span><h2 id="index-orders">PAGE-04 · Pedidos del cliente</h2></div>
+        <p class="muted">Archivo: <span class="mono">pedidos.html</span></p>
+        <div class="state-links">
+          <a class="state-link" href="pedidos.html?cliente=1&amp;origen=inicio" data-icon="package">Lista</a>
+          <a class="state-link" href="pedidos.html?cliente=1&amp;pedido=WM-0010&amp;origen=inicio" data-icon="file-description">Detalle completo</a>
+          <a class="state-link" href="pedidos.html?cliente=1&amp;estado=cargando" data-icon="loader-2">Cargando</a>
+          <a class="state-link" href="pedidos.html?cliente=1&amp;estado=error" data-icon="alert-circle">Error</a>
+          <a class="state-link" href="pedidos.html?cliente=2&amp;origen=inicio" data-icon="search">Cliente sin pedidos</a>
+          <a class="state-link" href="pedidos.html?cliente=9&amp;pedido=WM-0008&amp;origen=inicio" data-icon="arrow-back-up">Pedido con devolución</a>
+        </div>
+      </section>
+      <section class="surface state-group" aria-labelledby="index-conversation">
+        <div class="cluster"><span data-icon="clock"></span><h2 id="index-conversation">PAGE-05 · Historial de conversación</h2></div>
+        <p class="muted">Archivo: <span class="mono">conversacion.html</span></p>
+        <div class="state-links">
+          <a class="state-link" href="conversacion.html?cliente=1&amp;conversacion=1" data-icon="message-circle">Transcripción y trazabilidad</a>
+          <a class="state-link" href="conversacion.html?cliente=1&amp;conversacion=1&amp;estado=cargando" data-icon="loader-2">Cargando</a>
+          <a class="state-link" href="conversacion.html?cliente=1&amp;conversacion=1&amp;estado=error" data-icon="alert-circle">Error</a>
+          <a class="state-link" href="conversacion.html?cliente=1&amp;conversacion=1&amp;estado=caducada" data-icon="clock">Conversación caducada</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

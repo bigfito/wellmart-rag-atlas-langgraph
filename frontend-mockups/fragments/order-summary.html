@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- CMP-05: Resumen de pedido contextual de solo lectura en el Workspace -->
+  <div id="order-summary-dialog" class="source-dialog" hidden th:fragment="resumen-pedido">
+    <div class="source-dialog-panel order-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="order-summary-title">
+      <div class="source-dialog-top">
+        <h2 id="order-summary-title" tabindex="-1">Resumen de pedido</h2>
+        <button class="btn btn-tertiary btn-icon" type="button" id="order-summary-close" aria-label="Cerrar resumen de pedido">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="source-dialog-body" id="order-summary-body"></div>
+      <div class="source-actions end-actions">
+        <a class="btn btn-secondary" id="order-summary-full" href="../pedidos.html" th:href="@{/pedidos}" data-icon="package">Abrir detalle completo en Pedidos</a>
+        <button class="btn btn-tertiary" type="button" id="order-summary-back" data-icon="arrow-left">Volver a la conversación</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

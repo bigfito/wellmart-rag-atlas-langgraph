@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- CMP-03: Memorias autorizadas y vigentes del cliente -->
+  <div id="panel-memory" role="tabpanel" aria-labelledby="tab-memory" hidden th:fragment="memorias-cliente">
+    <p class="retention" data-icon="brain">Vigencia de 12 meses desde su último uso. Solo se guardan con aprobación del operador; sin datos de pago ni de salud.</p>
+    <div id="memory-content" aria-live="polite"></div>
+  </div>
+
+  <!-- CMP-04: Diálogo de confirmación explícita para propuesta de memoria -->
+  <div id="memory-dialog" class="source-dialog" hidden th:fragment="propuesta-memoria">
+    <div class="source-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="memory-dialog-title">
+      <div class="source-dialog-top">
+        <h2 id="memory-dialog-title" tabindex="-1">Confirmar memoria del cliente</h2>
+        <button class="btn btn-tertiary btn-icon" type="button" id="memory-dialog-close" aria-label="Cerrar propuesta de memoria">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="source-dialog-body">
+        <p class="muted">Nada se almacena automáticamente en la memoria persistente sin tu aprobación explícita.</p>
+        <dl class="source-meta" id="memory-dialog-meta"></dl>
+        <blockquote class="source-fragment" id="memory-dialog-content"></blockquote>
+        <p class="help">Por privacidad (RF-28), verifica que el texto no incluya datos de pago, contraseñas ni información médica.</p>
+      </div>
+      <div class="source-actions end-actions">
+        <button class="btn btn-primary" type="button" id="memory-dialog-approve" data-icon="circle-check">Aprobar y guardar memoria</button>
+        <button class="btn btn-secondary" type="button" id="memory-dialog-discard" data-icon="x">Descartar propuesta</button>
+        <button class="btn btn-tertiary" type="button" id="memory-dialog-cancel">Volver a la conversación</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

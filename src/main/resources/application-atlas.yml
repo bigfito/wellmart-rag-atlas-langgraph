@@ -1,0 +1,26 @@
+# RF-64. El .env de la raíz separa las conexiones de Atlas de las de Community.
+spring:
+  mongodb:
+    uri: ${MONGODB_ATLAS_URI}
+    database: wellmart
+    ssl:
+      enabled: true
+
+wellmart:
+  acceso:
+    alta:
+      uri: ${MONGODB_ATLAS_ALTA_URI:}
+  mongodb:
+    seleccion-servidor: 10s
+    conexion: 5s
+    lectura: 20s
+  busqueda:
+    # Los índices de faq y policy definen voyage-4 sobre content.
+    # Historial y memoria conservan sus vectores locales de RF-34.
+    modo-vector: atlas-auto-embed
+  copiloto:
+    # RF-08. M10, voyage-4, 14 dic 2026. Ver migration/OLA-8-AVANCE.md.
+    # Para la híbrida se usa la puntuación semántica de la fuente, no el valor RRF.
+    umbral-relevancia:
+      semantica: 0.667
+      hibrida: 0.667

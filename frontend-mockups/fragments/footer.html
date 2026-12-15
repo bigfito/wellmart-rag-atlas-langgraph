@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <footer class="home-footer" th:fragment="pie-home">
+    <div class="home-footer-inner">
+      <p class="home-footer-entity">
+        <strong>Wellmart Care Stores</strong>
+        <span aria-hidden="true">·</span>
+        <span>Wellmart ROC (Retail Operations Copilot)</span>
+      </p>
+      <p class="home-footer-meta">
+        <span>Sistema interno de atención</span>
+        <span aria-hidden="true">·</span>
+        <span th:text="${anioActual != null ? anioActual : 2026}">2026</span>
+        <span hidden th:if="${appVersion != null and !#strings.isEmpty(appVersion)}" th:hidden="${false}">
+          <span aria-hidden="true">·</span>
+          <span class="mono" th:text="${appVersion}"></span>
+        </span>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
