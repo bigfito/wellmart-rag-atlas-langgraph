@@ -4,6 +4,57 @@ Esta guía sirve para volver a abrir la demo en el equipo ya preparado. El clús
 `bigcluster-langgraph` del proyecto `02-PRJ-SA-LANGGRAPH` permanece encendido
 al cerrar la aplicación.
 
+## Requisitos y preparación única
+
+El supervisor comprueba estos elementos antes de iniciar servicios. Si falta
+alguno, se detiene.
+
+| Requisito | Qué exige el código |
+|---|---|
+| Docker Desktop | Compose de la raíz con la imagen `postgres:18.7` ([docker-compose.yml](../docker-compose.yml)). La restauración no descarga la imagen ([respaldo.py](pg/respaldo.py)). |
+| Clon PostgreSQL 18 | `data/postgres/18/docker` con `PG_VERSION` igual a 18 ([propio.py](pg/propio.py)). Si falta, [restaura el clon](#respaldo-y-recuperación). |
+| Ubuntu en WSL2 | Distribución `Ubuntu` con `uv` y los paquetes de [requirements.txt](servicio/requirements.txt) en su caché. El grafo arranca con `uv run --offline` ([ensayo.py](integracion/ensayo.py)). |
+| Entorno `langgraph\.venv` de Windows | Python con `tkinter`, `pymongo` (incluye `bson`), `bcrypt` y `playwright`, que importan [demo_local.py](demo_local.py) y [ensayo.py](integracion/ensayo.py). No hay un archivo de requisitos versionado para este entorno. [10F](10F.md#reproducción) registra el uso de Playwright 1.66.0 y bcrypt 5.1.0. |
+| Chromium de Playwright | `chrome-headless-shell.exe` bajo `%LOCALAPPDATA%\ms-playwright\chromium_headless_shell-*` ([ensayo.py](integracion/ensayo.py)). |
+| Terraform | `terraform.exe` en el `PATH` (versión `>= 1.11, < 2.0` según [main.tf](terraform/main.tf)). En `langgraph/terraform` deben existir `terraform.tfstate` y `.ola10-destino.json`, ambos ignorados por Git ([operator10b.py](terraform/operator10b.py)). |
+| JDK 25 | `java` en el `PATH`. El supervisor lo invoca con el classpath de `target` ([check.py](pg/check.py)). |
+| Compilación previa | `target/test-classes`, `target/ola10-classpath.txt` y `target/classes/application*.yml` idénticos a `src/main/resources` ([demo_local.py](demo_local.py)). Repite la compilación tras cambiar la configuración. |
+| Acceso de red a Atlas | Una sola IPv4 /32 en la lista de acceso del proyecto (`client_ipv4` en [main.tf](terraform/main.tf)). El operador toma la IP que ve Atlas en cada plan ([operator10b.py](terraform/operator10b.py)). |
+
+Desde la raíz, genera las clases y el classpath con el comando de
+[10H](10H.md) (también en [10B](10B.md), sin `-o`).
+
+```powershell
+.\mvnw.cmd -o -q test-compile dependency:build-classpath "-Dmdep.outputFile=target/ola10-classpath.txt" "-DincludeScope=test"
+```
+
+**Pendiente.** El repositorio no documenta qué hacer si cambia la IP pública.
+Una IP distinta de la autorizada impide la conexión al M20.
+
+### Sesión de aprovisionamiento
+
+La modalidad con sesión requiere una consola de Windows PowerShell **sin
+elevar**. Desde la raíz, ejecuta
+
+```powershell
+powershell.exe -NoProfile -File .\langgraph\terraform\sesion.ps1
+```
+
+La consola pide de forma oculta el **Client ID** y el **Client Secret** de la
+cuenta de servicio de Atlas. Solo con `-LimiteRF41` pide también una clave de
+Anthropic. Mantén la ventana abierta y ciérrala con **Ctrl+C** ([sesion.ps1](terraform/sesion.ps1)).
+
+Cada sesión genera contraseñas temporales nuevas para `wellmart_app` y
+`ola10_setup`. Terraform las aplica mediante `password_wo_version`, ligado a la
+época de la sesión ([usuarios.tf](terraform/usuarios.tf)). El supervisor usa las
+contraseñas de la sesión abierta ([demo_local.py](demo_local.py)). Si Atlas
+conserva las de una sesión anterior, la autenticación falla.
+
+**Pendiente.** No hay un procedimiento documentado para restablecer esas
+contraseñas en Atlas para la demo. El modo `-Repeticion` limita el plan a
+actualizar los dos usuarios, pero está ligado a la repetición de RF-41
+(`-LimiteRF41 6.73 -Demo`).
+
 ## Arranque
 
 ### Con el archivo privado de la raíz
@@ -16,6 +67,10 @@ Docker Desktop, Ubuntu WSL2, clases compiladas y el operador existente
 
 | Variable de `.env` | Uso |
 |---|---|
+| `SPRING_PROFILES_ACTIVE` | Obligatoria. Debe valer `atlas,ola10`. |
+| `WELLMART_ORQUESTACION_MOTOR` | Obligatoria. Debe valer `langgraph`. |
+| `WELLMART_ATLAS_HOST` | Obligatoria. DNS del M20, sin esquema ni puerto. Debe coincidir con el estado local de Terraform. |
+| `MONGODB_ATLAS_USERNAME` | Obligatoria. Debe valer `wellmart_app`. |
 | `MONGODB_ATLAS_PASSWORD` | Contraseña de base de datos de `wellmart_app` en el M20. Obligatoria para iniciar. |
 | `ANTHROPIC_API_KEY` | Clave de Anthropic para iniciar el servicio de chat. |
 | `WELLMART_DEMO_PASSWORD` | Opcional. Si se deja vacía, se pide por consola para verificar el login. |
@@ -81,7 +136,8 @@ Si ya existe, conserva los datos y continúa con el arranque habitual.
    la API real y pueden generar cargos. Si el supervisor indica que falta confirmar
    el acceso al modelo, el inicio de sesión por sí solo no acredita ese acceso.
 
-En esta modalidad, `.env` solo necesita el destino y los perfiles `atlas,ola10`.
+En esta modalidad, `.env` solo necesita el destino (`WELLMART_ATLAS_HOST`), los
+perfiles `atlas,ola10` y el motor `langgraph` (`WELLMART_ORQUESTACION_MOTOR`).
 Mantén los secretos fuera del chat y de los comandos. Para consultar la
 etapa actual sin exponer credenciales, lee `target/ola10-demo-estado.json`.
 

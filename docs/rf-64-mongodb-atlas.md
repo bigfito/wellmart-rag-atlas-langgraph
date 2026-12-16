@@ -22,7 +22,10 @@ El responsable confirmó *Storage Scaling* activo y *Cluster Tier Scaling* desac
 
 La aplicación selecciona [`atlas`](../src/main/resources/application-atlas.yml) por omisión. El laboratorio requiere [`local`](../src/main/resources/application-local.yml). Las [pruebas y evaluaciones](../src/test/resources/config/application.properties) usan el laboratorio por omisión. Consulta la [guía operativa](operacion-y-decisiones.md#elegir-el-destino) antes de cambiar de destino.
 
-En Atlas se adoptó la **opción B**. En RF-06, la [carga](../knowledge-base/carga/cargar_base_conocimiento.py) entrega el contenido de `faq` y `policy` a Atlas, que genera los vectores del campo `content` con `voyage-4`. En RF-05, el [repositorio de búsqueda](../src/main/java/cloud/bigfito/rag/repository/busqueda/MongoConocimientoBusquedaRepository.java) envía el texto de la consulta para que Atlas lo vectorice con el mismo modelo. El componente local de RF-34 sigue calculando los vectores de títulos y memorias con `voyage-4-nano` en ambos perfiles. En el laboratorio también calcula los vectores de conocimiento. Cada índice usa el mismo modelo para sus documentos y para las consultas.
+En Atlas se adoptó la **opción B**. En RF-06, la [carga](../knowledge-base/carga/cargar_base_conocimiento.py) entrega el contenido de `faq` y `policy` a Atlas, que genera los vectores del campo `content` con `voyage-4`. En RF-05, el [repositorio de búsqueda](../src/main/java/cloud/bigfito/rag/repository/busqueda/MongoConocimientoBusquedaRepository.java) envía el texto de la consulta para que Atlas lo vectorice con el mismo modelo. En el M10 de la ola 8, el componente local de RF-34 calculaba los vectores de títulos y memorias con `voyage-4-nano` en ambos perfiles. En el laboratorio también calcula los vectores de conocimiento. Cada índice usa el mismo modelo para sus documentos y para las consultas.
+
+> [!NOTE]
+> **15 de diciembre de 2026.** La opción B describe el estado del M10 en la ola 8. Desde el commit `7287043`, el M20 también genera con `autoEmbed` y `voyage-4` los vectores de `session.metadata.title` y `customer_memory.content`, y la aplicación consulta con `query.text`. `title_embedding` y `memory_embedding` quedan como campos históricos opcionales en Atlas. El perfil `local` conserva los vectores de `voyage-4-nano`. Consulta el [modelo de memoria](../data-models/mongodb-model/MODELO-MEMORIA-MONGODB.md) y la [guía del M20](../langgraph/DEMO-LOCAL.md#embeddings-automáticos-en-atlas).
 
 ## Alcance del piloto
 
@@ -31,7 +34,7 @@ Usar datos ficticios y comparar los mismos recorridos en ambos entornos. Antes d
 | Área | Qué se debe comprobar |
 |---|---|
 | Conocimiento | Probar `autoEmbed` sobre `content` en `faq` y `policy`. Atlas debe generar los embeddings del texto indexado y de la consulta, y actualizar la representación de un documento cuando cambie su contenido. |
-| Historial y memoria | Evaluar por separado los títulos de `session` y el texto aprobado de `customer_memory` antes de habilitar la generación automática en esos campos. Mantener el aislamiento, la caducidad y el borrado. Preservar el orden y la integridad de `session_event` sin crear búsquedas sobre los mensajes del chat. |
+| Historial y memoria | Evaluar por separado los títulos de `session` y el texto aprobado de `customer_memory` antes de habilitar la generación automática en esos campos. Mantener el aislamiento, la caducidad y el borrado. Preservar el orden y la integridad de `session_event` sin crear búsquedas sobre los mensajes del chat. Desde el commit `7287043` (15 dic 2026), el M20 usa `autoEmbed` en ambos campos. |
 | Operadores y datos | Conservar los permisos de `USUARIO`, los identificadores, las relaciones, los validadores y los índices necesarios. Excluir credenciales y datos personales de los campos que se vectorizan. |
 | Aplicación | Mantener PostgreSQL para clientes y pedidos. Conservar la comprobación de las respuestas, las citas, el rastro y los avisos ante fallos. El entorno local sigue disponible para la demostración y la reversión. |
 

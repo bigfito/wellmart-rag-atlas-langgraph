@@ -5,6 +5,11 @@
 //
 // La base se toma de la variable de entorno WELLMART_DB (por omisión, "wellmart").
 //
+// Contra Atlas es obligatorio WELLMART_VECTOR_MODE=atlas_autoembed: los índices
+// vectoriales usan autoEmbed con voyage-4 sobre metadata.title y content, y
+// memory_embedding deja de ser obligatorio. Sin esa variable (laboratorio local), el
+// validador vuelve a exigir memory_embedding y los índices vuelven a type: vector.
+//
 //   session          una conversación (corto plazo, RF-03) y su título, que se busca
 //                    por texto, por significado o de las dos formas (RF-30)
 //   session_event    la bitácora de esa conversación: solo se agregan eventos
