@@ -94,6 +94,17 @@ Desde una consola de PowerShell en la raíz, ejecuta
 .\langgraph\.venv\Scripts\python.exe -I -B .\langgraph\demo_local.py --env
 ```
 
+> [!WARNING]
+> Con este `.env`, la aplicación solo arranca mediante el supervisor. Spring
+> importa el `.env` de la raíz ([application.yml](../src/main/resources/application.yml)),
+> así que cualquier arranque directo de `WellmartRagApplication`, desde IntelliJ o con
+> `mvnw spring-boot:run`, activa `atlas,ola10` con el motor `langgraph` y falla con
+> `SSL bundle name 'orquestacion' cannot be found`. El supervisor arranca en su lugar
+> `AplicacionLocal` y le entrega por la entrada estándar la identidad mTLS efímera del
+> canal. También inicia el servicio LangGraph en WSL y genera en cada arranque la
+> contraseña de lectura de PostgreSQL (`OLA10_POSTGRES_COPILOT_PASSWORD`). No hay un
+> arranque desde el IDE preparado para esta configuración.
+
 Mantén abierta la ventana. Para los dos recorridos con consumo de Anthropic
 descritos más abajo, una vez en estado `LISTA`, se pueden usar estos comandos
 en lugar de las solicitudes a la consola de Terraform. Ejecuta cada uno una
