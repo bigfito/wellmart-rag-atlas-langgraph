@@ -21,7 +21,7 @@ sys.path.insert(0, str(HERE.parents[1]))
 from migration.verificacion_posterior import verificar_indices
 
 TARGET = 'bigcluster-langgraph'
-ATLAS_MODES = ('--prepare-empty-atlas', '--inventario', '--verificar', '--rf33')
+ATLAS_MODES = ('--prepare-empty-atlas', '--inventario', '--verificar', '--rf33', '--autoembed')
 PUBLIC_ENV = {k: os.environ[k] for k in (
     'PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'APPDATA', 'LOCALAPPDATA',
     'USERPROFILE', 'PATHEXT', 'SYSTEMDRIVE', 'HOME') if k in os.environ}
@@ -143,7 +143,7 @@ def inspect_indexes(dest,spec,verify=False):
                    for idx in dest[name].list_search_indexes()]
         require(not any(idx['status']=='FAILED' for idx in indexes),'Fallo de índice de búsqueda')
         if len(indexes)==7 and all(idx['status']=='READY' and idx['queryable'] for idx in indexes):
-            checks = verificar_indices(dest)
+            checks = verificar_indices(dest, auto_memoria=True)
             # Solo agregados y nombres de índices, sin mensajes ni identificadores de ejecución.
             counts = {name:dest[name].count_documents({}) for name in spec}
             active = dest.agent_execution.count_documents({'active':True})
@@ -177,7 +177,6 @@ def _removal_fixture(customer):
            'version':Int64(2),'created_at':now,'updated_at':now,'expires_at':expiration,
            'deadline_at':now+timedelta(seconds=90)}
     memory = {'_id':str(uuid.uuid4()), 'content':'Resumen sintético de RF-33',
-              'memory_embedding':[1.0]+[0.0]*1023,
               'metadata':{'customer_id':customer, 'kind':'summary', 'session_id':sid,
                           'approved_by':session['metadata']['principal_name'], 'approved_at':now,
                           'last_used_at':now, 'expires_at':expiration}}
@@ -334,7 +333,7 @@ def provision():
     mode, = sys.argv[1:]
     rf33 = mode == '--rf33'
     require(mode in ATLAS_MODES, 'Modo inválido')
-    config = _destination(rf33)
+    config = _destination(rf33 or mode == "--autoembed")
     password = os.environ.pop('TF_VAR_setup_password')
     if rf33:
         require(password, 'RF-33: falta la credencial de preparación')
@@ -345,6 +344,11 @@ def provision():
             password=password, authSource='admin',
             # También limitar una lectura de metadatos cuando el servidor ya está seleccionado.
             serverSelectionTimeoutMS=15000,timeoutMS=45000) as dst:
+        if mode == '--autoembed':
+            from autoembed import migrar
+            result = migrar(dst['wellmart'], manifest())
+            require(_destination(True) == config, 'Cambio de destino')
+            return result
         if rf33:
             db = dst['wellmart']
             before = _rf33_counts(db)

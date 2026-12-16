@@ -49,7 +49,7 @@ def _validar_ttl(atlas: Database, nombre: str) -> None:
     _exigir(not ttl, f"Caducidad adicional en {nombre}.")
 
 
-def _validar_busqueda(nombre: str, indices: list[dict]) -> None:
+def _validar_busqueda(nombre: str, indices: list[dict], *, auto_memoria=False) -> None:
     _exigir(isinstance(indices, list), "Se requiere una lista de índices por colección.")
     if nombre not in _BUSQUEDA:
         _exigir(not indices, f"Índice de búsqueda no previsto en {nombre}.")
@@ -69,13 +69,13 @@ def _validar_busqueda(nombre: str, indices: list[dict]) -> None:
                 f"Definición vectorial inválida en {nombre}.")
         esperado = (
             {"type": "vector", "path": ruta, "numDimensions": 1024, "similarity": "cosine"}
-            if ruta else {"type": "autoEmbed", "path": "content", "model": "voyage-4", "modality": "text"}
+            if ruta and not auto_memoria else {"type": "autoEmbed", "path": "metadata.title" if nombre == "session" else "content", "model": "voyage-4", "modality": "text"}
         )
         _exigir(all(campos[0].get(k) == v for k, v in esperado.items()),
                 f"Campo vectorial incompatible en {nombre}.")
 
 
-def verificar_indices(atlas: Database) -> dict[str, int]:
+def verificar_indices(atlas: Database, *, auto_memoria=False) -> dict[str, int]:
     """Control de solo lectura previo o posterior sobre las seis colecciones del destino."""
     try:
         _exigir(atlas.name == "wellmart", "Se requiere la base wellmart.")
@@ -87,7 +87,7 @@ def verificar_indices(atlas: Database) -> dict[str, int]:
                 if exc.code == 13:
                     raise AccesoBusquedaDenegado("MongoDB denegó $listSearchIndexes (13).") from None
                 raise
-            _validar_busqueda(nombre, indices)
+            _validar_busqueda(nombre, indices, auto_memoria=auto_memoria)
     except (PyMongoError, KeyError, TypeError, AttributeError, IndexError):
         raise ValueError("Revisa las definiciones y permisos de lectura de índices.") from None
     return {"busqueda": sum(1 + bool(i[0]) for i in _BUSQUEDA.values()), "ttl": len(_TTL)}

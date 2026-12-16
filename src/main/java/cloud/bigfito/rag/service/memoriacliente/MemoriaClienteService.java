@@ -48,14 +48,14 @@ public class MemoriaClienteService {
     private static final Logger log = LoggerFactory.getLogger(MemoriaClienteService.class);
 
     private final MemoriaClienteRepository repositorio;
-    private final EmbeddingsService embeddingsService;
+    private final @Nullable EmbeddingsService embeddingsService;
     private final @Nullable ClienteService clienteService;
     private final MemoriaClienteProperties properties;
     private final Clock clock;
 
     public MemoriaClienteService(
             MemoriaClienteRepository repositorio,
-            EmbeddingsService embeddingsService,
+            @Nullable EmbeddingsService embeddingsService,
             @Nullable ClienteService clienteService,
             MemoriaClienteProperties properties,
             Clock clock
@@ -77,9 +77,10 @@ public class MemoriaClienteService {
         }
         try {
             Long id = IdentificadorCliente.validar(clienteId);
-            List<Double> vector = embeddingsService.vectorizarPregunta(pregunta);
-            List<MemoriaCliente> encontradas = repositorio.buscarRelevantes(
-                    id, vector, properties.maximoResultados(), Instant.now(clock));
+            List<MemoriaCliente> encontradas = embeddingsService == null
+                    ? repositorio.buscarPorTextoAtlas(id, pregunta, properties.maximoResultados(), Instant.now(clock))
+                    : repositorio.buscarRelevantes(id, embeddingsService.vectorizarPregunta(pregunta),
+                            properties.maximoResultados(), Instant.now(clock));
             List<MemoriaCliente> utiles = encontradas.stream()
                     .filter(m -> m.puntaje() >= properties.puntajeMinimo())
                     .toList();
@@ -87,7 +88,7 @@ public class MemoriaClienteService {
                     encontradas.size(), utiles.size(), properties.puntajeMinimo());
             return RecuperacionMemorias.de(encontradas.size(), utiles);
         } catch (RuntimeException ex) {
-            log.warn("No se pudieron recuperar las memorias del cliente; el turno sigue sin ellas: {}", ex.getMessage());
+            log.warn("No se pudieron recuperar las memorias del cliente ({})", ex.getClass().getSimpleName());
             return RecuperacionMemorias.conError();
         }
     }
@@ -168,8 +169,8 @@ public class MemoriaClienteService {
     }
 
     /**
-     * Guarda una memoria que el operador aprobó. Primero calcula el vector: si el servicio
-     * falla, no se guarda nada.
+     * En Atlas se guarda el contenido aprobado y el índice lo vectoriza de forma asíncrona.
+     * El perfil de laboratorio requiere calcular un vector antes de escribir.
      *
      * @throws ExcepcionMemoriaCliente con {@code VECTOR_NO_DISPONIBLE} si no hay vector
      */
@@ -184,7 +185,7 @@ public class MemoriaClienteService {
         Long id = IdentificadorCliente.validar(clienteId);
         List<Double> vector;
         try {
-            vector = embeddingsService.vectorizarDocumento(contenido);
+            vector = embeddingsService == null ? List.of() : embeddingsService.vectorizarDocumento(contenido);
         } catch (RuntimeException ex) {
             throw new ExcepcionMemoriaCliente(ExcepcionMemoriaCliente.Codigo.VECTOR_NO_DISPONIBLE,
                     "No se pudo vectorizar la memoria aprobada: " + ex.getMessage(), ex);

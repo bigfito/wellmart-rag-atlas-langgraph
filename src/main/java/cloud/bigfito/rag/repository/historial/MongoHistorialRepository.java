@@ -75,10 +75,19 @@ public class MongoHistorialRepository implements HistorialRepository {
     }
 
     @Override
+    public List<FilaHistorial> buscarSemanticaAtlas(long clienteId, String consulta, int limite, Instant ahora) {
+        Date fecha = Date.from(ahora);
+        List<Document> etapas = new ArrayList<>();
+        etapas.add(etapaVectorial(clienteId, textoAtlas(consulta), limite, fecha));
+        etapas.addAll(cierre(clienteId, fecha, "vectorSearchScore"));
+        return agregar(etapas, ModoPuntaje.SEMANTICA);
+    }
+
+    @Override
     public List<FilaHistorial> buscarHibrida(
             long clienteId,
             String consulta,
-            List<Double> vector,
+            @org.jspecify.annotations.Nullable List<Double> vector,
             int limite,
             int porBusqueda,
             double puntajeMinimoSemantico,
@@ -148,7 +157,7 @@ public class MongoHistorialRepository implements HistorialRepository {
 
     static List<Document> pipelineSemantica(long clienteId, List<Double> vector, int limite, Date ahora) {
         List<Document> etapas = new ArrayList<>();
-        etapas.add(etapaVectorial(clienteId, vector, limite, ahora));
+        etapas.add(etapaVectorial(clienteId, consultaLocal(vector), limite, ahora));
         etapas.addAll(cierre(clienteId, ahora, "vectorSearchScore"));
         return etapas;
     }
@@ -156,14 +165,15 @@ public class MongoHistorialRepository implements HistorialRepository {
     static List<Document> pipelineHibrida(
             long clienteId,
             String consulta,
-            List<Double> vector,
+            @org.jspecify.annotations.Nullable List<Double> vector,
             int limite,
             int porBusqueda,
             double puntajeMinimoSemantico,
             Date ahora
     ) {
         Document pipelines = new Document()
-                .append("semantica", List.of(etapaVectorial(clienteId, vector, porBusqueda, ahora)))
+                .append("semantica", List.of(etapaVectorial(clienteId,
+                        vector == null ? textoAtlas(consulta) : consultaLocal(vector), porBusqueda, ahora)))
                 .append("texto", List.of(etapaTexto(clienteId, consulta, ahora), new Document("$limit", porBusqueda)));
         Document rankFusion = new Document("$rankFusion", new Document()
                 .append("input", new Document("pipelines", pipelines))
@@ -226,11 +236,17 @@ public class MongoHistorialRepository implements HistorialRepository {
                         ))));
     }
 
-    private static Document etapaVectorial(long clienteId, List<Double> vector, int limite, Date ahora) {
-        return new Document("$vectorSearch", new Document()
-                .append("index", INDICE_VECTOR)
-                .append("path", "title_embedding")
-                .append("queryVector", vector)
+    private static Document consultaLocal(List<Double> vector) {
+        return new Document("path", "title_embedding").append("queryVector", vector);
+    }
+
+    private static Document textoAtlas(String consulta) {
+        String texto = java.text.Normalizer.normalize(consulta.strip(), java.text.Normalizer.Form.NFC);
+        return new Document("path", "metadata.title").append("query", new Document("text", texto));
+    }
+
+    private static Document etapaVectorial(long clienteId, Document consulta, int limite, Date ahora) {
+        return new Document("$vectorSearch", consulta.append("index", INDICE_VECTOR)
                 .append("exact", true)
                 .append("limit", limite)
                 .append("filter", new Document("$and", List.of(

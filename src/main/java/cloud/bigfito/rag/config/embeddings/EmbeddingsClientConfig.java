@@ -11,6 +11,7 @@ import org.springframework.web.client.RestClient;
 /**
  * Configura el cliente HTTP dedicado al servidor local {@code llama.cpp} de embeddings (RF-34).
  */
+@org.springframework.context.annotation.Profile("!atlas")
 @Configuration
 public class EmbeddingsClientConfig {
 

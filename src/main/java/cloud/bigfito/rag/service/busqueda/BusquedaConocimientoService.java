@@ -18,6 +18,7 @@ import cloud.bigfito.rag.model.busqueda.ResultadosBusqueda;
 import cloud.bigfito.rag.model.busqueda.TipoBusqueda;
 import cloud.bigfito.rag.repository.busqueda.ConocimientoBusquedaRepository;
 import cloud.bigfito.rag.service.embeddings.EmbeddingsService;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -42,13 +43,13 @@ public class BusquedaConocimientoService {
     private static final Logger log = LoggerFactory.getLogger(BusquedaConocimientoService.class);
 
     private final ConocimientoBusquedaRepository repository;
-    private final EmbeddingsService embeddingsService;
+    private final @Nullable EmbeddingsService embeddingsService;
     private final BusquedaProperties properties;
     private final Clock clock;
 
     public BusquedaConocimientoService(
             ConocimientoBusquedaRepository repository,
-            EmbeddingsService embeddingsService,
+            @Nullable EmbeddingsService embeddingsService,
             BusquedaProperties properties,
             Clock clock
     ) {
@@ -219,6 +220,9 @@ public class BusquedaConocimientoService {
                 return (coleccion, limite) -> repository.buscarSemanticaTexto(coleccion, texto, filtros, limite);
             }
             return (coleccion, limite) -> repository.buscarHibridaTexto(coleccion, texto, filtros, limite, porRama);
+        }
+        if (embeddingsService == null) {
+            throw new IllegalStateException("Atlas requiere búsqueda autoEmbed");
         }
         List<Double> vector = embeddingsService.vectorizarPregunta(consulta);
         if (modalidad == TipoBusqueda.SEMANTICA) {

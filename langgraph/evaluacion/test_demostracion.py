@@ -48,7 +48,6 @@ class ControlesDemo(TestCase):
         db.agent_execution.count_documents.return_value = 0
         s.MongoClient.return_value = nullcontext(SimpleNamespace(wellmart=db))
         s.ventana.return_value = nullcontext()
-        s.embeddings.return_value = nullcontext()
         s.grafo.return_value = nullcontext(b"prueba\n")
         s.acceso.return_value = nullcontext(("usuario", "prueba"))
         s.java_env.return_value = dict(POSTGRES_COPILOT_PASSWORD="prueba")

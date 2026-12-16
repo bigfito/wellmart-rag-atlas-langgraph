@@ -120,16 +120,34 @@ def rotate_role(cid: str | None = None) -> str:
     """Entrega al proceso llamador una contraseña aleatoria de uso temporal."""
     cid = cid or identificar_clon()
     assert_target(cid)
+    return configurar_lector(cid)
+
+
+def configurar_lector(cid: str) -> str:
+    """Solo después de que el llamador compruebe la identidad del destino."""
     pwd = secrets.token_hex(24)
     grants = (ROOT / 'data-models/postgresql-model/03-rol-solo-lectura.sql').read_text(encoding='utf-8')
     target_sql("\\set copilot_password " + pwd + "\n" + grants + "\n", cid)
     return pwd
 
 
-def control() -> str:
+def control(*, estable=False) -> str:
     """Calcula firmas independientes del orden físico y totales agregados."""
+    # Solo el servicio fechas puede mover estos campos. El cotejo de la
+    # restauración conserva todos los datos, incluidas las fechas originales.
+    moviles = {
+        'orden': ['fecha_orden', 'fecha_envio', 'fecha_entrega_estimada', 'fecha_entrega'],
+        'pago': ['pagado_en'],
+        'devolucion': ['fecha_solicitud', 'fecha_resolucion'],
+        'control_fechas': ['fecha_referencia', 'actualizado_en'],
+    }
+    def fila(tabla):
+        if estable and tabla in moviles:
+            return "(to_jsonb(r) - ARRAY[" + ",".join(repr(k) for k in moviles[tabla]) + "])::text"
+        return "row_to_json(r)::text"
+
     parts = [
-        f"SELECT '{table}', count(*),md5(string_agg(md5(row_to_json(r)::text),'' ORDER BY md5(row_to_json(r)::text))) FROM retail.{table} r;"
+        f"SELECT '{table}', count(*),md5(string_agg(md5({fila(table)}),'' ORDER BY md5({fila(table)}))) FROM retail.{table} r;"
         for table in TABLES
     ]
     return "SET timezone='UTC';\n" + '\n'.join(parts) + """
@@ -148,17 +166,19 @@ SELECT 'pagos',o.moneda,sum(p.monto) FROM retail.v_pago p
 """
 
 
-def export_snapshot(cid: str) -> tuple[bytes, str]:
+def export_snapshot(cid: str, *, solo_retail=False, local=False) -> tuple[bytes, str]:
     """Comparte la misma instantánea entre pg_dump y los controles SQL."""
-    with subprocess.Popen(['docker', *psql_args(False, cid)], stdout=subprocess.PIPE,
+    with subprocess.Popen(['docker', *psql_args(local, cid)], stdout=subprocess.PIPE,
                           stdin=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
         proc.stdin.write(b"BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\nSELECT pg_export_snapshot();\n")
         proc.stdin.flush()
         try:
             snapshot = proc.stdout.readline().decode().strip()
             require(re.fullmatch('[0-9A-Fa-f-]+', snapshot), 'No se obtuvo instantánea')
-            archive = docker('exec', cid, 'pg_dump', '-U', 'wellmart', '-d', 'wellmart',
-                             '--format=custom', '--no-acl', '--lock-wait-timeout=5s', '--snapshot='+snapshot)
+            archive = docker('exec', cid, 'pg_dump', '-U', OWNER if local else 'wellmart',
+                             '-d', DB if local else 'wellmart',
+                             '--format=custom', '--no-acl', '--lock-wait-timeout=5s', '--snapshot='+snapshot,
+                             *(['--schema=retail'] if solo_retail else []))
             require(archive.startswith(b'PGDMP'), 'Archivo incompleto')
             catalog = docker('exec', '-i', cid, 'pg_restore', '--list', data=archive)
             require(catalog.count(b'TABLE DATA retail ') == len(TABLES), 'Catálogo inesperado')

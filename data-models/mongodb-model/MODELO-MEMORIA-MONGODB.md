@@ -1,5 +1,14 @@
 # Modelo de datos de MongoDB — memoria de Wellmart ROC
 
+> [!IMPORTANT]
+> **M20 de la demo LangGraph.** El perfil Atlas usa `autoEmbed` con `voyage-4` en
+> `session.metadata.title` y `customer_memory.content`. Las consultas envían
+> `query.text`. Los ejemplos de vectores manuales de este documento corresponden
+> al laboratorio anterior. Los campos históricos `title_embedding` y
+> `memory_embedding` son opcionales en Atlas y los índices actuales los ignoran.
+> La [guía del M20](../../langgraph/DEMO-LOCAL.md#embeddings-automáticos-en-atlas)
+> explica la transición y la verificación con permisos de aplicación.
+
 El modelo base de `wellmart` usa tres colecciones de memoria. `session` y `session_event`
 conservan la conversación y `customer_memory` guarda lo que se recuerda del cliente entre
 conversaciones. El perfil adicional `atlas,ola10` incorpora `agent_execution` para controlar

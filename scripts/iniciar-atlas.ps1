@@ -38,8 +38,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar Wellmart ROC.' }
     $jars = @(Get-ChildItem -Path '.\target\wellmart-rag-*.jar' -File)
     if ($jars.Count -ne 1) { throw 'Se necesita un unico JAR de Wellmart en target.' }
-    & docker compose up -d --no-recreate --wait postgres fechas embeddings
-    if ($LASTEXITCODE -ne 0) { throw 'Revisa PostgreSQL, fechas y embeddings en Docker Desktop.' }
+    & docker compose up -d --no-recreate --wait postgres fechas
+    if ($LASTEXITCODE -ne 0) { throw 'Revisa PostgreSQL y fechas en Docker Desktop.' }
 } finally {
     Pop-Location
 }

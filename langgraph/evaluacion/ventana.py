@@ -1,7 +1,6 @@
 """Control de 10G. El modo predeterminado solo comprueba archivos locales."""
 import argparse
 from decimal import Decimal
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -33,9 +32,6 @@ def previo():
     exigir((TARGET/"test-classes"/(CLASE.replace(".", "/")+".class")).is_file(), "Compilar RF-41")
     jars = (TARGET/"ola10-classpath.txt").read_text(encoding="utf8").strip().split(os.pathsep)
     exigir(all(Path(jar).is_absolute() and Path(jar).is_file() for jar in jars), "Revisar classpath")
-    with (RAIZ/"data/embeddings/voyage-4-nano-Q8_0.gguf").open("rb") as modelo:
-        exigir(hashlib.file_digest(modelo, "sha256").hexdigest() ==
-               "c6ed6cc898d50ae1a4492809affadc6c0d023f8ac05c07a37abe20c563152560", "Modelo distinto")
     return dict(estado="preparacion_local", autorizaGasto=False, preguntas=banco["total"],
                 llamadas=plan["rf41"]["totalLlamadas"], estimadoRF41=str(plan["rf41"]["subtotal"]))
 
@@ -88,11 +84,10 @@ def canal(supervisor):
     return dict(estado="canal_local_verificado", autorizaGasto=False)
 
 
-def entorno(supervisor, host, password):
-    env = supervisor.java_env()
+def entorno(supervisor, host, password, *, local=False):
+    env = supervisor.java_env(local=True) if local else supervisor.java_env()
     env.update(WELLMART_ATLAS_HOST=host, WELLMART_ORQUESTACION_MOTOR="langgraph",
                MONGODB_ATLAS_URI="mongodb+srv://wellmart_app:"+password+"@"+host+"/wellmart?authSource=admin",
-               EMBEDDINGS_URL="http://127.0.0.1:18082/v1/embeddings",
                OLA10_POSTGRES_COPILOT_PASSWORD=env["POSTGRES_COPILOT_PASSWORD"])
     return env
 
@@ -104,7 +99,7 @@ def arranque(supervisor):
     host = supervisor.destino()
     previo()
     cmd = supervisor.java_cmd("EvaluacionAplicacion", "evaluacion")
-    with tempfile.TemporaryDirectory(dir=TARGET) as tmp, supervisor.ventana(), supervisor.embeddings(), supervisor.grafo() as cert:
+    with tempfile.TemporaryDirectory(dir=TARGET) as tmp, supervisor.ventana(), supervisor.grafo() as cert:
         env = entorno(supervisor, host, password)
         lanzar(cmd, Path(tmp), env, cert, "recuperacion", "", True)
         lanzar(cmd, Path(tmp), dict(env, ANTHROPIC_API_KEY="solo-arranque"), cert, "real", "9.00", True)
@@ -137,7 +132,7 @@ def ejecutar(supervisor):
     datos = carpeta/"target/evaluacion"
     cmd = supervisor.java_cmd("EvaluacionAplicacion", "evaluacion")
     corrida = secrets.token_hex(16)
-    with supervisor.ventana(), supervisor.embeddings(), supervisor.grafo() as cert:
+    with supervisor.ventana(), supervisor.grafo() as cert:
         env = entorno(supervisor, host, password)
         env.update(OLA10_RF41_ID=corrida, OLA10_RF41_BANCO=HUELLA)
         lanzar(cmd, carpeta, env, cert, "recuperacion", limite)

@@ -148,7 +148,7 @@ public class ConversacionMemoriaService {
 
     private final TurnoMemoriaSessionService sessionService;
     private final SessionRepository sessionRepository;
-    private final EmbeddingsService embeddingsService;
+    private final @Nullable EmbeddingsService embeddingsService;
     private final MemoriaProperties properties;
     private final Clock clock;
     private final CompactionTrigger compactionTrigger;
@@ -167,7 +167,7 @@ public class ConversacionMemoriaService {
     public ConversacionMemoriaService(
             TurnoMemoriaSessionService sessionService,
             SessionRepository sessionRepository,
-            EmbeddingsService embeddingsService,
+            @Nullable EmbeddingsService embeddingsService,
             MemoriaProperties properties,
             Clock clock
     ) {
@@ -329,7 +329,9 @@ public class ConversacionMemoriaService {
 
         List<Double> vector = null;
         try {
-            vector = embeddingsService.vectorizarDocumento(titulo);
+            if (embeddingsService != null) {
+                vector = embeddingsService.vectorizarDocumento(titulo);
+            }
         } catch (RuntimeException ex) {
             log.warn("No se pudo vectorizar el título de la conversación {}; se guarda el título sin vector: {}",
                     conversacionId, ex.getMessage());

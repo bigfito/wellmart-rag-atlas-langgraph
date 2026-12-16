@@ -73,10 +73,13 @@ public class MongoMemoriaClienteRepository implements MemoriaClienteRepository {
         List<Double> vector = List.copyOf(memoria.vector());
 
         if (memoria.tipo() == TipoMemoria.RESUMEN) {
-            coleccion().insertOne(new Document("_id", memoria.id())
+            Document resumen = new Document("_id", memoria.id())
                     .append("content", memoria.contenido())
-                    .append("metadata", metadata)
-                    .append("memory_embedding", vector));
+                    .append("metadata", metadata);
+            if (!vector.isEmpty()) {
+                resumen.append("memory_embedding", vector);
+            }
+            coleccion().insertOne(resumen);
             log.info("Resumen de conversación guardado en la memoria del cliente (memoria={}).", memoria.id());
             return memoria.id();
         }
@@ -88,7 +91,7 @@ public class MongoMemoriaClienteRepository implements MemoriaClienteRepository {
                 Filters.eq("metadata.key", memoria.clave().codigo()));
         Bson cambio = Updates.combine(
                 Updates.set("content", memoria.contenido()),
-                Updates.set("memory_embedding", vector),
+                vector.isEmpty() ? Updates.unset("memory_embedding") : Updates.set("memory_embedding", vector),
                 Updates.set("metadata", metadata),
                 Updates.setOnInsert("_id", memoria.id()));
 
@@ -120,15 +123,25 @@ public class MongoMemoriaClienteRepository implements MemoriaClienteRepository {
 
     @Override
     public List<MemoriaCliente> buscarRelevantes(Long clienteId, List<Double> vectorPregunta, int limite, Instant ahora) {
+        return buscar(clienteId, new Document("path", "memory_embedding")
+                .append("queryVector", vectorPregunta), limite, ahora);
+    }
+
+    @Override
+    public List<MemoriaCliente> buscarPorTextoAtlas(Long clienteId, String pregunta, int limite, Instant ahora) {
+        String texto = java.text.Normalizer.normalize(pregunta.strip(), java.text.Normalizer.Form.NFC);
+        return buscar(clienteId, new Document("path", "content")
+                .append("query", new Document("text", texto)), limite, ahora);
+    }
+
+    private List<MemoriaCliente> buscar(Long clienteId, Document consulta, int limite, Instant ahora) {
         Long id = IdentificadorCliente.validar(clienteId);
         Date momento = Date.from(ahora);
         Document filtroVigente = new Document("$and", List.of(
                 new Document("metadata.customer_id", id),
                 new Document("metadata.expires_at", new Document("$gt", momento))));
         List<Document> etapas = List.of(
-                new Document("$vectorSearch", new Document("index", INDICE_VECTORIAL)
-                        .append("path", "memory_embedding")
-                        .append("queryVector", vectorPregunta)
+                new Document("$vectorSearch", consulta.append("index", INDICE_VECTORIAL)
                         .append("exact", true)
                         .append("limit", limite)
                         .append("filter", filtroVigente)),

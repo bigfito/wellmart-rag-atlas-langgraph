@@ -12,11 +12,17 @@ def base_env() -> dict[str, str]:
         'LOCALAPPDATA', 'APPDATA', 'PATHEXT', 'SYSTEMDRIVE'}}
 
 
-def java_env() -> dict[str, str]:
+def java_env(*, local=False) -> dict[str, str]:
     """Solo se invoca si el bloque requiere PostgreSQL."""
     env = base_env()
+    if local:
+        import propio
+        from clone import configurar_lector
+        password = configurar_lector(propio.validar())
+    else:
+        password = rotate_role()
     env.update(POSTGRES_DB=DB, POSTGRES_PORT='55432', POSTGRES_COPILOT_USER='wellmart_copilot',
-               POSTGRES_COPILOT_PASSWORD=rotate_role())
+               POSTGRES_COPILOT_PASSWORD=password)
     return env
 
 

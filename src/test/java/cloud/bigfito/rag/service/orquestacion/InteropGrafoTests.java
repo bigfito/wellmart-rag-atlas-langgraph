@@ -93,7 +93,8 @@ public class InteropGrafoTests {
     @SuppressWarnings("unchecked")
     public static String pedido(CanalGrafo canal) {
         var mapper=JsonMapper.builder().build();
-        var ejemplo=mapper.readTree(Path.of("langgraph/servicio/pedido.json").toFile());
+        var ruta = Path.of(System.getProperty("wellmart.ensayo.pedido", "langgraph/servicio/pedido.json"));
+        var ejemplo = mapper.readTree(ruta.toFile());
         var propietario=Thread.currentThread();
         AtomicInteger secuencia=new AtomicInteger(), finales=new AtomicInteger();
         var pasos=new OperacionesTurno() {

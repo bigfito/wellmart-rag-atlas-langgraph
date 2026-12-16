@@ -16,7 +16,7 @@ wellmart:
     lectura: 20s
   busqueda:
     # Los índices de faq y policy definen voyage-4 sobre content.
-    # Historial y memoria conservan sus vectores locales de RF-34.
+    # El historial usa metadata.title y la memoria usa content con el mismo modelo.
     modo-vector: atlas-auto-embed
   copiloto:
     # RF-08. M10, voyage-4, 14 dic 2026. Ver migration/OLA-8-AVANCE.md.

@@ -25,6 +25,9 @@ public interface MemoriaClienteRepository {
      */
     String guardar(NuevaMemoria memoria, Instant ahora);
 
+    /** El índice de Atlas genera el vector del texto de la pregunta. */
+    List<MemoriaCliente> buscarPorTextoAtlas(Long clienteId, String pregunta, int limite, Instant ahora);
+
     /**
      * Las memorias vigentes del cliente más cercanas al vector de la pregunta, con su puntaje.
      * Búsqueda exacta, filtrada por cliente y vigencia dentro de {@code $vectorSearch} y otra vez

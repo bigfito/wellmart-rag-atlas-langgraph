@@ -1,7 +1,6 @@
 """Supervisor 10F. Solo el operador Terraform validado le entrega acceso a los dos roles."""
 import base64
 from contextlib import contextmanager
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,7 +15,6 @@ import sys
 import threading
 import time
 import uuid
-from urllib.request import urlopen
 
 import bcrypt
 from bson import ObjectId
@@ -27,12 +25,10 @@ from pymongo.errors import PyMongoError
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'langgraph/pg'))
 from check import base_env, java_cmd, java_env
-from clone import docker, require
+from clone import require
 from relevo import ventana
 
 OUT = ROOT/'target/10f-control.txt'
-GGUF = ROOT/'data/embeddings/voyage-4-nano-Q8_0.gguf'
-IMAGE = 'ghcr.io/ggml-org/llama.cpp:server-b13151'
 WSL = ['wsl.exe','-d','Ubuntu','-e','bash','-lc',
        'exec env -i HOME=$HOME PATH=$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin OLA10_PIPE=1 '
        'uv run --offline --no-project --with-requirements langgraph/servicio/requirements.txt '
@@ -63,37 +59,8 @@ def destino():
 
 
 def preflight():
-    with GGUF.open('rb') as f:
-        require(hashlib.file_digest(f,'sha256').hexdigest() ==
-                'c6ed6cc898d50ae1a4492809affadc6c0d023f8ac05c07a37abe20c563152560','Modelo incorrecto')
     require((ROOT/'target/test-classes/cloud/bigfito/rag/ola10/Integracion10F.class').is_file(),'Falta Java')
-    docker('image','inspect','-f','{{.Id}}',IMAGE)
     chromium()
-
-
-@contextmanager
-def embeddings():
-    nombre='wellmart-roc-ola10-emb-'+secrets.token_hex(4)
-    cid=docker('run','--pull=never','--rm','-d','--name',nombre,'-p','127.0.0.1:18082:8080',
-               '--mount','type=bind,src='+str(GGUF)+',dst=/models/model.gguf,readonly',
-               IMAGE,'-m','/models/model.gguf','--embedding','--host','0.0.0.0','--port','8080',
-               '-c','8192','-b','8192','-ub','8192').decode().strip()
-    require(re.fullmatch('[a-f0-9]{64}',cid),'Contenedor incorrecto')
-    try:
-        for _ in range(60):
-            try:
-                with urlopen('http://127.0.0.1:18082/health',timeout=2) as res:
-                    if res.status==200:
-                        break
-            except OSError:
-                pass
-            time.sleep(1)
-        else:
-            raise RuntimeError('Sin embeddings')
-        marca('EMBEDDINGS_OK')
-        yield
-    finally:
-        docker('stop','--time','20',cid)
 
 
 def terminar(p):
@@ -370,11 +337,10 @@ def main():
         db=admin.wellmart
         require(db.faq.count_documents({})==87 and db.policy.count_documents({})==228,'Corpus incorrecto')
         marca('CORPUS_OK')
-        with ventana(),embeddings(),acceso(db) as cred:
+        with ventana(),acceso(db) as cred:
             env=java_env()
             env.update(WELLMART_ATLAS_HOST=host,OLA10_TEST='10F',OLA10_ENVIO=str(uuid.uuid4()),
                        MONGODB_ATLAS_URI='mongodb+srv://wellmart_app:'+password+'@'+host+'/wellmart?authSource=admin',
-                       EMBEDDINGS_URL='http://127.0.0.1:18082/v1/embeddings',
                        OLA10_POSTGRES_COPILOT_PASSWORD=env['POSTGRES_COPILOT_PASSWORD'])
             if sys.argv[1]=='cortes10f':
                 with grafo(True) as cert,servidor(env,cert) as (_,cmd):

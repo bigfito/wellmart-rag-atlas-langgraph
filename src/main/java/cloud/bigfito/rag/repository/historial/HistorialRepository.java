@@ -20,10 +20,12 @@ public interface HistorialRepository {
 
     List<FilaHistorial> buscarSemantica(long clienteId, List<Double> vector, int limite, Instant ahora);
 
+    List<FilaHistorial> buscarSemanticaAtlas(long clienteId, String consulta, int limite, Instant ahora);
+
     List<FilaHistorial> buscarHibrida(
             long clienteId,
             String consulta,
-            List<Double> vector,
+            @org.jspecify.annotations.Nullable List<Double> vector,
             int limite,
             int porBusqueda,
             double puntajeMinimoSemantico,

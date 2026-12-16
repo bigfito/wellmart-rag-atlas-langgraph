@@ -30,7 +30,6 @@ import cloud.bigfito.rag.model.copiloto.TipoFrase;
 import cloud.bigfito.rag.model.memoriacliente.RecuperacionMemorias;
 import cloud.bigfito.rag.repository.memoria.MongoSessionRepository;
 import cloud.bigfito.rag.service.busqueda.BusquedaConocimientoService;
-import cloud.bigfito.rag.service.embeddings.EmbeddingsService;
 import cloud.bigfito.rag.service.copiloto.herramientas.ResultadoHerramienta;
 import cloud.bigfito.rag.service.memoria.ConversacionMemoriaService;
 import cloud.bigfito.rag.service.memoriacliente.MemoriaClienteService;
@@ -250,7 +249,6 @@ public final class EvaluacionAplicacion {
         BusquedaConocimientoService busquedaService = context.getBean(BusquedaConocimientoService.class);
         Clock clock = context.getBean(Clock.class);
         MemoriaClienteService memoriaClienteService = context.getBean(MemoriaClienteService.class);
-        EmbeddingsService embeddingsService = context.getBean(EmbeddingsService.class);
         MongoTemplate mongo = context.getBean(MongoTemplate.class);
         BancoEvaluacion banco = new BancoEvaluacion(context.getBean(MongoSessionRepository.class), mongo, clock,
                 context.getBean(MemoriaProperties.class), context.getBean(MemoriaClienteProperties.class), turnos.durable());
@@ -286,7 +284,7 @@ public final class EvaluacionAplicacion {
                 try {
                     turnos.prepararPrevios(conjunto, p, conversacionId, simulado, metricas);
                     RecuperacionMemorias memoriasSemilla = prepararMemorias(
-                            p, conversacionId, banco, memoriaClienteService, embeddingsService);
+                            p, conversacionId, banco, memoriaClienteService);
                     if (!memoriasRecuperadas(p, memoriasSemilla)) {
                         String motivo = "la memoria de prueba no se recuperó" + puntajesMemorias(memoriasSemilla);
                         EvaluadorRespuesta.Resultado incompleta = new EvaluadorRespuesta.Resultado(
@@ -638,11 +636,10 @@ public final class EvaluacionAplicacion {
             ConjuntoPreguntas.Pregunta p,
             String conversacionId,
             BancoEvaluacion banco,
-            MemoriaClienteService servicio,
-            EmbeddingsService embeddings
+            MemoriaClienteService servicio
     ) throws InterruptedException {
         for (ConjuntoPreguntas.MemoriaSemilla semilla : p.memorias()) {
-            banco.sembrar(p, conversacionId, semilla, embeddings.vectorizarDocumento(semilla.contenido()));
+            banco.sembrar(p, conversacionId, semilla);
         }
         RecuperacionMemorias recuperacion = RecuperacionMemorias.consultaGeneral();
         long fin = System.nanoTime() + 15_000_000_000L;

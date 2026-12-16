@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
  * @param tipo        dato o resumen
  * @param clave       clave de la lista cerrada; obligatoria en un dato y nula en un resumen
  * @param contenido   la frase que se recuerda
- * @param vector      vector de {@code contenido}, calculado como documento (RF-34)
+ * @param vector      lista vacía en Atlas, vector de documento en el laboratorio anterior
  * @param sesionId    conversación en la que se propuso
  * @param aprobadaPor operador que la aprobó
  */

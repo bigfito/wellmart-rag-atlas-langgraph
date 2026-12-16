@@ -15,6 +15,7 @@ import static com.mongodb.client.model.Filters.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /** B8. Dos entradas mínimas del ensayo. No monta las rutas públicas de la aplicación. */
+@org.springframework.boot.test.context.TestComponent
 @RestController
 public final class Entradas {
     private final Atlas10B db;

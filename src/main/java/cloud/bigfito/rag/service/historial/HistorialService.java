@@ -21,6 +21,7 @@ import cloud.bigfito.rag.model.conversacion.rastro.EventoRastro;
 import cloud.bigfito.rag.model.conversacion.rastro.VistaRastro;
 import cloud.bigfito.rag.repository.historial.HistorialRepository;
 import cloud.bigfito.rag.service.embeddings.EmbeddingsService;
+import org.jspecify.annotations.Nullable;
 import cloud.bigfito.rag.service.memoria.ConversacionMemoriaService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,7 +42,7 @@ public class HistorialService {
     private static final int[] TAMANOS = {50, 75, 100};
 
     private final HistorialRepository repositorio;
-    private final EmbeddingsService embeddings;
+    private final @Nullable EmbeddingsService embeddings;
     private final ConversacionMemoriaService memoria;
     private final HistorialProperties propiedades;
     private final Clock reloj;
@@ -49,7 +50,7 @@ public class HistorialService {
 
     public HistorialService(
             HistorialRepository repositorio,
-            EmbeddingsService embeddings,
+            @Nullable EmbeddingsService embeddings,
             ConversacionMemoriaService memoria,
             HistorialProperties propiedades,
             Clock reloj,
@@ -92,12 +93,14 @@ public class HistorialService {
         try {
             List<FilaHistorial> encontradas = switch (modalidad) {
                 case TEXTO -> repositorio.buscarTexto(clienteId, texto, propiedades.limiteBusqueda(), ahora);
-                case SEMANTICA -> repositorio.buscarSemantica(
-                        clienteId, embeddings.vectorizarPregunta(texto), propiedades.limiteBusqueda(), ahora);
+                case SEMANTICA -> embeddings == null
+                        ? repositorio.buscarSemanticaAtlas(clienteId, texto, propiedades.limiteBusqueda(), ahora)
+                        : repositorio.buscarSemantica(clienteId, embeddings.vectorizarPregunta(texto),
+                                propiedades.limiteBusqueda(), ahora);
                 case HIBRIDA -> repositorio.buscarHibrida(
                         clienteId,
                         texto,
-                        embeddings.vectorizarPregunta(texto),
+                        embeddings == null ? null : embeddings.vectorizarPregunta(texto),
                         propiedades.limiteBusqueda(),
                         propiedades.porBusquedaHibrida(),
                         propiedades.puntajeMinimo(),
@@ -106,6 +109,12 @@ public class HistorialService {
             List<FilaHistorial> admitidas = admitir(encontradas, modalidad);
             log.info("Búsqueda de historial: tipo={}, resultados={}.", modalidad.codigo(), admitidas.size());
             return new ResultadoBusqueda(paginar(admitidas, pagina, tamanoSeguro, true), null);
+        } catch (org.springframework.dao.DataAccessException | com.mongodb.MongoException ex) {
+            if (modalidad == TipoBusqueda.TEXTO || embeddings != null) {
+                throw ex;
+            }
+            log.warn("Consulta vectorial del historial no disponible en Atlas (tipo={}).", modalidad.codigo());
+            return new ResultadoBusqueda(vacia(tamanoSeguro, true), AVISO_VECTORES);
         } catch (ExcepcionEmbeddings ex) {
             log.warn("El historial no pudo usar vectores (tipo={}, codigo={}).", modalidad.codigo(), ex.codigo());
             return new ResultadoBusqueda(vacia(tamanoSeguro, true), AVISO_VECTORES);

@@ -1,5 +1,6 @@
 """Pruebas sin infraestructura del supervisor de integración."""
 from io import BytesIO
+import hashlib
 import json
 import os
 from queue import Queue
@@ -168,7 +169,7 @@ class RelevoTest(TestCase):
         self.metadatos[clone.TARGET]=[self.clon,str(clone.HERE),[volumen],"postgres:18.7"]
         for modulo in (clone,relevo):
             self.enterContext(patch.object(modulo,"docker",self.docker))
-        self.enterContext(patch.object(relevo,"FIRMA",ensayo.hashlib.sha256(b"control").hexdigest()))
+        self.enterContext(patch.object(relevo,"FIRMA",hashlib.sha256(b"control").hexdigest()))
         self.enterContext(patch.object(relevo,"print",create=True))
 
     def docker(self,cmd,*args,data=b""):

@@ -42,6 +42,15 @@ class MongoHistorialRepositoryTests {
     }
 
     @Test
+    void atlasFusionaConTextoEnElIndiceVectorialYConservaLosFiltros() {
+        List<Document> etapas = MongoHistorialRepository.pipelineHibrida(
+                CLIENTE, "devolución", null, 10, 20, 0.69d, AHORA);
+        assertThat(etapas.getFirst().toString()).contains("session_vector_index", "metadata.title",
+                "text=devolución", "metadata.customer_id", "expires_at").doesNotContain("queryVector");
+        assertThat(filtroPosterior(etapas).toString()).contains("customer_id", "expires_at");
+    }
+
+    @Test
     @DisplayName("la híbrida fusiona texto y semántica y conserva el puntaje de la parte semántica")
     void laHibridaFusionaYConservaElPuntajeSemantico() {
         List<Document> etapas = MongoHistorialRepository.pipelineHibrida(

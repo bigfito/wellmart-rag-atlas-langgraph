@@ -137,11 +137,10 @@ def ejecutar(s):
             db = cliente.wellmart
             exigir(db.faq.count_documents({}) == 87 and db.policy.count_documents({}) == 228
                    and db.agent_execution.count_documents({"active": True}) == 0, "Verificar estado de Atlas")
-            with s.ventana(), s.embeddings(), s.grafo() as cert, s.acceso(db) as cred:
+            with s.ventana(), s.grafo() as cert, s.acceso(db) as cred:
                 env = s.java_env()
                 env.update(WELLMART_ATLAS_HOST=host, WELLMART_ORQUESTACION_MOTOR="langgraph",
                            MONGODB_ATLAS_URI="mongodb+srv://wellmart_app:"+password+"@"+host+"/wellmart?authSource=admin",
-                           EMBEDDINGS_URL="http://127.0.0.1:18082/v1/embeddings",
                            OLA10_POSTGRES_COPILOT_PASSWORD=env["POSTGRES_COPILOT_PASSWORD"],
                            ANTHROPIC_API_KEY=clave, OLA10_DEMO_USD=limite)
                 with servidor(s, demo, env, cert, reporte) as url:

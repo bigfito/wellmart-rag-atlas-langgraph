@@ -51,7 +51,7 @@ final class BancoEvaluacion {
     }
 
     // El upsert habitual de un fact reemplazaría la preferencia de otra sesión del mismo cliente.
-    void sembrar(Pregunta pregunta, String id, ConjuntoPreguntas.MemoriaSemilla semilla, List<Double> vector) {
+    void sembrar(Pregunta pregunta, String id, ConjuntoPreguntas.MemoriaSemilla semilla) {
         var ahora = reloj.instant();
         Date fecha = Date.from(ahora);
         var meta = new Document("customer_id", pregunta.clienteId()).append("kind", semilla.tipo())
@@ -60,7 +60,7 @@ final class BancoEvaluacion {
                 .append("expires_at", Date.from(ahora.atOffset(ZoneOffset.UTC).plusMonths(cliente.mesesCaducidad()).toInstant()));
         if (semilla.clave() != null) meta.append("key", semilla.clave());
         mongo.getCollection(MongoMemoriaClienteRepository.COLECCION).insertOne(new Document("_id", semilla.id())
-                .append("content", semilla.contenido()).append("metadata", meta).append("memory_embedding", vector));
+                .append("content", semilla.contenido()).append("metadata", meta));
     }
 
     void limpiar(Pregunta pregunta, String id) {

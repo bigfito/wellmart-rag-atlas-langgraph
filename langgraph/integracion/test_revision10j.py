@@ -28,17 +28,32 @@ class ControlDemo(TestCase):
             with demo.exclusivo(estado):
                 self.assertEqual(estado.read_text(), "original")
 
+    def test_autoembed_espera_la_memoria_propia_antes_de_preguntar(self):
+        db = Mock()
+        db.customer_memory.aggregate.side_effect = [[], [{"_id": "propia"}]]
+        with patch.object(clientes.time, "sleep") as pausa:
+            clientes.esperar_indexacion(db, "propia")
+        pausa.assert_called_once()
+        etapas = db.customer_memory.aggregate.call_args.args[0]
+        vector = etapas[0]["$vectorSearch"]
+        self.assertEqual(vector["path"], "content")
+        self.assertEqual(vector["query"], {"text": clientes.PREFERENCIA})
+        self.assertEqual(etapas[1]["$match"], {**vector["filter"], "_id": "propia"})
+        self.assertEqual(vector["filter"]["metadata.customer_id"], clientes.TITULAR)
+        self.assertIn("metadata.expires_at", vector["filter"])
+
     def test_destinos_java_explicitos(self):
-        with patch.object(demo.s, "java_env", return_value={"POSTGRES_COPILOT_PASSWORD": secrets.token_hex()}):
+        with patch.object(demo.s, "java_env", return_value={"POSTGRES_COPILOT_PASSWORD": secrets.token_hex()}) as java_env:
             env = demo.entorno_java("bigcluster-langgraph.example.mongodb.net", secrets.token_hex(), secrets.token_hex())
-        self.assertEqual(env["EMBEDDINGS_URL"], "http://127.0.0.1:18082/v1/embeddings")
+        java_env.assert_called_once_with(local=True)
+        self.assertNotIn("EMBEDDINGS_URL", env)
         self.assertTrue(env["MONGODB_ATLAS_URI"].endswith("@bigcluster-langgraph.example.mongodb.net/wellmart?authSource=admin"))
         self.assertNotIn("TF_VAR_setup_password", env)
         self.assertNotIn("MONGODB_ATLAS_CLIENT_SECRET", env)
 
     def test_clase_ausente_no_releva_servicios(self):
         with TemporaryDirectory() as scratch, patch.object(demo, "ROOT", Path(scratch)), \
-                patch.object(demo.s, "ventana") as relevo, self.assertRaises(RuntimeError):
+                patch.object(demo.propio, "servicios") as relevo, self.assertRaises(RuntimeError):
             demo.validar_java()
         relevo.assert_not_called()
 
@@ -129,7 +144,8 @@ class ControlDemo(TestCase):
             j.comprobar_datos(db)
         db.customer_memory.delete_one.assert_not_called()
 
-    def test_supervisor_reabre_la_demo_incluso_si_falla_el_banco(self):
+    @patch.object(demo.propio, "servicios", return_value=nullcontext())
+    def test_supervisor_reabre_la_demo_incluso_si_falla_el_banco(self, servicios):
         with TemporaryDirectory() as tmp, patch.object(demo, "ROOT", Path(tmp)), \
                 patch.object(demo, "ESTADO_J", Path(tmp)/"j.json"), patch.object(demo, "STATUS", Path(tmp)/"estado.json"), \
                 patch.object(demo, "REVISION", True), patch.object(demo, "validar_java"), \
@@ -152,6 +168,8 @@ class ControlDemo(TestCase):
             db.policy.count_documents.return_value = 228
             demo.inputs.put((secrets.token_hex(), secrets.token_hex()))
             demo.run(Mock())
+            servicios.assert_called_once_with()
+            s.ventana.assert_not_called()
             login.assert_called_once()
             self.assertEqual(status.call_args.args[0], "LISTA")
             self.assertEqual(json.loads(demo.ESTADO_J.read_text())["estado"], "REVISAR_RuntimeError")

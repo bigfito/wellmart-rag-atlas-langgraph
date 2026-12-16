@@ -67,7 +67,7 @@ def evaluar(s, host, app, api, cert, status, cancel):
     datos = carpeta / "target/evaluacion"
     identificador = secrets.token_hex(16)
     cmd = s.java_cmd("EvaluacionAplicacion", "evaluacion")
-    env = v.entorno(s, host, app)
+    env = v.entorno(s, host, app, local=True)
     env.update(OLA10_RF41_ID=identificador, OLA10_RF41_BANCO=HUELLA)
     status("RECUPERACION", "Comprobando búsqueda de texto, semántica e híbrida…")
     v.lanzar(cmd, carpeta, env, cert, "recuperacion", LIMITE)

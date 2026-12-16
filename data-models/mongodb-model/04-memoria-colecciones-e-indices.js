@@ -18,7 +18,11 @@
 const NOMBRE_BASE_MEMORIA = process.env.WELLMART_DB || "wellmart";
 const baseMemoria = db.getSiblingDB(NOMBRE_BASE_MEMORIA);
 
-// El mismo modelo y la misma dimensión que faq y policy.
+// Atlas genera vectores en el índice. Los campos históricos siguen siendo válidos.
+const autoMemoria = process.env.WELLMART_VECTOR_MODE === "atlas_autoembed";
+const campoMemoria = (texto, vector) => autoMemoria
+  ? { type: "autoEmbed", path: texto, model: "voyage-4", modality: "text" }
+  : { type: "vector", path: vector, numDimensions: DIMENSIONES_MEMORIA, similarity: "cosine" };
 const DIMENSIONES_MEMORIA = 1024;
 
 // ---------------------------------------------------------------- session
@@ -138,7 +142,7 @@ const validadorSessionEvent = {
 const validadorCustomerMemory = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["_id", "content", "metadata", "memory_embedding"],
+    required: autoMemoria ? ["_id", "content", "metadata"] : ["_id", "content", "metadata", "memory_embedding"],
     additionalProperties: false,
     properties: {
       _id: { bsonType: "string", minLength: 1 },
@@ -243,7 +247,7 @@ const textoSesion = {
 // Historial (RF-30): el título de la conversación, por significado.
 const vectorSesion = {
   fields: [
-    { type: "vector", path: "title_embedding", numDimensions: DIMENSIONES_MEMORIA, similarity: "cosine" },
+    campoMemoria("metadata.title", "title_embedding"),
     { type: "filter", path: "metadata.customer_id" },
     { type: "filter", path: "expires_at" },
   ],
@@ -252,7 +256,7 @@ const vectorSesion = {
 // Memoria del cliente (RF-04), por significado.
 const vectorMemoria = {
   fields: [
-    { type: "vector", path: "memory_embedding", numDimensions: DIMENSIONES_MEMORIA, similarity: "cosine" },
+    campoMemoria("content", "memory_embedding"),
     { type: "filter", path: "metadata.customer_id" },
     { type: "filter", path: "metadata.kind" },
     { type: "filter", path: "metadata.expires_at" },

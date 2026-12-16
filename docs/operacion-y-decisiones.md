@@ -1,8 +1,10 @@
 # Operar Wellmart ROC con Atlas o en el laboratorio local
 
-**Ola 10 · ensayo en Atlas concluido y M20 retirado.** La [ventana de 10G](../langgraph/10G-VENTANA.md) confirmó las dos rutas web y la segunda medición de RF-41 obtuvo la aprobación automática. El [cierre](../langgraph/evidencia/10g/cierre.json) confirmó cero clústeres y cero recursos de Terraform. El clon quedó detenido y los tres servicios del proyecto hermano se restauraron. La autorización del ensayo no cubre gastos futuros.
+**Demo actual con LangGraph y M20.** Sigue la [guía de la demo](../langgraph/DEMO-LOCAL.md). El Compose de la raíz usa `wellmart-roc-atlas` y monta `./data/postgres:/var/lib/postgresql` para PostgreSQL 18. El clon queda en `data/postgres/18/docker` y los [respaldos](../langgraph/DEMO-LOCAL.md#respaldo-y-recuperación) en `data/backups/` (`.dump` y `.json` fuera de Git). El supervisor opera sin intervenir en el proyecto hermano.
 
-La [integración anterior de 10F](../langgraph/10F.md#cierre-y-siguiente-decisión) terminó con su clúster retirado y el clon detenido, con su volumen conservado. La [simulación inicial de 10G](../langgraph/10G.md) se puede reproducir con los [controles sin infraestructura](../README.md#preparar-langgraph-sin-infraestructura).
+**Histórico de 10G · ensayo en Atlas concluido y M20 de esa ventana retirado.** La [ventana de 10G](../langgraph/10G-VENTANA.md) confirmó las dos rutas web y la segunda medición de RF-41 obtuvo la aprobación automática. El [cierre](../langgraph/evidencia/10g/cierre.json) confirmó cero clústeres y cero recursos de Terraform. El clon quedó detenido y los tres servicios del proyecto hermano se restauraron. La autorización del ensayo no cubre gastos futuros.
+
+La [integración anterior de 10F](../langgraph/10F.md#cierre-y-siguiente-decisión) terminó con su clúster retirado y el clon detenido, con su volumen conservado en aquel cierre. Desde entonces se retiraron `wellmart-roc-ola10_pgdata` (ensayo de 10B) y `wellmart-roc-atlas_pgdata` (demo anterior al montaje de directorio). La [simulación inicial de 10G](../langgraph/10G.md) se puede reproducir con los [controles sin infraestructura](../README.md#preparar-langgraph-sin-infraestructura).
 
 El [corte a Atlas](../migration/8H-VERIFICACION.md#resultado-del-corte) estableció el M10 como destino operativo. El [laboratorio v1.0.2](estabilizacion-v1.0.2/README.md) es la referencia previa a la migración. Para preparar un equipo nuevo sigue el [README](../README.md). Para consultar parámetros, estados HTTP o eventos de un turno usa los [contratos MVC y SSE](contratos-aplicacion.md).
 
@@ -13,14 +15,16 @@ Selecciona el entorno antes de iniciar procesos. Las bases MongoDB se llaman `we
 | Ejecución | MongoDB | Dependencias locales |
 |---|---|---|
 | [Ensayo local de 10G](../src/test/java/cloud/bigfito/rag/evaluacion/EnsayoLocal10GTests.java) | Repositorios en memoria | Java, WSL2 y grafo de prueba. Proveedor, juez y SQL simulados |
-| `atlas,ola10` con motor `langgraph` o `java`, solo en ventana autorizada | Proyecto exclusivo con siete colecciones en un M20 temporal (10F y 10G) | Clon PostgreSQL 18 y vectores aislados. WSS privado solo con el grafo |
-| Aplicación sin perfil explícito o con `atlas` | M10 por TLS. La [plantilla](../.env.example) compone `MONGODB_ATLAS_URI` con el DNS, el usuario y la contraseña de Atlas. | `postgres`, `fechas` y `embeddings` |
-| Aplicación con `local` | Community mediante `MONGODB_URI`. | Los tres anteriores más `mongod` y `mongot` |
+| `atlas,ola10` con motor `langgraph` o `java`, solo en ventana autorizada | Proyecto exclusivo con siete colecciones en el M20 y autoEmbed de Voyage 4 | PostgreSQL 18 y fechas propios. WSS privado solo con el grafo |
+| Aplicación sin perfil explícito o con `atlas` | Atlas con los cuatro índices autoEmbed por TLS. La [plantilla](../.env.example) compone `MONGODB_ATLAS_URI` con el DNS, el usuario y la contraseña de Atlas. | `postgres` y `fechas` |
+| Aplicación con `local` | Community mediante `MONGODB_URI`. | Laboratorio histórico independiente del Compose actual |
 | [Pruebas y evaluaciones](../src/test/resources/config/application.properties) | Local por omisión. Revisar cualquier selección explícita de perfil. | Según el alcance de la prueba |
 
 El [lanzador del M10](../scripts/iniciar-atlas.ps1) lee la configuración de la raíz y solicita la contraseña si se deja vacía en la plantilla. Reserva `atlas,seed` o `local,seed` para el alta autorizada de esos entornos. Consulta la [guía de configuración de RF-64](../migration/8G-CONFIGURACION.md#perfiles-de-ejecución). El [retorno a Community](../migration/MIGRATION-TO-ATLAS.md#5-estrategia-de-reversión-al-entorno-local-sin-pérdida-de-cambios) requiere conciliar datos y queda fuera de la reversión del motor.
 
 ## Configuración de la ola 10
+
+Las instrucciones de preparación y reversión que siguen documentan el ensayo con relevo exclusivo. Para la demo actual usa el [supervisor](../langgraph/DEMO-LOCAL.md#arranque). El relevo y la conservación del volumen de ensayo correspondían al entorno histórico.
 
 Antes de abrir otra ventana, revisa el [presupuesto](../langgraph/10G.md#presupuesto-para-revisión), la duración autorizada y el procedimiento de retirada. El máximo de 48 horas desde la creación incluye la limpieza. Las cuatro horas de la calculadora son un supuesto. Si falta autorización o no se puede acreditar el aislamiento, detén el procedimiento aquí.
 
@@ -108,10 +112,10 @@ Una nueva corrida requiere autorización específica de presupuesto y ventana. A
 
 ## Antes de una demostración
 
-Las siguientes instrucciones corresponden al M10 de RF-64 y al laboratorio Community. Para la ola 10 usa la [configuración aislada](#configuración-de-la-ola-10).
+Las siguientes instrucciones corresponden al M10 de RF-64 y al laboratorio Community con su Compose histórico. Para la demo actual sigue la [guía de LangGraph](../langgraph/DEMO-LOCAL.md).
 
 1. Identifica la copia con `git rev-parse --short HEAD`. Comprueba que `docker context show` apunta al motor previsto. Desde la raíz revisa `docker compose ps -a` y `docker compose config --services`. Evita publicar la configuración expandida porque puede contener credenciales.
-2. Distingue una primera instalación de una reanudación. En la segunda conserva los datos, usuarios y secretos locales. El [archivo de Compose](../docker-compose.yml) define el proyecto `mongodb-search`. Una rama o un worktree distinto no aísla sus puertos, bases ni volúmenes.
+2. Distingue una primera instalación de una reanudación. En la segunda conserva los datos, usuarios y secretos locales. El Compose de aquel laboratorio definía el proyecto `mongodb-search`. Una rama o un worktree distinto no aísla sus puertos, bases ni volúmenes.
 3. Comprueba el destino de las escrituras en la tabla siguiente. Reserva un entorno independiente y sin actividad concurrente para las pruebas de integración. Si no puedes confirmar el destino, detente antes de ejecutar el comando.
 4. Para una instalación ya configurada, levanta los servicios según el README. Abre la aplicación con la dirección de escucha limitada al equipo local. Comprueba el acceso y los dos catálogos antes de conectar al agente. El saludo y las consultas al proveedor consumen cuota. Para una demostración sin llamadas nuevas utiliza los [resultados históricos](cierre-rf41.md).
 
@@ -134,13 +138,13 @@ El aislamiento de RF-47 es una condición operativa. El nombre configurable por 
 |---|---|---|
 | No se puede iniciar sesión | En Atlas, comprobar DNS, acceso de red, TLS y cuenta de aplicación. En local, comprobar `mongod`. En ambos casos revisar el alta del operador y el mensaje de bloqueo o caducidad. Evitar repetir el alta y los intentos de acceso sin diagnóstico. | El operador autorizado entra en Conversación y puede cerrar la sesión. |
 | No aparece el saludo | Configuración del proveedor, disponibilidad y permiso de consumo. No compartir la clave ni el archivo local. | El catálogo funciona por separado. Con autorización, comprobar un único saludo al conectar y al recargar. |
-| Falla la búsqueda semántica | Para FAQ y políticas en Atlas, revisar los índices y `autoEmbed`. Para el historial y las memorias, revisar también `embeddings`. En Community revisar `embeddings`, `mongot` y los índices. Distinguir indisponibilidad de una lista vacía. | Probar la alternativa de texto y repetir la consulta semántica una vez recuperado el servicio. |
+| Falla la búsqueda semántica | En Atlas revisar los cuatro índices `autoEmbed` y la [prueba de recuperación](../langgraph/DEMO-LOCAL.md#embeddings-automáticos-en-atlas). En Community revisar `embeddings`, `mongot` y los índices. Distinguir indisponibilidad de una lista vacía. | Probar la alternativa de texto y repetir la consulta semántica una vez recuperado el servicio. |
 | Fallan clientes o pedidos | Estado de PostgreSQL y permisos sobre las seis vistas. La cuenta del copiloto es de lectura. | Repetir la consulta con un cliente sintético y confirmar que se mantiene el contexto. |
 | Se interrumpen los eventos | Consultar la ejecución existente según [RF-63](rf-63-actividad-agente.md). Evitar enviar dos veces el turno. | Recuperar el resultado una vez y comprobar que no hay duplicados. |
 
 El [registro](../src/main/resources/application.yml) se escribe en `target/logs/wellmart-rag.log`. Antes de una limpieza, conserva fuera del repositorio solo las evidencias necesarias, sin datos personales ni credenciales. Para comunicar un fallo usa la revisión, la hora, la etapa, la categoría de error y el resultado de la comprobación. No copies la pregunta del cliente ni el contenido del perfil de depuración.
 
-Para detener la aplicación usa la consola o la configuración de ejecución que la inició. En una copia de uso exclusivo ejecuta `docker compose down` desde su raíz, sin borrar volúmenes. Confirma con `docker compose ps -a` y comprueba que se liberó el puerto de la aplicación. Mantén los directorios de datos y el volumen de secretos para la siguiente sesión.
+Para detener la aplicación usa la consola o la configuración de ejecución que la inició. En una copia de uso exclusivo ejecuta `docker compose down` desde su raíz, sin borrar volúmenes. Confirma con `docker compose ps -a` y comprueba que se liberó el puerto de la aplicación. En el laboratorio histórico se conservaban los directorios de datos y el volumen de secretos. Para la demo actual sigue el [cierre del supervisor](../langgraph/DEMO-LOCAL.md#cierre-y-reinicio).
 
 ## Decisiones vigentes y alcance de los diagramas
 
@@ -149,7 +153,7 @@ El siguiente registro resume decisiones acreditadas en el repositorio. Las refer
 | Decisión | Necesidad y alternativa | Consecuencia y fuente |
 |---|---|---|
 | D1. Pedidos en PostgreSQL | Evitar duplicar en MongoDB los pedidos y el catálogo relacional. | Consultas parametrizadas y rol limitado a vistas. El [modelo de pedidos](../data-models/postgresql-model/MODELO-DATOS-POSTGRESQL.md) explica las once tablas de negocio y la tabla auxiliar. |
-| D2. Recuperación por perfil | Combinar texto y significado con índices por colección. El almacén de vectores genérico de una sola colección no cubre los cuatro campos. | Atlas usa `voyage-4` para conocimiento y el laboratorio usa `voyage-4-nano`. Ambos perfiles usan el segundo modelo en local para títulos y memorias. Las [consultas de conocimiento](../data-models/mongodb-model/MODELO-DATOS-MONGODB.md) y las de [memoria](../data-models/mongodb-model/MODELO-MEMORIA-MONGODB.md) tienen filtros y usos distintos. Un cambio de modelo exige revisar índices y umbrales. |
+| D2. Recuperación por perfil | Combinar texto y significado con índices por colección. El almacén de vectores genérico de una sola colección no cubre los cuatro campos. | Atlas usa `voyage-4` para conocimiento, títulos y memorias. El laboratorio histórico usaba `voyage-4-nano`. Las [consultas de conocimiento](../data-models/mongodb-model/MODELO-DATOS-MONGODB.md) y las de [memoria](../data-models/mongodb-model/MODELO-MEMORIA-MONGODB.md) tienen filtros y usos distintos. Un cambio de modelo exige revisar índices y umbrales. |
 | D3. Separación de datos | Separar las vistas de pantalla de los resultados que reciben las herramientas del modelo. | El texto libre del operador se conserva y puede enviarse al modelo. La regla de [RF-28](matriz-trazabilidad.md) no equivale a anonimización automática del texto. |
 | D4. Migraciones independientes | Variar un motor por vez para atribuir los cambios observados. | [RF-64](rf-64-mongodb-atlas.md) mantiene la aplicación y PostgreSQL 18 en local tras la migración a Atlas. |
 | D5. RF-68 opcional (14 dic 2026) | Concentrar el proyecto en los servicios de MongoDB. | [RF-68](matriz-trazabilidad.md#rf-68-migración-opcional-a-cloud-sql) queda aprobado como opcional, sin implementación prevista. Se retiraron los recursos de preparación de la ola 9. |

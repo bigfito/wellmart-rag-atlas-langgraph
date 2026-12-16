@@ -47,10 +47,11 @@ class BancoEvaluacionTests {
         var banco = banco(true);
         String id = banco.abrir(p);
         var semilla = p.memorias().getFirst();
-        banco.sembrar(p, id, semilla, List.of(0.1));
+        banco.sembrar(p, id, semilla);
         banco.limpiar(p, id);
         var documento = ArgumentCaptor.forClass(Document.class);
         verify(memorias).insertOne(documento.capture());
+        assertThat(documento.getValue()).doesNotContainKey("memory_embedding");
         assertThat(documento.getValue().get("metadata", Document.class))
                 .containsEntry("session_id", id).containsEntry("approved_by", TurnosEvaluacion.OPERADOR)
                 .containsEntry("customer_id", p.clienteId()).containsEntry("key", semilla.clave());

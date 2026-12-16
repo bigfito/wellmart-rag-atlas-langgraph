@@ -564,9 +564,9 @@ def main():
         env['TF_VAR_setup_password'] = os.environ['TF_VAR_setup_password']
         stage = (HERE.parents[1]/'target/ola10-bloque.txt').read_text(encoding='ascii').strip()
         modes={'inventario':'--inventario','verificar':'--verificar','grafo':'--prepare-empty-atlas'}
-        if stage == 'rf33':
+        if stage in ('rf33', 'autoembed'):
             require(not repetir and tier(local_resources()[ADDRESS]) == 'M20', 'WRONG_SESSION')
-            command = [sys.executable, '-B', 'prepare.py', '--rf33']
+            command = [sys.executable, '-B', 'prepare.py', '--'+stage]
         elif stage == 'reponer10g':
             require(repetir, "WRONG_SESSION")
             command = [sys.executable, "-B", "-m", "langgraph.evaluacion.reponer"]
@@ -580,7 +580,15 @@ def main():
     else:
         env['TF_VAR_app_password'] = os.environ['TF_VAR_app_password']
         block = (HERE.parents[1]/'target/ola10-bloque.txt').read_text(encoding='ascii').strip()
-        if block in ('aplicacion-e2e', 'clientes-e2e'):
+        if block == 'probar-autoembed':
+            require(not repetir and tier(local_resources()[ADDRESS]) == 'M20', 'WRONG_SESSION')
+            target = HERE.parents[1] / 'target'
+            jars = (target / 'ola10-classpath.txt').read_text(encoding='utf8').strip()
+            require(all(Path(j).is_absolute() and Path(j).is_file() for j in jars.split(os.pathsep)),
+                    'INVALID_CLASSPATH')
+            cp = os.pathsep.join([str(target/'test-classes'), str(target/'classes'), jars])
+            command = ['java', '-cp', cp, 'cloud.bigfito.rag.evaluacion.PruebaAutoEmbed']
+        elif block in ('aplicacion-e2e', 'clientes-e2e'):
             require(not repetir and tier(local_resources()[ADDRESS]) == 'M20', 'WRONG_SESSION')
             del env['TF_VAR_app_password']
             env['TF_VAR_setup_password'] = os.environ['TF_VAR_setup_password']

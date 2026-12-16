@@ -143,11 +143,21 @@ def main(r, clientes=False):
 
 
 if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args in (["--env"], ["--env", "--clientes"]):
+        from langgraph.demo_env import leer, vincular
+        try:
+            config = leer(ROOT / ".env", pruebas=True)
+            vincular(config, s.base_env())
+        except ValueError as exc:
+            sys.exit(str(exc))
+        os.environ["TF_VAR_setup_password"] = config.pop("MONGODB_ATLAS_SETUP_PASSWORD")
+        args = args[1:]
     datos = dict(etapa="inicio", saludos=0, rondas=0, llamadas=0, herramientas=0, turnos=0, cierres=0)
     # Una sola ejecución por supervisor. Nunca volver a facturar tras un corte.
     pid = int(json.loads((ROOT / "target/ola10-demo-estado.json").read_text())["pid"])
-    clientes = sys.argv[1:] == ["--clientes"]
-    s.require(clientes or len(sys.argv) == 1, "Modo")
+    clientes = args == ["--clientes"]
+    s.require(clientes or not args, "Modo")
     nombre = "clientes" if clientes else "demo"
     with (ROOT / f"target/{nombre}-e2e-{pid}.json").open("x", encoding="ascii") as out:
         try:

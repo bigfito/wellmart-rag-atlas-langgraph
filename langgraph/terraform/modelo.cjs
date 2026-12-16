@@ -47,8 +47,8 @@ for (const [file, stop] of [
 }
 assert.equal(Object.keys(catalog).length, 6);
 assert.equal(Object.values(catalog).flatMap(c => c.search).length, 7);
-for (const c of [catalog.faq, catalog.policy]) {
+for (const c of [catalog.faq, catalog.policy, catalog.session, catalog.customer_memory]) {
   const field = c.search.find(s => s.type === "vectorSearch").definition.fields[0];
-  assert(field.type === "autoEmbed" && field.model === "voyage-4" && field.path === "content");
+  assert(field.type === "autoEmbed" && field.model === "voyage-4" && field.path === (c === catalog.session ? "metadata.title" : "content"));
 }
 process.stdout.write(JSON.stringify(catalog));

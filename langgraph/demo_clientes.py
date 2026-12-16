@@ -1,6 +1,7 @@
-"""Prueba de pedidos y memoria sobre clientes sintéticos de la demo activa."""
+"""Prueba de pedidos, memoria e historial sobre clientes sintéticos de la demo activa."""
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
+from datetime import datetime, timezone
 import re
 import time
 
@@ -120,6 +121,80 @@ def cotejar(db, hilos):
             s.require(db.session_event.count_documents({**filtro, "message_type": tipo}) == 1, "Mensajes")
 
 
+def esperar_indexacion(db, mid):
+    """Espera la publicación del documento aprobado sin reenviar el turno a Anthropic."""
+    inicio = time.monotonic()
+    while True:
+        ahora = datetime.now(timezone.utc)
+        filtro = {"metadata.customer_id": TITULAR, "metadata.expires_at": {"$gt": ahora}}
+        resultados = list(db.customer_memory.aggregate([
+            {"$vectorSearch": {"index": "memory_vector_index", "path": "content",
+                               "query": {"text": PREFERENCIA}, "exact": True, "limit": 5,
+                               "filter": filtro}},
+            {"$match": {**filtro, "_id": mid}}, {"$project": {"_id": 1}},
+        ], maxTimeMS=20000))
+        if resultados:
+            return round((time.monotonic() - inicio) * 1000)
+        s.require(time.monotonic() - inicio < 60, "Índice de memoria pendiente")
+        time.sleep(2)
+
+
+def buscar_historial(page, url, sid, titulo, tipo):
+    """Repetir solo el GET de resultados mientras Atlas publica el título."""
+    limite = time.monotonic() + 30
+    page.goto(url + "/historial")
+    page.locator("#consulta-historial").fill(titulo)
+    page.locator("#tipo-historial").select_option(tipo)
+    page.locator("#tamano-historial").select_option("100")
+    page.locator('.historial-busqueda button[type="submit"]').click()
+    resultado = page.locator(f'.historial-lista a[href="/historial/{sid}"] > span:first-child')
+    while True:
+        if (page.locator(".historial-panel .alert").count()
+                or page.locator("#lista-titulo").inner_text().strip() != "Resultados de la búsqueda"
+                or page.locator("#consulta-historial").input_value() != titulo
+                or page.locator("#tipo-historial").input_value() != tipo):
+            return False
+        if resultado.is_visible():
+            return resultado.inner_text().strip() == titulo
+        if limite - time.monotonic() <= 2:
+            return False
+        time.sleep(2)
+        restante = limite - time.monotonic()
+        if restante <= 0:
+            return False
+        page.reload(timeout=max(1, int(restante * 1000)))
+
+
+def probar_historial(demo, sid, usuario):
+    """El cotejo final exige ambos modos incluso si falla la página secundaria."""
+    r = demo.r
+    r.update(historial_autoembed=False, historial_semantica=False, historial_hibrida=False)
+    try:
+        sesion = demo.db.session.find_one(
+            {"_id": sid, "metadata.customer_id": TITULAR, "metadata.principal_name": usuario},
+            {"metadata.title": 1, "title_embedding": 1})
+        if not sesion:
+            return
+        r["historial_autoembed"] = "title_embedding" not in sesion
+        titulo = sesion["metadata"]["title"].strip()
+        if not titulo:
+            return
+        with closing(demo.page.context.new_page()) as page:
+            page.set_default_timeout(10_000)
+            for tipo in ("semantica", "hibrida"):
+                clave = "historial_" + tipo
+                inicio = time.monotonic()
+                try:
+                    r[clave] = buscar_historial(page, demo.url, sid, titulo, tipo)
+                except Exception:
+                    # Playwright puede incluir la consulta y el DOM en sus errores.
+                    r[clave] = False
+                r["ms_" + clave] = round((time.monotonic() - inicio) * 1000)
+    except Exception:
+        # Conservar el fallo en el informe y continuar con el pedido ajeno.
+        r["historial_completo"] = False
+
+
 def ejecutar(db, r, login, url):
     vacio = {"metadata.customer_id": {"$in": [TITULAR, OTRO]}}
     s.require(db.customer_memory.count_documents(vacio) == 0, "Memoria previa")
@@ -131,19 +206,21 @@ def ejecutar(db, r, login, url):
         with navegador(db, r, login, url) as (demo, usuario):
             with preferencia_temporal(demo, usuario) as (sid, mid):
                 doc = memoria_propia(db, sid, usuario, mid)
-                r["vector"] = len(doc["memory_embedding"])
+                r["autoembed"] = "memory_embedding" not in doc
                 r["vigente"] = doc["metadata"]["expires_at"] > doc["metadata"]["approved_at"]
                 # No cambiar al otro cliente hasta terminar su revisión independiente.
                 sid_otro = descarte.result()
+                r["ms_indexacion"] = esperar_indexacion(db, mid)
                 demo.propio(mid)
                 doc = memoria_propia(db, sid, usuario, mid)
                 r["uso"] = doc["metadata"]["last_used_at"] > doc["metadata"]["approved_at"]
+                probar_historial(demo, sid, usuario)
                 demo.ajeno()
                 cotejar(db, demo.hilos | {sid_otro})
                 r["sesiones"] = 4
     r["estado_inicial"] = db.customer_memory.count_documents(vacio) == 0
     r["demo"] = db.USUARIO.count_documents({"username": "demo.langgraph"}) == 1
     s.require(r["turnos"] == r["cierres"] == 3 and otro["turnos"] == otro["cierres"] == 1
-              and r["vector"] > 0 and not any(v is False for item in (r, otro) for v in item.values()),
+              and r["autoembed"] and not any(v is False for item in (r, otro) for v in item.values()),
               "Revisar controles")
     r["etapa"] = "fin"

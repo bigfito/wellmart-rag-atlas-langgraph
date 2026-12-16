@@ -24,6 +24,7 @@ import org.springframework.web.client.RestClientException;
  * Implementación de {@link EmbeddingsService} sobre el servidor local {@code llama.cpp}
  * con {@code voyage-4-nano} (RF-34).
  */
+@org.springframework.context.annotation.Profile("!atlas")
 @Service
 public class VoyageLocalEmbeddingsService implements EmbeddingsService {
 

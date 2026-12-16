@@ -17,9 +17,11 @@ target/
 # Salida de graphify: caché local que se regenera
 graphify-out/
 
-# Datos locales de MongoDB, mongot, PostgreSQL y embeddings (bind mounts). Se versiona solo cada carpeta vacía.
-data/*/*
-!data/*/.gitkeep
+# PostgreSQL 18 y respaldos locales. Solo se versiona el directorio vacío del montaje.
+/data/*
+!/data/postgres/
+/data/postgres/*
+!/data/postgres/.gitkeep
 
 # Archivos temporales de Office
 ~$*

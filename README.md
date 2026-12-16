@@ -16,6 +16,12 @@
 
 # 🌿 Wellmart ROC
 
+> [!IMPORTANT]
+> **Demo actual con LangGraph y M20**. Usa la [guía de arranque y recuperación](langgraph/DEMO-LOCAL.md).
+> El Compose de la raíz administra únicamente PostgreSQL 18 y fechas
+> de `wellmart-roc-atlas`. El laboratorio con MongoDB Community y las instrucciones
+> de carga manual de PostgreSQL en este documento son históricos.
+
 **Wellmart ROC** (*Retail Operations Copilot*) es un copiloto de IA para los operadores de
 atención a clientes de Wellmart. Busca **políticas y preguntas frecuentes** en MongoDB
 por texto, por significado o con ambos métodos. Consulta **pedidos y productos** en
@@ -159,7 +165,7 @@ posible y no cambia el flujo: cambia la herramienta del paso 5.
 
 ```text
 .
-├── 🐳 docker-compose.yml      MongoDB, mongot, Compass Web, PostgreSQL, fechas y embeddings
+├── 🐳 docker-compose.yml      PostgreSQL y fechas de la demo Atlas
 ├── 🔑 .env.example            plantilla de variables; cópiala a .env
 ├── 📦 pom.xml · mvnw          proyecto Maven con wrapper
 ├── ⚙️ config/                 mongod.conf y mongot.conf
@@ -172,7 +178,7 @@ posible y no cambia el flujo: cambia la herramienta del paso 5.
 ├── 🔀 langgraph/              servicio, aceptación, integración y evaluación de la ola 10
 ├── 🎨 branding/               guía de imagen corporativa
 ├── ☕ src/                    aplicación wellmart-rag
-└── 💾 data/                   datos locales: mongo/, mongot/, postgres/ y embeddings/ (no se versionan)
+└── 💾 data/                   postgres/ y backups/ (fuera de Git)
 ```
 
 | Carpeta | Contenido principal |
@@ -191,6 +197,10 @@ identificar el entorno, diagnosticar un fallo y detener el laboratorio. La
 distingue las pruebas repetidas de los resultados históricos.
 
 ## 🚀 Puesta en marcha
+
+Si falta `data/postgres/18`, [restaura el clon](langgraph/DEMO-LOCAL.md#respaldo-y-recuperación)
+antes del primer arranque. Para abrir la demo usa el [supervisor de LangGraph](langgraph/DEMO-LOCAL.md#arranque).
+Consulta los apartados de laboratorio solo como referencia histórica.
 
 ### Preparar LangGraph sin infraestructura
 
@@ -236,8 +246,7 @@ python.exe -B -m langgraph.evaluacion.ventana previo
 ```
 
 El [control previo](langgraph/evaluacion/ventana.py) compara los recursos compilados
-con los originales, revisa las dependencias y comprueba la huella de los pesos
-`data/embeddings/voyage-4-nano-Q8_0.gguf`. La salida esperada indica
+con los originales y revisa las dependencias. La salida esperada indica
 `preparacion_local` y `autorizaGasto=false`.
 
 **Fin de la preparación local.** La [guía de operación](docs/operacion-y-decisiones.md#configuración-de-la-ola-10)
@@ -245,6 +254,7 @@ detalla el aislamiento, el arranque y la recuperación para una futura ventana a
 
 ### Instalaciones anteriores de Atlas y Community
 
+Estos pasos requieren el Compose histórico de `mongodb-search` en una copia independiente.
 Si el M10 ya contiene los datos de Wellmart, ve a [Arranque con Atlas](#mongodb-atlas--entorno-operativo).
 Si necesitas preparar PostgreSQL en un equipo nuevo, configura primero `.env`, levanta
 `postgres` y sigue la [instalación de pedidos](#-datos-de-pedidos-en-postgresql) en una base vacía.
@@ -448,19 +458,29 @@ modelo, precios y fecha de consulta están en `src/test/resources/evaluacion/con
 
 ## 🔌 Servicios y conexiones
 
-La tabla muestra los servicios de Compose de los recorridos anteriores. Con el M10 solo hacen falta `postgres`, `fechas` y
-`embeddings`. El laboratorio añade `mongod`, `mongot` y la inicialización `mongo-secrets`.
-Compass Web es opcional y consulta el MongoDB del laboratorio.
+El Compose de la raíz solo ejecuta dos servicios del proyecto `wellmart-roc-atlas`.
+PostgreSQL 18 monta `./data/postgres:/var/lib/postgresql`. Su directorio
+`PGDATA=/var/lib/postgresql/18/docker` corresponde a `data/postgres/18/docker` en el equipo.
 
-| | Servicio | Imagen | Acceso desde el host |
-|:-:|---|---|---|
-| 🥬 | `mongod` | `mongodb/mongodb-community-server:9.0.8-ubi9` | `127.0.0.1:27017` |
-| 🔎 | `mongot` | `mongodb/mongodb-community-search:1.79.1` | métricas en `127.0.0.1:9946` |
-| 🧭 | `compass` | `haohanyang/compass-web:0.5.2` (no oficial) | http://127.0.0.1:8080 |
-| 🐘 | `postgres` | `postgres:18.7` | `127.0.0.1:5432` |
-| 🧮 | `embeddings` | `ghcr.io/ggml-org/llama.cpp:server-b13151` | http://127.0.0.1:8082 |
-| 🔐 | `mongo-secrets` | igual que `mongod`; se ejecuta una vez | — |
-| 📅 | `fechas` | igual que `postgres`; revisa cada hora | — |
+| Servicio | Imagen | Acceso desde el host |
+|---|---|---|
+| `postgres` | `postgres:18.7` | `127.0.0.1:55432`, base `wellmart_ola10` |
+| `fechas` | `postgres:18.7` | Socket Unix compartido con PostgreSQL, sin red |
+
+**Respaldo de la demo.** Con el clon propio encendido, ejecuta desde la raíz
+
+```powershell
+python.exe -B langgraph/pg/respaldo.py exportar-local
+```
+
+Conserva juntos el `.dump` y su `.json` en `data/backups/`, fuera de Git.
+Para [restaurar el clon](langgraph/DEMO-LOCAL.md#respaldo-y-recuperación), detén los
+servicios de destino y usa `python.exe -B langgraph/pg/respaldo.py restaurar <ruta>`
+solo si **no existe `data/postgres/18`** y `data/postgres/` está ausente, vacío o
+contiene únicamente `.gitkeep`. Sustituye `<ruta>` por la ruta del `.dump`.
+El comando `exportar` se reserva para el respaldo opcional del proyecto hermano.
+
+Los siguientes ejemplos de conexión corresponden al laboratorio histórico.
 
 **MongoDB Community.** Ejemplo de conexión administrativa con mongosh en el laboratorio.
 
@@ -487,35 +507,20 @@ La base, el usuario y la contraseña salen de `POSTGRES_DB`, `POSTGRES_USER` y
 `POSTGRES_PASSWORD` en `.env`. Solo se usan la primera vez que arranca con la carpeta
 `data/postgres` vacía: cambiarlos después no modifica la base existente.
 
-### 🧮 Embeddings en local
+### 🧮 Embeddings en Atlas
 
-El servicio `embeddings` calcula vectores con **`voyage-4-nano`** en tu equipo sin llave de API.
-En ambos perfiles se usa para los títulos de conversación y la memoria del cliente. En el
-laboratorio también vectoriza FAQ y políticas. Con el perfil `atlas`, el índice de conocimiento
-usa **`voyage-4`** mediante `autoEmbed` para los documentos y las consultas.
+El M20 genera los embeddings en los índices con `autoEmbed` y `voyage-4`.
+Las búsquedas vectoriales reciben texto en `query.text`. La aplicación guarda los
+títulos y las preferencias aprobadas sin calcular vectores locales.
 
-1. Levanta el servicio. La primera vez descarga el modelo, de 374 MB, a `./data/embeddings`:
+| Colección | Campo indexado | Índice |
+|---|---|---|
+| `faq` | `content` | `faq_vector_index` |
+| `policy` | `content` | `policy_vector_index` |
+| `session` | `metadata.title` | `session_vector_index` |
+| `customer_memory` | `content` | `memory_vector_index` |
 
-   ```powershell
-   docker compose up -d --wait embeddings
-   ```
-
-2. Pide un vector:
-
-   ```powershell
-   $consulta = @{ model = 'voyage-4-nano'; input = @('Represent the query for retrieving supporting documents: plazo de devolucion') }
-   $respuesta = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8082/v1/embeddings' -ContentType 'application/json' -Body ($consulta | ConvertTo-Json -Compress)
-   $respuesta.data[0].embedding.Count
-   ```
-
-Tres cosas que la aplicación debe hacer al usarlo:
-
-1. ✂️ **Recortar a 1024.** El servidor entrega 2048 dimensiones. Se toman las primeras 1024 y
-   se vuelve a normalizar el vector, como indica la ficha del modelo.
-2. 🏷️ **Agregar el prefijo.** Una pregunta empieza con
-   `Represent the query for retrieving supporting documents: ` y un documento, con
-   `Represent the document for retrieval: `.
-3. 🔤 **Normalizar el texto a Unicode NFC** antes de enviarlo.
+Consulta la [migración y la prueba en el M20](langgraph/DEMO-LOCAL.md#embeddings-automáticos-en-atlas).
 
 > [!NOTE]
 > El [verificador de MongoDB](knowledge-base/carga/verificar_mongodb.py) usa un conjunto
@@ -536,9 +541,9 @@ otra, `control_fechas`, es auxiliar y el diagrama no la dibuja. Los datos son si
 - 📈 **Un volumen determinista** hasta llegar a 200 clientes y 1,000 pedidos en 7 países.
 - 🔒 **Un rol de solo lectura**, `wellmart_copilot`, que solo puede leer vistas.
 
-Para una instalación nueva, usa los nombres de base y usuario de `.env.example`. Los ejemplos
-de alta muestran marcadores. Mantén las contraseñas fuera del historial de comandos,
-las capturas y los registros. Antes de ejecutar cada paso confirma el destino.
+**Para la demo Atlas**, [restaura el respaldo](langgraph/DEMO-LOCAL.md#respaldo-y-recuperación)
+solo si falta `data/postgres/18`. Los pasos siguientes corresponden al laboratorio anterior.
+No ejecutes los scripts de inicialización sobre el clon.
 
 1. Copia los scripts al contenedor:
 
@@ -819,10 +824,8 @@ estos archivos hay que reiniciar la aplicación con los recursos actualizados.
   el servidor sigue trabajando y **Reintentar recuperación** permite consultar la misma
   ejecución. El [contrato SSE](docs/rf-63-actividad-agente.md#eventos-del-servidor) detalla
   los eventos, la retención y la recuperación.
-- 🧮 **Vectores según el destino.** Para conocimiento, Atlas recibe texto y genera los vectores
-  con `autoEmbed`. Community usa `VoyageLocalEmbeddingsService`, que ambos perfiles necesitan
-  para títulos y memorias. El [servicio local](#-embeddings-en-local) aplica NFC, prefijos de
-  consulta o documento, recorte a 1024 dimensiones y normalización L2.
+- 🧮 **Vectores en Atlas.** Conocimiento, historial y memoria usan los
+  [índices automáticos](#-embeddings-en-atlas).
 - 🔎 **Tres tipos de búsqueda** (`MongoConocimientoBusquedaRepository` y
   `BusquedaConocimientoService`) sobre `faq` y `policy` por separado: **Texto** (`$search`,
   sin calcular vectores), **Semántica** (`$vectorSearch`) e **Híbrida** (`$rankFusion`).
@@ -999,8 +1002,7 @@ En MongoDB, `TiemposMongo` aplica límites distintos según el perfil.
 | [`local`](src/main/resources/application.yml#L38-L42) | 3 s | 3 s | 15 s |
 
 Claude dispone de 60 s (`wellmart.copiloto.tiempo-maximo`). PostgreSQL espera hasta 3 s para
-obtener una conexión del pool. El servicio de vectores local permite 15 s de conexión y
-de lectura (`wellmart.embeddings.tiempo-maximo`).
+obtener una conexión del pool. La generación de vectores en Atlas se realiza dentro de la consulta.
 
 Un fallo no previsto usa `templates/error.html`. El título es «No pudimos completar la
 acción» y el texto es «Ocurrió un problema inesperado. Vuelve a la conversación e inténtalo
@@ -1071,7 +1073,7 @@ vacío o escribe `atlas` y añade `--server.address=127.0.0.1` en **Program argu
 Antes de ejecutar `WellmartRagApplication`, levanta las dependencias locales.
 
 ```powershell
-docker compose up -d --wait postgres fechas embeddings
+docker compose --env-file .env.example up -d --wait postgres fechas
 ```
 
 Comprueba las variables del [perfil de Atlas](src/main/resources/application-atlas.yml) en tu `.env`.
@@ -1092,7 +1094,7 @@ Para evitar guardar la contraseña, deja `MONGODB_ATLAS_PASSWORD` vacía y ejecu
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\iniciar-atlas.ps1
 ```
 
-El lanzador compila la aplicación y levanta `postgres`, `fechas` y `embeddings`. Si la plantilla necesita la contraseña, la solicita sin mostrarla. En ese diálogo escríbela sin codificar. El lanzador la codifica para el proceso Java sin modificar el archivo. Abre http://127.0.0.1:8081/home. Usa **Ctrl+C** para detener la aplicación.
+El lanzador compila la aplicación y levanta `postgres` y `fechas`. Si la plantilla necesita la contraseña, la solicita sin mostrarla. En ese diálogo escríbela sin codificar. El lanzador la codifica para el proceso Java sin modificar el archivo. Abre http://127.0.0.1:8081/home. Usa **Ctrl+C** para detener la aplicación.
 
 #### MongoDB Community · laboratorio local
 
@@ -1103,7 +1105,7 @@ aplicación en la interfaz local. Para usar Compass Web, incluye también `compa
 el primer comando.
 
 ```powershell
-docker compose up -d --wait mongod mongot postgres fechas embeddings
+# Laboratorio histórico con Compose independiente de la demo Atlas.
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.arguments=--server.address=127.0.0.1"
 ```
 
@@ -1218,10 +1220,8 @@ sobrevive a reinicios de la aplicación:
   **5** (`wellmart.copiloto.fuentes-por-lista`). La evidencia documental basta si la pregunta sola alcanza el umbral o si
   lo alcanza la contextualizada y se detecta seguimiento. Para las excepciones por
   memoria y herramientas, consulta los [contratos del turno](docs/contratos-aplicacion.md).
-- 🏷️ **Título vectorizado una sola vez.** En la primera pregunta se asigna `metadata.title`
-  (recortado a `wellmart.memoria.longitud-maxima-titulo: 120`) y su vector de documento de 1024
-  dimensiones `title_embedding` calculado con `EmbeddingsService` (`RF-34`). Si el servicio de
-  vectores falla, la conversación continúa y guarda el título sin vector.
+- 🏷️ **Título de la conversación.** La primera pregunta fija `metadata.title`.
+  Atlas indexa el texto de manera asíncrona. La aplicación conserva los títulos históricos.
 - 💬 **Registro verificado por turno, contexto limpio y privacidad (`RF-08`, `RF-20` y `RF-28`).**
   `SessionMemoryAdvisor` inyecta la vista activa —quitando al leer el razonamiento firmado de
   turnos anteriores sin alterar la bitácora y conservándolo dentro de las rondas de herramientas
@@ -1488,7 +1488,7 @@ Los pasos siguientes conservan los recorridos de regresión y laboratorio anteri
    Para ejecutar el perfil completo en un entorno desechable, usa estos comandos.
 
    ```powershell
-   docker compose up -d --wait mongod mongot postgres fechas embeddings
+   # Laboratorio histórico con Compose independiente de la demo Atlas.
    .\mvnw.cmd verify -Pintegracion
    ```
 
@@ -1547,14 +1547,11 @@ RF-40 (acceso remoto) y [RF-68](docs/matriz-trazabilidad.md#rf-68-migración-opc
    puede ejecutar cualquier comando; solo se publica en `127.0.0.1`. Para que el navegador
    pida usuario y contraseña, define `COMPASS_USERNAME` y `COMPASS_PASSWORD` en `.env`. Para
    quitar el shell, define `COMPASS_ENABLE_SHELL=false`.
-4. **Datos de MongoDB en carpetas del proyecto.** `./data/mongo` guarda la base y
-   `./data/mongot`, los índices de Search. Para borrar los datos, detén los servicios y
-   vacía las dos carpetas. Si vacías solo `data/mongo`, los índices de `data/mongot`
-   apuntarían a colecciones que ya no existen.
-5. **Datos de PostgreSQL en `./data/postgres`.** Desde la versión 18 la imagen usa
-   `/var/lib/postgresql/<versión>/docker`, así que el compose monta `/var/lib/postgresql` y
-   no `/var/lib/postgresql/data`.
-6. **Secretos de MongoDB en un volumen.** El keyfile y la contraseña de mongot viven en el
-   volumen `mongo-secrets`, porque necesitan permisos 400 que una carpeta de Windows no
-   conserva. `docker compose down -v` lo borra, y el siguiente `up` genera un keyfile nuevo
-   sin afectar los datos.
+4. **Carpetas retiradas del laboratorio.** `data/mongo` contenía la base de Community,
+   `data/mongot` los índices de Search y `data/embeddings` los recursos de inferencia local.
+   La demo usa Atlas y sus índices `autoEmbed`.
+5. **Volúmenes históricos de PostgreSQL retirados.** `wellmart-roc-ola10_pgdata`
+   correspondía al ensayo de 10B y `wellmart-roc-atlas_pgdata` a la primera configuración
+   de la demo independiente. El clon actual persiste en `./data/postgres`.
+6. **Secretos del laboratorio.** El volumen `mongo-secrets` alojaba el keyfile y la
+   contraseña de mongot para conservar los permisos 400.

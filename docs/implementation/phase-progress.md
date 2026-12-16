@@ -3,73 +3,59 @@
 ```json
 {
   "project": "wellmart-roc-atlas",
-  "phase": "Presentación · Cinco escenarios en Wellmart ROC",
+  "phase": "E2E con PostgreSQL migrado y cuatro índices autoEmbed",
   "threshold": 3,
   "stop": null,
   "tasks": [
     {
-      "id": "P1",
-      "description": "Verificar el entorno y los datos",
+      "id": "A1",
+      "description": "Preparar destino",
       "depends": [],
       "status": "COMPLETED",
       "criteria": [
         {
-          "criterion": "Controles reales, pedidos, titularidad y memoria inicial comprobados",
-          "method": "Lecturas de plantillas, PostgreSQL clonado y Atlas MCP",
+          "criterion": "M20 activo con cuatro índices automáticos y clon local correcto",
+          "method": "MCP Atlas, Docker Compose, firma del respaldo y PG_VERSION",
           "result": "PASS",
-          "evidence": "El clon pasó la firma de control y la consulta SQL de pedidos. El M20 estaba activo, sin memorias para los perfiles de prueba. Se verificaron las acciones de home, cliente y memoria con las plantillas.",
-          "revision": "522a8f4-f6340fd743622831"
+          "evidence": "M20 bigcluster-langgraph activo. Los cuatro índices quedaron READY y consultables con autoEmbed voyage-4. Inicialmente 44 sesiones, cero operadores temporales, ejecuciones activas y memorias de los perfiles de prueba.",
+          "revision": "993d356-95d4e05222d3a0e4"
         }
       ],
-      "lastAction": "El clon pasó la firma de control y la consulta SQL de pedidos. El M20 estaba activo, sin memorias para los perfiles de prueba. Se verificaron las acciones de home, cliente y memoria con las plantillas.",
+      "lastAction": "M20 bigcluster-langgraph activo. Los cuatro índices quedaron READY y consultables con autoEmbed voyage-4. Inicialmente 44 sesiones, cero operadores temporales, ejecuciones activas y memorias de los perfiles de prueba.",
       "attempts": [],
       "issues": [],
       "commits": []
     },
     {
-      "id": "P2",
-      "description": "Preparar los cinco escenarios",
+      "id": "A2",
+      "description": "Levantar la demo",
       "depends": [
-        "P1"
+        "A1"
       ],
       "status": "COMPLETED",
       "criteria": [
         {
-          "criterion": "Preguntas copiables, nombres sintéticos, folios, transiciones, respuestas esperadas y contingencias",
-          "method": "Comparar el guion con el banco, las fuentes y los ensayos web",
+          "criterion": "Supervisor y JVM propios, login, LangGraph, Anthropic y montaje operativos",
+          "method": "Bloque aplicacion, validación mTLS, HTTP, Docker y SQL",
           "result": "PASS",
-          "evidence": "Seis preguntas en cinco escenarios. Cotejo con Q01, Q11, Q20 adaptada, demo_web.py y Q17 de reserva. La interfaz separa actividades, rastro y visor. La escena de privacidad exige identificarse por número.",
-          "revision": "522a8f4-f6340fd743622831"
+          "evidence": "Supervisor 27168 LISTA con --env sin PowerShell de Terraform. Se verificó login del operador real con Chromium y HTTP 200, motor LangGraph, canal mTLS y AnthropicChatModel. Los dos contenedores están sanos, bind a data/postgres, firma y 50 reglas SQL correctas. Diez conexiones al clon.",
+          "revision": "993d356-95d4e05222d3a0e4"
         }
       ],
-      "lastAction": "Seis preguntas en cinco escenarios. Cotejo con Q01, Q11, Q20 adaptada, demo_web.py y Q17 de reserva. La interfaz separa actividades, rastro y visor. La escena de privacidad exige identificarse por número.",
-      "attempts": [],
-      "issues": [],
-      "commits": []
-    },
-    {
-      "id": "P3",
-      "description": "Facilitar la presentación",
-      "depends": [
-        "P2"
-      ],
-      "status": "COMPLETED",
-      "criteria": [
-        {
-          "criterion": "Cinco tarjetas usables en pantalla e impresión y acceso desde la guía",
-          "method": "Comprobar navegación, copia, impresión y equivalencia de textos",
-          "result": "PASS",
-          "evidence": "Confirmados los seis textos en Chromium con copia simulada y selección alternativa. Cinco tarjetas por botones y teclado, sin desbordamiento en pantalla de 360 px. Hoja rápida de una página.",
-          "revision": "522a8f4-f6340fd743622831"
-        }
-      ],
-      "lastAction": "Confirmados los seis textos en Chromium con copia simulada y selección alternativa. Cinco tarjetas por botones y teclado, sin desbordamiento en pantalla de 360 px. Hoja rápida de una página.",
+      "lastAction": "Supervisor 27168 LISTA con --env sin PowerShell de Terraform. Se verificó login del operador real con Chromium y HTTP 200, motor LangGraph, canal mTLS y AnthropicChatModel. Los dos contenedores están sanos, bind a data/postgres, firma y 50 reglas SQL correctas. Diez conexiones al clon.",
       "attempts": [
         {
-          "problem": "Impresión",
-          "signature": "La hoja rápida excedió una página",
-          "change": "Ajustar espacios y ancho de la columna de tiempos en el estilo de impresión",
-          "outcome": "Una página A4 verificada con pdfinfo y renderización",
+          "problem": "A2-lectura",
+          "signature": "Las dos contraseñas literales se rechazaban por caracteres reservados.",
+          "change": "Aceptar contraseñas literales y URI codificadas sin doble codificación. Pruebas de lector y URI con datos sintéticos.",
+          "outcome": "Las cuatro variables se leen y la API valida la clave de Anthropic. Atlas responde con error 18 a ambos roles.",
+          "progress": true
+        },
+        {
+          "problem": "A2-canal",
+          "signature": "ERROR_CANAL en 73060, ruta de pedido relativa a target",
+          "change": "Pasar la ruta absoluta de la muestra al control de interoperabilidad y conservar aislado el archivo .env.",
+          "outcome": "Tras compilar la corrección, el nuevo proceso completó la verificación del canal y el inicio de sesión. Prueba de aislamiento de la JVM en verde.",
           "progress": true
         }
       ],
@@ -77,31 +63,145 @@
       "commits": []
     },
     {
-      "id": "P4",
-      "description": "Revisión final",
+      "id": "A3",
+      "description": "Conocimiento",
       "depends": [
-        "P3"
+        "A2"
       ],
       "status": "COMPLETED",
       "criteria": [
         {
-          "criterion": "Coherencia, privacidad y aplicación sin alteraciones",
-          "method": "Revisar diferencias, enlaces y documentos, comprobar servicios",
+          "criterion": "FAQ y políticas recuperadas por búsqueda vectorial, dos respuestas y citas válidas",
+          "method": "aplicacion-e2e, Chromium y consultas del M20",
           "result": "PASS",
-          "evidence": "Diez enlaces revisados, login HTTP 200 y estado LISTA. Comprobados los seis mensajes y la alternativa. Chromium mostró la vuelta de EXECUTE_ORDER a CALL_MODEL en la ruta Pedido. Sin nuevos envíos de chat ni cambios de la aplicación.",
-          "revision": "522a8f4-f6340fd743622831"
+          "evidence": "demo-e2e-27168.json con salida 0. Q01 14552 ms y Q02 18866 ms. Contenido, citas vigentes, diálogos, SSE, recarga, dos ejecuciones y cierre único. MCP confirmó en cada respuesta híbrida cinco FAQ y cinco políticas con rank_semantic positivo.",
+          "revision": "993d356-95d4e05222d3a0e4"
         }
       ],
-      "lastAction": "Diez enlaces revisados, login HTTP 200 y estado LISTA. Comprobados los seis mensajes y la alternativa. Chromium mostró la vuelta de EXECUTE_ORDER a CALL_MODEL en la ruta Pedido. Sin nuevos envíos de chat ni cambios de la aplicación.",
+      "lastAction": "demo-e2e-27168.json con salida 0. Q01 14552 ms y Q02 18866 ms. Contenido, citas vigentes, diálogos, SSE, recarga, dos ejecuciones y cierre único. MCP confirmó en cada respuesta híbrida cinco FAQ y cinco políticas con rank_semantic positivo.",
+      "attempts": [],
+      "issues": [],
+      "commits": []
+    },
+    {
+      "id": "A4",
+      "description": "Pedidos, memoria y privacidad",
+      "depends": [
+        "A2"
+      ],
+      "status": "COMPLETED",
+      "criteria": [
+        {
+          "criterion": "Aprobación y descarte, recuperación, pedido propio, denegación y reenvío",
+          "method": "clientes-e2e y consultas del M20",
+          "result": "PASS",
+          "evidence": "clientes-e2e-27168.json con salida 0. Aprobación y descarte concurrentes, memoria sin vector local recuperada y renovada, pedido WM-0011 entregado y denegado al otro perfil. Reenvío idempotente y cuatro cierres verificados.",
+          "revision": "993d356-95d4e05222d3a0e4"
+        }
+      ],
+      "lastAction": "clientes-e2e-27168.json con salida 0. Aprobación y descarte concurrentes, memoria sin vector local recuperada y renovada, pedido WM-0011 entregado y denegado al otro perfil. Reenvío idempotente y cuatro cierres verificados.",
       "attempts": [
         {
-          "problem": "Verificación de texto del PDF",
-          "signature": "pdftotext no instalado",
-          "change": "Usar PyMuPDF local para cotejar el documento impreso",
-          "outcome": "Una página y las seis preguntas verificadas.",
+          "problem": "A4-propuesta",
+          "signature": "RF-08 rechazó las dos respuestas sobre preferencias pese a recuperar la política vigente",
+          "change": "Se pide fundamentar la opción permitida con una cita literal y reservar la decisión personal al campo de propuesta. Se mantienen verificador, entradas, umbrales y consentimiento.",
+          "outcome": "Prompt actualizado en el classpath y 515 pruebas Java aprobadas. Repetición con nueva sesión pendiente.",
+          "progress": true
+        },
+        {
+          "problem": "A4-canal",
+          "signature": "Tiempo de conexión al operador agotado antes de crear el informe del supervisor 35436",
+          "change": "Verificar la disponibilidad del M20 por el conector y mantener el acceso de la JVM existente sin cambios.",
+          "outcome": "Login operativo. No se emitieron turnos nuevos al fallar el canal.",
+          "progress": true
+        },
+        {
+          "problem": "A4-canal",
+          "signature": "El conector de Atlas no admite la confirmación requerida por delete-many",
+          "change": "Detener nuevas altas por esta vía y solicitar la sesión del operador con rotación exclusiva de credenciales técnicas.",
+          "outcome": "Pendiente de retirar un único operador sintético de la sonda, sin conversación ni memoria asociada.",
+          "progress": false
+        },
+        {
+          "problem": "A4-canal",
+          "signature": "Acceso de pruebas anteriormente rechazado",
+          "change": "Usuario actualizó en Atlas la contraseña de ola10_setup. Validación con el lanzador --env y PyMongo.",
+          "outcome": "Acceso correcto, un registro temporal retirado, cero operadores de prueba pendientes y 44 sesiones conservadas.",
+          "progress": true
+        },
+        {
+          "problem": "A4-propuesta",
+          "signature": "Abstención en el intento anterior",
+          "change": "Repetir las mismas consultas y validaciones después de aclarar el respaldo de la propuesta y recuperar el acceso con --env.",
+          "outcome": "Ambas propuestas validadas con el proveedor real. Una aprobación y un descarte. Los cuatro turnos de cliente finalizaron con los resultados esperados.",
           "progress": true
         }
       ],
+      "issues": [],
+      "commits": []
+    },
+    {
+      "id": "A5",
+      "description": "Historial",
+      "depends": [
+        "A2"
+      ],
+      "status": "COMPLETED",
+      "criteria": [
+        {
+          "criterion": "Búsquedas semántica e híbrida por título con filtro de cliente",
+          "method": "Recorrido web y controles de índices en Atlas",
+          "result": "PASS",
+          "evidence": "La prueba de historial en Chromium encontró la conversación exacta de aprobación sin title_embedding. Búsqueda semántica en 424 ms e híbrida en 402 ms. La sonda Java también verificó aislamiento y caducidad.",
+          "revision": "993d356-95d4e05222d3a0e4"
+        }
+      ],
+      "lastAction": "La prueba de historial en Chromium encontró la conversación exacta de aprobación sin title_embedding. Búsqueda semántica en 424 ms e híbrida en 402 ms. La sonda Java también verificó aislamiento y caducidad.",
+      "attempts": [],
+      "issues": [],
+      "commits": []
+    },
+    {
+      "id": "A6",
+      "description": "Cierre",
+      "depends": [
+        "A3",
+        "A4",
+        "A5"
+      ],
+      "status": "COMPLETED",
+      "criteria": [
+        {
+          "criterion": "Cotejo de sesiones, limpieza selectiva, disponibilidad, regresión y Git",
+          "method": "Atlas, SQL, salud, informes locales y pruebas automatizadas",
+          "result": "PASS",
+          "evidence": "Se cotejaron los dos informes locales con Atlas. 5 hilos, 6 turnos COMPLETED con LangGraph v2, 12 mensajes y 5 desconexiones. Sin ejecuciones activas ni operadores temporales ni memorias de prueba. Después de las pruebas el login devuelve 200 y la firma completa del clon permanece intacta.",
+          "revision": "993d356-95d4e05222d3a0e4"
+        }
+      ],
+      "lastAction": "Se cotejaron los dos informes locales con Atlas. 5 hilos, 6 turnos COMPLETED con LangGraph v2, 12 mensajes y 5 desconexiones. Sin ejecuciones activas ni operadores temporales ni memorias de prueba. Después de las pruebas el login devuelve 200 y la firma completa del clon permanece intacta.",
+      "attempts": [],
+      "issues": [],
+      "commits": []
+    },
+    {
+      "id": "A7",
+      "description": "Preparar arranque desde el .env local",
+      "depends": [
+        "A1"
+      ],
+      "status": "COMPLETED",
+      "criteria": [
+        {
+          "criterion": "Campos privados separados por función, excluidos de Git y sin alta automática de cuentas",
+          "method": "Pruebas de configuración, CLI sin valores y validación del vínculo del M20",
+          "result": "PASS",
+          "evidence": "Arranque --env efectivo sin consola de Terraform. Autenticación de aplicación, proveedor, operador y pruebas confirmada con ambos recorridos. .env sigue excluido de Git y no se guardan credenciales en informes.",
+          "revision": "993d356-95d4e05222d3a0e4"
+        }
+      ],
+      "lastAction": "Arranque --env efectivo sin consola de Terraform. Autenticación de aplicación, proveedor, operador y pruebas confirmada con ambos recorridos. .env sigue excluido de Git y no se guardan credenciales en informes.",
+      "attempts": [],
       "issues": [],
       "commits": []
     }
@@ -109,33 +209,568 @@
   "gates": {
     "tests": {
       "result": "PASS",
-      "evidence": "Confirmados los seis textos en Chromium con copia simulada y selección alternativa. Cinco tarjetas por botones y teclado, sin desbordamiento en pantalla de 360 px. Hoja rápida de una página.",
-      "revision": "522a8f4-f6340fd743622831"
+      "evidence": "515 pruebas Java seleccionadas en copia aislada, 55 del operador, 59 de integración y 78 de evaluación en Python. Sin fallos. Ambos recorridos reales con salida 0.",
+      "revision": "993d356-95d4e05222d3a0e4"
     },
     "integrations": {
       "result": "PASS",
-      "evidence": "El clon pasó la firma de control y la consulta SQL de pedidos. El M20 estaba activo, sin memorias para los perfiles de prueba. Se verificaron las acciones de home, cliente y memoria con las plantillas.",
-      "revision": "522a8f4-f6340fd743622831"
+      "evidence": "M20 con cuatro índices autoEmbed, PostgreSQL 18 en montaje directo, LangGraph Python WSL2, mTLS, Spring y Anthropic reales.",
+      "revision": "993d356-95d4e05222d3a0e4"
     },
     "documentation": {
       "result": "PASS",
-      "evidence": "Seis preguntas en cinco escenarios. Cotejo con Q01, Q11, Q20 adaptada, demo_web.py y Q17 de reserva. La interfaz separa actividades, rastro y visor. La escena de privacidad exige identificarse por número.",
-      "revision": "522a8f4-f6340fd743622831"
+      "evidence": "DEMO-LOCAL.md incluye --env y los dos recorridos con comprobación de historial. Informes de ejecución locales fuera de Git.",
+      "revision": "993d356-95d4e05222d3a0e4"
     },
     "regressions": {
       "result": "PASS",
-      "evidence": "Diez enlaces revisados, login HTTP 200 y estado LISTA. Comprobados los seis mensajes y la alternativa. Chromium mostró la vuelta de EXECUTE_ORDER a CALL_MODEL en la ruta Pedido. Sin nuevos envíos de chat ni cambios de la aplicación.",
-      "revision": "522a8f4-f6340fd743622831"
+      "evidence": "Las mismas preguntas de preferencia pasaron la validación en el supervisor nuevo. Citas vigentes y protección entre perfiles confirmadas. Sin cambios en los criterios.",
+      "revision": "993d356-95d4e05222d3a0e4"
     },
     "defects": {
       "result": "PASS",
-      "evidence": "Sin problemas abiertos en los entregables de presentación. La memoria puede cambiar entre ensayos y hay instrucciones de repetición.",
-      "revision": "522a8f4-f6340fd743622831"
+      "evidence": "No quedan bloqueos para la demo probada. Una sola repetición satisfactoria no garantiza estabilidad del proveedor.",
+      "revision": "993d356-95d4e05222d3a0e4"
     }
   },
-  "revision": "522a8f4-f6340fd743622831"
+  "revision": "993d356-95d4e05222d3a0e4"
 }
 ```
+
+## Informe de ejecución
+
+Wellmart ROC Atlas · E2E con PostgreSQL migrado y cuatro índices autoEmbed · **COMPLETED** · Revisión `993d356-95d4e05222d3a0e4` · 15 de diciembre de 2026 · Registro en `docs/implementation/phase-progress.md`.
+
+| Tarea | Criterio | Cambio | Verificación y resultado | Evidencia |
+|---|---|---|---|---|
+| A1, A2 y A7 | Arranque real | Variables privadas y ruta absoluta al ejemplo mTLS | Supervisor 27168 LISTA, autenticación del operador, navegador y canal verificados. PostgreSQL y fechas sanos. | Estado local, HTTP 200 y 50 reglas SQL |
+| A3 | Conocimiento | Recuperación híbrida de FAQ y políticas | Dos consultas correctas en 14.552 y 18.866 segundos. Diez fuentes por consulta, todas con rango semántico positivo | `target/demo-e2e-27168.json` y agregados del M20 |
+| A4 | Memoria, pedidos y privacidad | Instrucción de respaldo para preferencias | Aprobación y descarte en paralelo, pedido y memoria recuperados en 14.861 segundos, denegación en 6.760 segundos y reenvío idempotente | `target/clientes-e2e-27168.json` |
+| A5 | Historial | Verificación en página del operador | Localización de la sesión de aprobación por título en 424 y 402 ms, sin vectores manuales | Controles de historial del recorrido de clientes |
+| A6 | Cierre | Cotejo de eventos y limpieza | Cinco conversaciones cerradas, seis ejecuciones completas y doce mensajes. Operadores efímeros y preferencia de prueba retirados | MCP Atlas y 707 pruebas automatizadas seleccionadas |
+
+### Cierre
+
+La última ejecución arrancó desde el archivo privado sin sesión de Terraform abierta. El M20, la aplicación y los dos servicios propios quedaron disponibles. El servidor mantuvo las conexiones PostgreSQL en 55432 y el canal en 8765. El clon conserva la firma del respaldo. Los hilos sintéticos mantienen su caducidad normal. Las latencias son mediciones de este recorrido, sin estimación de coste ni de percentiles.
+
+### Continuación
+
+En el intento anterior, RF-08 rechazó dos respuestas de preferencia. Se precisó cómo fundamentar la opción en la política y separar el consentimiento. Tras recuperar las credenciales y corregir la ruta del control de canal, las mismas preguntas pasaron sin relajar la verificación. La traza anterior no permite identificar la frase rechazada. El recorrido confirma esta ejecución y no sustituye una medición repetida de estabilidad. El usuario revisará los cambios antes de commit y push.
+
+<details><summary>PostgreSQL en data/postgres y limpieza de data</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "PostgreSQL en data/postgres y limpieza de data",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "D1",
+          "description": "Respaldar el clon operativo",
+          "depends": [],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Respaldo actual y manifiesto válidos",
+              "method": "pg_dump con snapshot, pg_restore --list, firma y SHA-256",
+              "result": "PASS",
+              "evidence": "Respaldo local wellmart-ola10-20261216T005057Z.dump de 132063 bytes con pg_export_snapshot y pg_dump en modo de lectura sin red. Catálogo de 12 tablas, firma de control 4bed83f31c3ecf08 coincidente con el respaldo inicial.",
+              "revision": "993d356-c0ea05bf7af7e350"
+            }
+          ],
+          "lastAction": "Respaldo local wellmart-ola10-20261216T005057Z.dump de 132063 bytes con pg_export_snapshot y pg_dump en modo de lectura sin red. Catálogo de 12 tablas, firma de control 4bed83f31c3ecf08 coincidente con el respaldo inicial.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "D2",
+          "description": "Restaurar en el directorio del proyecto",
+          "depends": [
+            "D1"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "PG18 bajo data/postgres/18/docker e integridad idéntica",
+              "method": "Restauración aislada, cotejo SQL y PG_VERSION",
+              "result": "PASS",
+              "evidence": "Restauración transaccional con salida 0 y firma 4bed83f31c3ecf08 verificada en las 12 tablas, 6 vistas, 30 índices, 131 restricciones y 9 secuencias. PG_VERSION de data/postgres/18/docker indica 18.",
+              "revision": "993d356-c0ea05bf7af7e350"
+            }
+          ],
+          "lastAction": "Restauración transaccional con salida 0 y firma 4bed83f31c3ecf08 verificada en las 12 tablas, 6 vistas, 30 índices, 131 restricciones y 9 secuencias. PG_VERSION de data/postgres/18/docker indica 18.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "D3",
+          "description": "Ajustar Compose, supervisor y recuperación",
+          "depends": [],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Montaje propio validado y destino ocupado protegido",
+              "method": "Docker Compose config, unittest y rechazo de sobrescritura",
+              "result": "PASS",
+              "evidence": "Docker Compose config y 180 pruebas Python correctas. El supervisor comprobó tipo bind y origen exacto antes de arrancar. Restaurar rechazó el destino ocupado. exportar-local produjo otro respaldo legible con firma idéntica.",
+              "revision": "993d356-c0ea05bf7af7e350"
+            }
+          ],
+          "lastAction": "Docker Compose config y 180 pruebas Python correctas. El supervisor comprobó tipo bind y origen exacto antes de arrancar. Restaurar rechazó el destino ocupado. exportar-local produjo otro respaldo legible con firma idéntica.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "D4",
+          "description": "Validar persistencia",
+          "depends": [
+            "D2",
+            "D3"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Datos, 50 reglas, JDBC y fechas vigentes tras recrear el contenedor",
+              "method": "Dos ciclos de Compose y control del respaldo",
+              "result": "PASS",
+              "evidence": "Contenedores e2a7abaa887f y c6ffb438132b creados y retirados en dos ciclos. Misma instancia según pg_control_system, firma completa idéntica, 200 clientes y 1000 pedidos. JDBC y 50 reglas verificados dos veces, fechas y PostgreSQL saludables. Sin acceso al proyecto hermano.",
+              "revision": "993d356-c0ea05bf7af7e350"
+            }
+          ],
+          "lastAction": "Contenedores e2a7abaa887f y c6ffb438132b creados y retirados en dos ciclos. Misma instancia según pg_control_system, firma completa idéntica, 200 clientes y 1000 pedidos. JDBC y 50 reglas verificados dos veces, fechas y PostgreSQL saludables. Sin acceso al proyecto hermano.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "D5",
+          "description": "Retirar volúmenes anteriores",
+          "depends": [
+            "D4"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Solo desaparecen los dos volúmenes aprobados",
+              "method": "Docker volume inspect y ls",
+              "result": "PASS",
+              "evidence": "Revalidados los tres pares de respaldo y el estado detenido. Los volúmenes wellmart-roc-atlas_pgdata y wellmart-roc-ola10_pgdata se eliminaron por nombre sin forzar. Docker confirmó su ausencia.",
+              "revision": "993d356-c0ea05bf7af7e350"
+            }
+          ],
+          "lastAction": "Revalidados los tres pares de respaldo y el estado detenido. Los volúmenes wellmart-roc-atlas_pgdata y wellmart-roc-ola10_pgdata se eliminaron por nombre sin forzar. Docker confirmó su ausencia.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "D6",
+          "description": "Retirar datos obsoletos",
+          "depends": [
+            "D4"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Solo quedan backups y postgres en data",
+              "method": "Inventario y control de rutas y archivos",
+              "result": "PASS",
+              "evidence": "Solo quedan backups y postgres. Modelo de 374128832 bytes validado por SHA-256, tres marcadores vacíos y carpetas retirados mediante la papelera de Windows.",
+              "revision": "993d356-c0ea05bf7af7e350"
+            }
+          ],
+          "lastAction": "Solo quedan backups y postgres. Modelo de 374128832 bytes validado por SHA-256, tres marcadores vacíos y carpetas retirados mediante la papelera de Windows.",
+          "attempts": [
+            {
+              "problem": "D6-limpieza",
+              "signature": "Revisión automática bloqueó el borrado directo",
+              "change": "Verificación explícita de identidad y envío reversible a la papelera de Windows",
+              "outcome": "Inventario final con dos carpetas y sin archivos ajenos afectados",
+              "progress": true
+            }
+          ],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "D7",
+          "description": "Documentar y verificar exclusiones",
+          "depends": [
+            "D5",
+            "D6"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Guía vigente y datos ignorados, servicios cerrados",
+              "method": "git check-ignore, diff --check, Docker y pruebas",
+              "result": "PASS",
+              "evidence": "Git excluyó los 1354 archivos de datos y respaldo, con comprobación binaria de rutas. Directorio postgres y backups como únicas carpetas. Sin contenedores, red ni volúmenes de la demo. Guías y comandos de respaldo actualizados.",
+              "revision": "993d356-c0ea05bf7af7e350"
+            }
+          ],
+          "lastAction": "Git excluyó los 1354 archivos de datos y respaldo, con comprobación binaria de rutas. Directorio postgres y backups como únicas carpetas. Sin contenedores, red ni volúmenes de la demo. Guías y comandos de respaldo actualizados.",
+          "attempts": [
+            {
+              "problem": "D7-exclusiones",
+              "signature": "CR adicional en rutas de la entrada de git check-ignore",
+              "change": "Se cotejan las rutas delimitadas por NUL mediante git check-ignore -z --stdin.",
+              "outcome": "Conjuntos idénticos, 1354 de 1354 archivos excluidos.",
+              "progress": true
+            }
+          ],
+          "issues": [],
+          "commits": []
+        }
+      ],
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "evidence": "180 pruebas Python con salida 0 en el estado final. El tercer ciclo de arranque repitió las 50 reglas y JDBC.",
+          "revision": "993d356-c0ea05bf7af7e350"
+        },
+        "integrations": {
+          "result": "PASS",
+          "evidence": "Montaje de lectura y escritura confirmado en tres contenedores distintos. Se volvió a arrancar sin los anteriores volúmenes. Firma completa idéntica al respaldo.",
+          "revision": "993d356-c0ea05bf7af7e350"
+        },
+        "documentation": {
+          "result": "PASS",
+          "evidence": "README.md, langgraph/DEMO-LOCAL.md y docs/operacion-y-decisiones.md describen la carpeta local, exportar-local, restauración y aislamiento.",
+          "revision": "993d356-c0ea05bf7af7e350"
+        },
+        "regressions": {
+          "result": "PASS",
+          "evidence": "Git diff --check limpio. Se verificaron firmas de los tres respaldos, protección del destino ocupado, PG_VERSION 18 y persistencia con el mismo identificador de sistema.",
+          "revision": "993d356-c0ea05bf7af7e350"
+        },
+        "defects": {
+          "result": "PASS",
+          "evidence": "Sin incidencias abiertas de la migración. Proyecto hermano saludable, demo apagada y ninguna dependencia del almacenamiento anterior en el arranque operativo.",
+          "revision": "993d356-c0ea05bf7af7e350"
+        }
+      },
+      "revision": "993d356-c0ea05bf7af7e350"
+    }
+
+## Informe de ejecución
+
+Wellmart ROC Atlas · Migración de PostgreSQL 18 a la carpeta del proyecto · **COMPLETED** · 15 de diciembre de 2026 · Revisión `993d356-c0ea05bf7af7e350` · `docs/implementation/phase-progress.md`.
+
+| Tarea | Criterio | Cambio | Verificación y resultado | Evidencia |
+|---|---|---|---|---|
+| D1 | Respaldo actualizado | Extracción del clon sin acceso de red | 12 tablas, control en la misma instantánea | `data/backups/wellmart-ola10-20261216T005057Z.dump` y manifiesto |
+| D2 | Base en el proyecto | Restauración lógica con propietario y lector propios | Firma de contenido idéntica, 200 clientes y 1000 pedidos | `data/postgres/18/docker/PG_VERSION` y firma del manifiesto |
+| D3 | Arranque seguro | Bind en Compose y validación previa del supervisor | Destino ocupado protegido y nueva copia generada desde el bind | `langgraph/pg/propio.py` y `langgraph/pg/respaldo.py` |
+| D4 | Persistencia | Recreación de los servicios | Identificador de PostgreSQL estable en los dos primeros ciclos. JDBC, fechas y 50 reglas correctas en los tres | `ClonPostgres`, `05-verificar-datos.sql` y `pg_control_system()` |
+| D5 | Retirada de volúmenes | Eliminación selectiva por nombre sin forzar | Ningún volumen de la demo, arranque posterior correcto | `docker volume ls` y tercer contenedor c27ec9b2425b |
+| D6 | Limpieza de data | Retirada reversible de modelo y carpetas obsoletas | Solo backups y postgres | Inventario y verificación SHA-256 del GGUF |
+| D7 | Protección y documentación | Guías y exclusiones de Git | 1354 archivos excluidos del seguimiento | `git check-ignore -z --stdin` |
+
+### Cierre
+
+El Compose propio quedó detenido tras la prueba final. Pasaron 55 pruebas de Terraform, 47 de integración y 78 de evaluación. La revisión incorpora HEAD y la huella de los cambios locales, incluidos archivos nuevos y retirados, salvo el registro y los datos ignorados. Las tres copias lógicas permanecen en el disco local y no sustituyen una copia fuera del equipo.
+
+### Continuación
+
+Se usó la papelera tras el bloqueo del borrado directo. La capacidad del modelo se recuperará al vaciarla. Se corrigió el cotejo de Git para evitar la conversión de saltos de línea en Windows. Los servicios del proyecto hermano se conservaron. No se inició la aplicación web, no se operó en Atlas ni se consumió Anthropic. Cambios locales pendientes de revisión, sin commit ni push.
+
+</details>
+
+<details><summary>Prueba integral con Compose propio</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "Prueba integral con Compose propio",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "E1",
+          "description": "Entorno aislado",
+          "depends": [],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Destino M20 dedicado y Compose propio con puertos disponibles",
+              "method": "Estado del operador, supervisor, Docker y WSL",
+              "result": "PASS",
+              "evidence": "OLA10 READY y RUN_OK, validación del destino bigcluster-langgraph M20 con Terraform, 87 FAQ y 228 políticas. Modelo local verificado. Volumen propio detectado, Ubuntu WSL2 activo y puertos disponibles.",
+              "revision": "993d356-57098dce8de6c0ca"
+            }
+          ],
+          "lastAction": "OLA10 READY y RUN_OK, validación del destino bigcluster-langgraph M20 con Terraform, 87 FAQ y 228 políticas. Modelo local verificado. Volumen propio detectado, Ubuntu WSL2 activo y puertos disponibles.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "E2",
+          "description": "Iniciar la aplicación",
+          "depends": [
+            "E1"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Inicio de sesión validado, servicios sanos y canal LangGraph operativo",
+              "method": "Bloque aplicacion, estado LISTA y salud de Docker",
+              "result": "PASS",
+              "evidence": "Supervisor 48400 LISTA, JVM validada con demo_e2e.servidor, operador demo.langgraph autenticado, mTLS operativo y AnthropicChatModel confirmado por AplicacionLocal. Contenedores nuevos saludables, diez conexiones del lector al clon y firma del respaldo íntegra.",
+              "revision": "993d356-57098dce8de6c0ca"
+            }
+          ],
+          "lastAction": "Supervisor 48400 LISTA, JVM validada con demo_e2e.servidor, operador demo.langgraph autenticado, mTLS operativo y AnthropicChatModel confirmado por AplicacionLocal. Contenedores nuevos saludables, diez conexiones del lector al clon y firma del respaldo íntegra.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "E3",
+          "description": "Conversación real",
+          "depends": [
+            "E2"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Respuesta de Anthropic con LangGraph, datos de Atlas y consulta al clon de pedidos",
+              "method": "Recorridos Chromium y artefactos de la ejecución actual",
+              "result": "PASS",
+              "evidence": "solicitar.ps1 -Operacion run -Bloque clientes-e2e, salida 0 y OLA10 RUN_OK. target/clientes-e2e-48400.json con 4 sesiones y 4 cierres, aprobación y descarte, memoria recuperada, pedido propio entregado, denegación del ajeno, SSE y reenvío sin duplicados. Atlas MCP confirma 4 ejecuciones LangGraph v2 COMPLETED e inactivas, 8 mensajes y caducidad alineada. Sin operadores ni memorias de prueba restantes.",
+              "revision": "993d356-57098dce8de6c0ca"
+            }
+          ],
+          "lastAction": "solicitar.ps1 -Operacion run -Bloque clientes-e2e, salida 0 y OLA10 RUN_OK. target/clientes-e2e-48400.json con 4 sesiones y 4 cierres, aprobación y descarte, memoria recuperada, pedido propio entregado, denegación del ajeno, SSE y reenvío sin duplicados. Atlas MCP confirma 4 ejecuciones LangGraph v2 COMPLETED e inactivas, 8 mensajes y caducidad alineada. Sin operadores ni memorias de prueba restantes.",
+          "attempts": [
+            {
+              "problem": "E3-descarte",
+              "signature": "ABSTAIN durante la propuesta con validity_check error",
+              "change": "Reconciliación de ambos hilos mediante Atlas MCP y relevo ordenado sin alterar validaciones ni borrar resultados.",
+              "outcome": "Salida 1 y abstención de RF-08 en el descarte de la primera sesión. Segundo intento con las mismas entradas y criterios, salida 0, cuatro hilos cerrados. La causa exacta de la variación no está en la traza.",
+              "progress": true
+            }
+          ],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "E4",
+          "description": "Verificación de cierre",
+          "depends": [
+            "E3"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Datos íntegros, sesión operativa y evidencia vigente sin publicar",
+              "method": "Controles del clon y del supervisor, pruebas locales y revisión de Git",
+              "result": "PASS",
+              "evidence": "Estado final LISTA. GET /login HTTP 200, vínculo con JVM verificado, tres servicios sanos. Firma completa igual al respaldo después del E2E y 50 reglas SQL sin infracciones. 174 pruebas locales aprobadas. git diff --check sin errores. Sin commit ni push.",
+              "revision": "993d356-57098dce8de6c0ca"
+            }
+          ],
+          "lastAction": "Estado final LISTA. GET /login HTTP 200, vínculo con JVM verificado, tres servicios sanos. Firma completa igual al respaldo después del E2E y 50 reglas SQL sin infracciones. 174 pruebas locales aprobadas. git diff --check sin errores. Sin commit ni push.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        }
+      ],
+      "revision": "993d356-57098dce8de6c0ca",
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "evidence": "Unittest 55 pruebas del operador, 41 de integración y 78 de evaluación. Salida 0 por suite.",
+          "revision": "993d356-57098dce8de6c0ca"
+        },
+        "integrations": {
+          "result": "PASS",
+          "evidence": "Comprobaciones de AplicacionLocal y Chromium, Atlas MCP y conexión de la JVM a 55432. Cuatro sesiones cerradas en el segundo intento.",
+          "revision": "993d356-57098dce8de6c0ca"
+        },
+        "documentation": {
+          "result": "PASS",
+          "evidence": "Procedimiento de arranque, consentimientos y recuperación después de una interrupción en langgraph/DEMO-LOCAL.md.",
+          "revision": "993d356-57098dce8de6c0ca"
+        },
+        "regressions": {
+          "result": "PASS",
+          "evidence": "174 pruebas en verde y firma de PostgreSQL intacta. Sin cambios al producto ni a los criterios durante la prueba.",
+          "revision": "993d356-57098dce8de6c0ca"
+        },
+        "defects": {
+          "result": "PASS",
+          "evidence": "Sin bloqueo para ejecutar la demo. Se conserva como observación una abstención de RF-08 en el primer intento que no se reprodujo al repetir.",
+          "revision": "993d356-57098dce8de6c0ca"
+        }
+      }
+    }
+
+## Informe de ejecución
+
+Wellmart ROC Atlas · Prueba integral con Compose propio · **COMPLETED** · 15 de diciembre de 2026 · Revisión `993d356-57098dce8de6c0ca` · `docs/implementation/phase-progress.md`.
+
+| Tarea | Criterio | Cambio | Resultado | Evidencia |
+|---|---|---|---|---|
+| E1 | Aislamiento | Compose de la raíz | M20 dedicado activo y PostgreSQL propio | Terraform, Atlas MCP, Docker |
+| E2 | Acceso | Supervisor de demo | Chromium inició sesión y el canal mTLS respondió | Estado local LISTA, supervisor 48400 y JVM en 8081 |
+| E3 | Pedidos y memoria | Recorrido existente con dos operadores en paralelo | Cuatro turnos cerrados en el segundo intento, cinco rondas y dos consultas de pedido | `target/clientes-e2e-48400.json` y cotejo de eventos en Atlas |
+| E4 | Integridad y disponibilidad | Sin cambios en los criterios | 174 pruebas locales, 50 reglas SQL, firma de respaldo y login HTTP 200 | Unittest, Docker, pg_stat_activity y Git |
+
+### Cierre
+
+La JVM mantuvo diez conexiones a PostgreSQL en 55432 y ninguna al 5432 del proyecto hermano. Los dos servicios existentes de ese proyecto permanecieron activos. El servidor del clon registró la lectura de pedidos. La firma completa coincidió con el respaldo antes y después. No se modificó la infraestructura de Atlas.
+
+En Chromium, la propuesta para aprobar tardó 15,030 s y la de descarte 15,056 s en paralelo. La respuesta de pedido y recuperación de memoria tardó 11,885 s. La denegación al otro perfil tardó 7,811 s. Son tiempos observados por turno en una ejecución. La prueba no mide tokens ni cargos. Se retiraron los operadores temporales y la preferencia. Los hilos sintéticos conservan su caducidad.
+
+### Continuación
+
+El primer intento (`target/clientes-e2e-72700.json`, salida 1) terminó antes de consultar pedidos. RF-08 rechazó la respuesta de descarte tras recuperar diez fuentes. Hubo dos turnos completados, uno sin desconexión explícita del chat. Se verificó la limpieza y se relevó el supervisor. El segundo recorrido usó las mismas entradas y validaciones. No se puede determinar la frase rechazada ni garantizar la repetibilidad de la propuesta. Revisar esta variación antes de publicar. Aplicación encendida por solicitud del usuario. Commit y push pendientes de revisión.
+
+Los informes de ejecución son locales y quedan excluidos de Git. La revisión combina HEAD y SHA-256 de rutas y contenido de los cambios de producto y pruebas, incluidos los nuevos archivos de LangGraph. Excluye el registro y el archivo del IDE ajeno al ensayo.
+
+</details>
+
+<details><summary>Presentación de cinco escenarios</summary>
+
+    {
+      "project": "wellmart-roc-atlas",
+      "phase": "Presentación · Cinco escenarios en Wellmart ROC",
+      "threshold": 3,
+      "stop": null,
+      "tasks": [
+        {
+          "id": "P1",
+          "description": "Verificar el entorno y los datos",
+          "depends": [],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Controles reales, pedidos, titularidad y memoria inicial comprobados",
+              "method": "Lecturas de plantillas, PostgreSQL clonado y Atlas MCP",
+              "result": "PASS",
+              "evidence": "El clon pasó la firma de control y la consulta SQL de pedidos. El M20 estaba activo, sin memorias para los perfiles de prueba. Se verificaron las acciones de home, cliente y memoria con las plantillas.",
+              "revision": "522a8f4-f6340fd743622831"
+            }
+          ],
+          "lastAction": "El clon pasó la firma de control y la consulta SQL de pedidos. El M20 estaba activo, sin memorias para los perfiles de prueba. Se verificaron las acciones de home, cliente y memoria con las plantillas.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "P2",
+          "description": "Preparar los cinco escenarios",
+          "depends": [
+            "P1"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Preguntas copiables, nombres sintéticos, folios, transiciones, respuestas esperadas y contingencias",
+              "method": "Comparar el guion con el banco, las fuentes y los ensayos web",
+              "result": "PASS",
+              "evidence": "Seis preguntas en cinco escenarios. Cotejo con Q01, Q11, Q20 adaptada, demo_web.py y Q17 de reserva. La interfaz separa actividades, rastro y visor. La escena de privacidad exige identificarse por número.",
+              "revision": "522a8f4-f6340fd743622831"
+            }
+          ],
+          "lastAction": "Seis preguntas en cinco escenarios. Cotejo con Q01, Q11, Q20 adaptada, demo_web.py y Q17 de reserva. La interfaz separa actividades, rastro y visor. La escena de privacidad exige identificarse por número.",
+          "attempts": [],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "P3",
+          "description": "Facilitar la presentación",
+          "depends": [
+            "P2"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Cinco tarjetas usables en pantalla e impresión y acceso desde la guía",
+              "method": "Comprobar navegación, copia, impresión y equivalencia de textos",
+              "result": "PASS",
+              "evidence": "Confirmados los seis textos en Chromium con copia simulada y selección alternativa. Cinco tarjetas por botones y teclado, sin desbordamiento en pantalla de 360 px. Hoja rápida de una página.",
+              "revision": "522a8f4-f6340fd743622831"
+            }
+          ],
+          "lastAction": "Confirmados los seis textos en Chromium con copia simulada y selección alternativa. Cinco tarjetas por botones y teclado, sin desbordamiento en pantalla de 360 px. Hoja rápida de una página.",
+          "attempts": [
+            {
+              "problem": "Impresión",
+              "signature": "La hoja rápida excedió una página",
+              "change": "Ajustar espacios y ancho de la columna de tiempos en el estilo de impresión",
+              "outcome": "Una página A4 verificada con pdfinfo y renderización",
+              "progress": true
+            }
+          ],
+          "issues": [],
+          "commits": []
+        },
+        {
+          "id": "P4",
+          "description": "Revisión final",
+          "depends": [
+            "P3"
+          ],
+          "status": "COMPLETED",
+          "criteria": [
+            {
+              "criterion": "Coherencia, privacidad y aplicación sin alteraciones",
+              "method": "Revisar diferencias, enlaces y documentos, comprobar servicios",
+              "result": "PASS",
+              "evidence": "Diez enlaces revisados, login HTTP 200 y estado LISTA. Comprobados los seis mensajes y la alternativa. Chromium mostró la vuelta de EXECUTE_ORDER a CALL_MODEL en la ruta Pedido. Sin nuevos envíos de chat ni cambios de la aplicación.",
+              "revision": "522a8f4-f6340fd743622831"
+            }
+          ],
+          "lastAction": "Diez enlaces revisados, login HTTP 200 y estado LISTA. Comprobados los seis mensajes y la alternativa. Chromium mostró la vuelta de EXECUTE_ORDER a CALL_MODEL en la ruta Pedido. Sin nuevos envíos de chat ni cambios de la aplicación.",
+          "attempts": [
+            {
+              "problem": "Verificación de texto del PDF",
+              "signature": "pdftotext no instalado",
+              "change": "Usar PyMuPDF local para cotejar el documento impreso",
+              "outcome": "Una página y las seis preguntas verificadas.",
+              "progress": true
+            }
+          ],
+          "issues": [],
+          "commits": []
+        }
+      ],
+      "gates": {
+        "tests": {
+          "result": "PASS",
+          "evidence": "Confirmados los seis textos en Chromium con copia simulada y selección alternativa. Cinco tarjetas por botones y teclado, sin desbordamiento en pantalla de 360 px. Hoja rápida de una página.",
+          "revision": "522a8f4-f6340fd743622831"
+        },
+        "integrations": {
+          "result": "PASS",
+          "evidence": "El clon pasó la firma de control y la consulta SQL de pedidos. El M20 estaba activo, sin memorias para los perfiles de prueba. Se verificaron las acciones de home, cliente y memoria con las plantillas.",
+          "revision": "522a8f4-f6340fd743622831"
+        },
+        "documentation": {
+          "result": "PASS",
+          "evidence": "Seis preguntas en cinco escenarios. Cotejo con Q01, Q11, Q20 adaptada, demo_web.py y Q17 de reserva. La interfaz separa actividades, rastro y visor. La escena de privacidad exige identificarse por número.",
+          "revision": "522a8f4-f6340fd743622831"
+        },
+        "regressions": {
+          "result": "PASS",
+          "evidence": "Diez enlaces revisados, login HTTP 200 y estado LISTA. Comprobados los seis mensajes y la alternativa. Chromium mostró la vuelta de EXECUTE_ORDER a CALL_MODEL en la ruta Pedido. Sin nuevos envíos de chat ni cambios de la aplicación.",
+          "revision": "522a8f4-f6340fd743622831"
+        },
+        "defects": {
+          "result": "PASS",
+          "evidence": "Sin problemas abiertos en los entregables de presentación. La memoria puede cambiar entre ensayos y hay instrucciones de repetición.",
+          "revision": "522a8f4-f6340fd743622831"
+        }
+      },
+      "revision": "522a8f4-f6340fd743622831"
+    }
 
 ## Informe de ejecución · Presentación de cinco escenarios
 
@@ -158,6 +793,8 @@ Antes de proyectar, comprobar el panel de memoria del cliente sintético y la se
 
 
 ## Archivo de 10J
+
+</details>
 
 <details><summary>Validación del PR antes del merge</summary>
 

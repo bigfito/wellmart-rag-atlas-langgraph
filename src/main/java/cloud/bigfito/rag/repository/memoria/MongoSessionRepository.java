@@ -590,7 +590,7 @@ public class MongoSessionRepository implements SessionRepository {
      *
      * @param sessionId    identificador de la conversación
      * @param titulo       inicio de la primera pregunta del operador
-     * @param vectorTitulo vector de 1024 dimensiones {@code double}, o {@code null} si falló el servicio
+     * @param vectorTitulo vector de 1024 dimensiones {@code double}, o {@code null} con autoEmbed o si falló el servicio local
      * @return {@code true} si se asignó el título; {@code false} si ya tenía título o caducó
      */
     public boolean ponerTitulo(String sessionId, String titulo, @Nullable List<Double> vectorTitulo) {
