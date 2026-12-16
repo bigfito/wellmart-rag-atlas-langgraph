@@ -7,7 +7,7 @@ La base `wellmart` organiza el conocimiento en `faq` y `policy`. Cada colección
 | `atlas` (predeterminado) | `_id`, `content` y `metadata` | Atlas genera los vectores de `content` con `autoEmbed` y `voyage-4`. La consulta envía `query.text`. |
 | `local` (laboratorio) | Los campos anteriores más `faq_embedding` o `policy_embedding` | El servicio local calcula vectores de 1024 dimensiones con `voyage-4-nano`. La consulta envía `queryVector`. |
 
-Los títulos y recuerdos usan el servicio local en ambos perfiles, según la [opción B de RF-64](../../docs/rf-64-mongodb-atlas.md).
+Los títulos y recuerdos siguen la misma regla por perfil. En Atlas (M20), los índices `autoEmbed` con `voyage-4` vectorizan `session.metadata.title` y `customer_memory.content`, y la consulta envía `query.text`. En el laboratorio local, la aplicación guarda vectores de 1024 dimensiones de `voyage-4-nano` en `title_embedding` y `memory_embedding`, y consulta con `queryVector`. La [opción B de RF-64](../../docs/rf-64-mongodb-atlas.md), con vectores locales para títulos y memorias, fue el estado del M10 en la ola 8. Los detalles están en [MODELO-MEMORIA-MONGODB.md](MODELO-MEMORIA-MONGODB.md).
 
 Este documento cubre solo la base de conocimiento. La memoria de corto y de largo plazo
 (RF-03 y RF-04) está en [MODELO-MEMORIA-MONGODB.md](MODELO-MEMORIA-MONGODB.md) y los
@@ -50,7 +50,7 @@ agrega por omisión: quien escriba en estas colecciones desde Java debe hacerlo 
 
 En Atlas la indexación y la consulta del conocimiento se realizan en el motor. El [repositorio Java](../../src/main/java/cloud/bigfito/rag/repository/busqueda/MongoConocimientoBusquedaRepository.java) envía el texto a la etapa vectorial. Los dos perfiles comparten el filtro de vigencia.
 
-El siguiente contrato de RF-34 se aplica al servicio local `embeddings` (llama.cpp). Cubre el conocimiento del laboratorio y, en ambos perfiles, los títulos y recuerdos.
+El siguiente contrato de RF-34 se aplica al servicio local `embeddings` (llama.cpp). Cubre solo el perfil `local`: conocimiento, títulos y recuerdos. En Atlas, los índices `autoEmbed` vectorizan también los títulos y los recuerdos.
 
 | Paso | Qué se hace |
 |---|---|
@@ -68,18 +68,18 @@ Reglas que se derivan:
 
 ### Evolución y regeneración de vectores
 
-Los validadores son cerrados. Los índices de conocimiento en Atlas fijan el modelo sobre `content`. Si se cambia ese modelo, hay que reindexar y comprobar la recuperación antes de aceptar consultas. Los vectores manuales de memoria e historial no dependen de ese índice.
+Los validadores son cerrados. Los índices de conocimiento en Atlas fijan el modelo sobre `content`. Si se cambia ese modelo, hay que reindexar y comprobar la recuperación antes de aceptar consultas. Lo mismo vale para `session_vector_index` y `memory_vector_index`, que en Atlas fijan el modelo sobre `metadata.title` y `content`.
 
-Para cambiar el modelo local, su cuantización, prefijo o dimensión, trabajar primero sobre un laboratorio aislado y regenerar los campos afectados.
+Los pasos siguientes son solo del perfil `local`. Para cambiar el modelo local, su cuantización, prefijo o dimensión, trabajar primero sobre un laboratorio aislado y regenerar los campos afectados.
 
 1. Actualizar el modelo del servicio `embeddings` (y, si cambia la dimensión, la constante de
    `01-colecciones-e-indices.js` y `04-memoria-colecciones-e-indices.js`).
 2. Solo en Community, regenerar `faq` y `policy` ejecutando `python knowledge-base\carga\cargar_base_conocimiento.py`,
    que vuelve a vectorizar el corpus desde los PDF y reemplaza cada documento por `_id`.
-3. Re-vectorizar `customer_memory` leyendo `content` de cada memoria vigente con el prefijo de
+3. Solo en Community, re-vectorizar `customer_memory` leyendo `content` de cada memoria vigente con el prefijo de
    documento (`Represent the document for retrieval: `) y actualizando `memory_embedding` antes
    de habilitar consultas con el modelo nuevo.
-4. Regenerar también `session.title_embedding` a partir de los títulos existentes y comprobar la búsqueda de historial.
+4. Solo en Community, regenerar también `session.title_embedding` a partir de los títulos existentes y comprobar la búsqueda de historial.
 
 ## Colección `faq`
 

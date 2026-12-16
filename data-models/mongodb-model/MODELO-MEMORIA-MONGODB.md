@@ -18,7 +18,14 @@ La base de conocimiento (`faq` y `policy`) está en
 [MODELO-DATOS-MONGODB.md](MODELO-DATOS-MONGODB.md). Los operadores, en
 [MODELO-OPERADORES-MONGODB.md](MODELO-OPERADORES-MONGODB.md).
 
-Los títulos y recuerdos usan `voyage-4-nano` incluso cuando sus documentos e índices residen en Atlas. El traspaso conservó `title_embedding` y `memory_embedding`. Los mensajes de `session_event` quedan fuera de los índices vectoriales. Véase [RF-64](../../docs/rf-64-mongodb-atlas.md).
+El origen del vector de títulos y recuerdos depende del perfil:
+
+| Perfil | Títulos (`session`) y recuerdos (`customer_memory`) | Consulta |
+|---|---|---|
+| `atlas` (M20) | Los índices `autoEmbed` generan los vectores con `voyage-4` sobre `metadata.title` y `content`. La aplicación no escribe `title_embedding` ni `memory_embedding`. Esos campos históricos son opcionales y los índices los ignoran. | `$vectorSearch` con `query.text` |
+| `local` (laboratorio) | La aplicación guarda en `title_embedding` y `memory_embedding` vectores de 1024 dimensiones calculados con `voyage-4-nano`. | `$vectorSearch` con `queryVector` |
+
+Los mensajes de `session_event` quedan fuera de los índices vectoriales. Véase [RF-64](../../docs/rf-64-mongodb-atlas.md).
 
 ## El requerimiento y dónde se cumple
 
@@ -71,7 +78,7 @@ bitácora.
 | `metadata.principal_name` | texto | sí | Operador dueño de la conversación: el `username` de `USUARIO` |
 | `metadata.customer_id` | entero largo | no | `cliente_id` de PostgreSQL, mayor que cero. Se omite en una consulta general. En Java es siempre `Long`: el validador rechaza un entero de 32 bits |
 | `metadata.title` | texto | no | El inicio de la primera pregunta. Se pone una sola vez, con `ponerTitulo` |
-| `title_embedding` | arreglo de 1024 números | no | Vector del título, calculado como documento (RF-34). Se guarda junto con el título |
+| `title_embedding` | arreglo de 1024 números | no | Solo en el perfil `local`: vector del título con `voyage-4-nano`, calculado como documento (RF-34) y guardado junto con el título. En Atlas la aplicación no lo escribe: el índice vectoriza `metadata.title` con `autoEmbed` |
 | `metadata._created_nanos` y `metadata._expires_nanos` | entero | no | Marcas técnicas. MongoDB guarda milisegundos y Spring AI compara nanosegundos. No se usan para nada más. Aprobado el 11 dic 2026 |
 
 La raíz del documento es cerrada: no admite otros campos. `metadata` queda abierto, porque
@@ -87,17 +94,28 @@ las fuentes (RF-23 y RF-30):
 | Búsqueda | Función | Cómo |
 |---|---|---|
 | Texto | `busquedaTextoDeHistorial` | `$search` sobre `metadata.title`, en español: «devoluciones» encuentra «Devolución» |
-| Semántica | `busquedaSemanticaDeHistorial` | `$vectorSearch` exacta sobre `title_embedding`. La pregunta se vectoriza como consulta |
+| Semántica | `busquedaSemanticaDeHistorial` | `$vectorSearch` exacta. En `local`, sobre `title_embedding` con la pregunta vectorizada como consulta (`queryVector`). En Atlas, sobre `metadata.title` con `query.text` |
 | Híbrida | `busquedaHibridaDeHistorial` | `$rankFusion` de las dos, con el mismo peso, como `busquedaHibrida` de las fuentes |
+
+Las funciones de [05-consultas-memoria.js](05-consultas-memoria.js) que escriben o buscan vectores
+(`ponerTitulo`, `busquedaSemanticaDeHistorial`, `busquedaHibridaDeHistorial`, `guardarMemoria` y
+`memoriasRelevantes`) usan `title_embedding`, `memory_embedding` y `queryVector`: corresponden al
+laboratorio local. Las demás no dependen del vector; el plan de borrado selectivo (RF-33) se usó
+en el M20 en [10J](../../langgraph/10J.md). En Atlas,
+[MongoHistorialRepository](../../src/main/java/cloud/bigfito/rag/repository/historial/MongoHistorialRepository.java)
+envía `query.text` sobre `metadata.title`.
 
 Las tres filtran dentro de la búsqueda por `customer_id` y `expires_at > ahora`, lo vuelven a
 exigir después con `$match` y no devuelven el vector. Devuelven 50 resultados por omisión y
 100 como máximo, ordenados por `score`. Solo encuentran conversaciones que ya tienen título.
-La semántica siempre devuelve las más cercanas, aunque ninguna se parezca mucho: el puntaje
-mínimo para mostrar un resultado se decide al probar con vectores reales.
+La semántica siempre devuelve las más cercanas, aunque ninguna se parezca mucho. La aplicación
+descarta después las que no alcanzan `wellmart.historial.puntaje-minimo` (0.69 en
+`application.yml`).
 
 La búsqueda usa solo el título, no el texto de todos los mensajes: es lo que el operador ve
 en la lista, y así cada conversación tiene un solo vector.
+
+El ejemplo corresponde al perfil `local`. En Atlas el documento no lleva `title_embedding`.
 
 ```json
 {
@@ -338,13 +356,13 @@ aplicación (RF-36).
 ## Colección `customer_memory`
 
 Un documento por memoria aprobada. Tiene la misma forma que `faq` y `policy`: `content`,
-`metadata` y el vector.
+`metadata` y, solo en el perfil `local`, el vector.
 
 | Campo | Tipo | Oblig. | Notas |
 |---|---|:-:|---|
 | `_id` | texto | sí | |
 | `content` | texto | sí | Lo que se recuerda, en una frase. De él se calcula el vector |
-| `memory_embedding` | arreglo de 1024 números | sí | `voyage-4-nano`, calculado sobre `content` con el prefijo de documento (`Represent the document for retrieval: `), en ambos perfiles. En Atlas, el conocimiento se vectoriza por separado con `autoEmbed` |
+| `memory_embedding` | arreglo de 1024 números | solo en `local` | En `local`, `voyage-4-nano` calculado sobre `content` con el prefijo de documento (`Represent the document for retrieval: `); el validador lo exige. En Atlas es un campo histórico opcional que la aplicación no escribe: el índice vectoriza `content` con `autoEmbed` y `voyage-4` |
 | `metadata.customer_id` | entero largo | sí | `cliente_id` de PostgreSQL, mayor que cero |
 | `metadata.kind` | texto | sí | `fact`: dato o preferencia. `summary`: resumen de una conversación |
 | `metadata.key` | texto | solo en `fact` | Qué dato es, por ejemplo `return_preference`. Uno por cliente |
@@ -353,6 +371,8 @@ Un documento por memoria aprobada. Tiene la misma forma que `faq` y `policy`: `c
 | `metadata.approved_at` | fecha y hora | sí | |
 | `metadata.last_used_at` | fecha y hora | sí | Se renueva cuando la memoria se usa en una respuesta |
 | `metadata.expires_at` | fecha y hora | sí | 12 meses después de `last_used_at` |
+
+El ejemplo corresponde al perfil `local`. En Atlas el documento no lleva `memory_embedding`.
 
 ```json
 {
@@ -408,10 +428,11 @@ Un documento por memoria aprobada. Tiene la misma forma que `faq` y `policy`: `c
 
 ## Búsqueda de memorias
 
-`$vectorSearch` sobre `memory_embedding`, con filtro por `customer_id` y `expires_at > ahora`.
-La pregunta del turno se vectoriza con el prefijo de consulta
+`$vectorSearch` con filtro por `customer_id` y `expires_at > ahora`. En Atlas, la etapa busca
+sobre `content` y envía la pregunta en `query.text`: el índice la vectoriza con `voyage-4`.
+En `local`, busca sobre `memory_embedding` y la pregunta del turno se vectoriza con el prefijo de consulta
 (`Represent the query for retrieving supporting documents: `), siguiendo el mismo contrato de
-[MODELO-DATOS-MONGODB.md](MODELO-DATOS-MONGODB.md). Es una búsqueda exacta (`exact: true`),
+[MODELO-DATOS-MONGODB.md](MODELO-DATOS-MONGODB.md). En ambos perfiles es una búsqueda exacta (`exact: true`),
 no aproximada: un cliente tiene pocas memorias y el filtro deja muy pocos candidatos, así que
 comparar contra todos es rápido y no deja ninguno fuera.
 
@@ -474,14 +495,14 @@ Los crea [04-memoria-colecciones-e-indices.js](04-memoria-colecciones-e-indices.
 | `session` | `session_cliente`: `customer_id` + `created_at` | Conversaciones de un cliente; solo indexa las que tienen cliente |
 | `session` | `session_operador`: `principal_name` + `created_at` | Conversaciones de un operador |
 | `session` | `session_text_index`: de texto, español, sobre `title`; filtros `customer_id` y `expires_at` | Buscar en el historial por palabras del título |
-| `session` | `session_vector_index`: vectorial, 1024, coseno, filtros `customer_id` y `expires_at` | Buscar en el historial por el sentido del título |
+| `session` | `session_vector_index`: vectorial; en Atlas, `autoEmbed` con `voyage-4` sobre `metadata.title`; en `local`, `title_embedding` de 1024 con coseno. Filtros `customer_id` y `expires_at` | Buscar en el historial por el sentido del título |
 | `session_event` | `evento_orden`: `session_id` + `seq`, único | Leer la bitácora en orden e impedir dos eventos con el mismo orden |
 | `session_event` | `evento_caducidad`, TTL sobre `expires_at` | Borrar eventos vencidos por su propio índice |
 | `session_event` | `evento_compactacion`: `session_id` + `seq`, solo eventos `COMPACTION` | Encontrar la compactación más reciente, de donde parte la vista activa |
 | `customer_memory` | `memoria_caducidad`, TTL sobre `metadata.expires_at` | Borrar la memoria sin uso |
 | `customer_memory` | `memoria_dato_unico`: `customer_id` + `key`, único, solo en `fact` | Un dato por cliente y clave |
 | `customer_memory` | `memoria_cliente`: `customer_id` + `kind` + `approved_at` | Listar y borrar las memorias de un cliente |
-| `customer_memory` | `memory_vector_index`: vectorial, 1024, coseno, filtros `customer_id`, `kind` y `expires_at` | Recuperar memorias vigentes del cliente por significado |
+| `customer_memory` | `memory_vector_index`: vectorial; en Atlas, `autoEmbed` con `voyage-4` sobre `content`; en `local`, `memory_embedding` de 1024 con coseno. Filtros `customer_id`, `kind` y `expires_at` | Recuperar memorias vigentes del cliente por significado |
 
 Las tres colecciones del modelo base tienen un validador `$jsonSchema` en modo estricto. Entre otras cosas,
 rechaza una conversación sin operador, una memoria sin operador que la apruebe, un dato sin
@@ -498,7 +519,7 @@ Usar el rol restringido `wellmart_pruebas` y evitar ejecuciones concurrentes.
 | Archivo | Qué hace |
 |---|---|
 | [04-memoria-colecciones-e-indices.js](04-memoria-colecciones-e-indices.js) | Crea las tres colecciones con sus validadores y sus índices. Se puede repetir: no borra documentos |
-| [05-consultas-memoria.js](05-consultas-memoria.js) | Define las operaciones de memoria como funciones. No ejecuta nada |
+| [05-consultas-memoria.js](05-consultas-memoria.js) | Define las operaciones de memoria como funciones. No ejecuta nada. Las funciones que escriben o buscan vectores corresponden al laboratorio local |
 | [06-prueba-memoria.js](06-prueba-memoria.js) | Prueba la memoria y el borrado en la base desechable. Usa ejecuciones sintéticas vinculadas a dos clientes para comprobar aborto, aislamiento y repetición |
 | [07-usuarios-y-roles.js](07-usuarios-y-roles.js) | Crea el usuario de la aplicación (`wellmart_app`), el de las pruebas (`wellmart_pruebas`) y el del alta de operadores (`wellmart_alta`), con privilegios mínimos |
 | [modelo-memoria.html](modelo-memoria.html) | Diagrama interactivo de las tres colecciones y de `USUARIO`. [Fuente editable](../../docs/diagramas/modelo-memoria.erd.json) |
@@ -507,6 +528,10 @@ Usar el rol restringido `wellmart_pruebas` y evitar ejecuciones concurrentes.
 mongosh "<uri>" 04-memoria-colecciones-e-indices.js
 mongosh "<uri>" 06-prueba-memoria.js
 ```
+
+Contra Atlas, `04` requiere `WELLMART_VECTOR_MODE=atlas_autoembed` en el entorno de `mongosh`.
+Sin esa variable, el validador de `customer_memory` vuelve a exigir `memory_embedding` y los dos
+índices vectoriales vuelven a `type: vector`. La aplicación de Atlas no escribe esos vectores.
 
 ## Qué está comprobado y qué no
 

@@ -2,7 +2,7 @@
 
 **15 de diciembre de 2026 · [10J · Validación previa al merge](10J.md) · [10I · Correcciones del PR #1](10I.md) · [Cierre técnico de la ola 10](10H-CIERRE.md) · [Preparación de 10H y 10G.5](10H.md) · [Resultados de 10G](10G-VENTANA.md) · [Ensayo local](10G.md) · [10F](10F.md) · [10C–10E](10CDE.md) · [Resultado final y decisiones](10B-RESULTADOS.md) · [Primer ensayo](10B.md) · [Optimizaciones sin infraestructura activa](10B-OPTIMIZACIONES.md) · [Preparación de la segunda ejecución](10B-ETAPA-1.md) · [Diagnóstico del nuevo M10](10B-ETAPA-2.md) · [Control de estabilidad en M20](10B-M20.md).**
 
-La arquitectura base mantiene LangGraph en Python y los servicios de negocio en Java. Tras revisar 10B se adoptaron D2-C y D3-C para 10C–10E. Toda operación MongoDB de la ola 10 se realizó en Atlas. El ensayo real de 10G se ejecutó dentro de la ventana autorizada. El segundo banco superó el control automático y las dos demostraciones se verificaron en Chromium. La revisión independiente confirmó los cinco dictámenes de cada corrida y se aceptó la segunda conforme a RF-41 v0.61.
+La arquitectura base mantiene LangGraph en Python y los servicios de negocio en Java. Tras revisar 10B se adoptaron D2-C y D3-C para 10C–10E. Toda operación MongoDB de la ola 10 se realizó en Atlas. El ensayo real de 10G se ejecutó dentro de la ventana autorizada. El segundo banco superó el control automático y las dos demostraciones se verificaron en Chromium. La revisión independiente confirmó los cinco dictámenes de cada corrida y se aceptó la segunda conforme a RF-41 v0.61. [10I](10I.md) aplicó 23 correcciones del PR #1. La [validación 10J](10J.md) repitió en el M20 el banco con el control reforzado de Q30, con 30/30 y 9/9 críticos, y comprobó RF-33. El PR #1 se integró en `main` mediante el commit `23d4573`.
 
 **Material para decidir** · [Diseño 10A](10A-DISENO.md) · [Contrato interno v2](10A-CONTRATO.md) · [Validación B1–B12](PRUEBAS.md)
 
@@ -61,6 +61,7 @@ flowchart LR
     F --> G[10G Evaluación con Atlas]
     G --> H[10H Evidencia y entrega]
     H --> I[10I Correcciones y revisión del PR 1]
+    I --> J[10J Validación previa al merge]
 ```
 
 | Fase | Trabajo y responsable | Condición de salida |
@@ -74,6 +75,7 @@ flowchart LR
 | 10G · Evaluación | Líder y agente 3. Ejecutar con permisos y presupuesto vigentes las dos rutas en vivo y la evaluación RF-41. | Al menos 27/30, los nueve críticos, cero citas no vigentes y cinco revisiones. Comparar recuperación, latencia y consumo con 8H. |
 | 10H · Entrega | Líder y arquitecto. Actualizar documento base, matriz, README, diagramas y guion en este repositorio. | Las evidencias reproducen el grafo real. Publicar solo material revisado y libre de secretos. Conservar la presentación en local. |
 | 10I · Correcciones | [23 hallazgos del PR #1](10I.md). Seis frentes de implementación y revisión cruzada. | Regresión local, controles de recuperación y evidencia de Q30 y RF-33 diferenciada del informe histórico. Revisión de resultados antes del merge. |
+| 10J · Validación | [Banco real, control RF-33 y regresión](10J.md) en el M20 y el clon PostgreSQL 18. | RF-41 con el control reforzado de Q30, RF-33 en Atlas, revisión independiente y regresión local. Integración del PR #1 en `main`. |
 
 **Ruta crítica.** La revisión de 10A y los resultados aceptados de 10B preceden a los tres frentes paralelos. El último frente aceptado habilita 10F. Los resultados de 10G condicionan 10H. Si una entrega falla, se devuelve a su responsable con un caso reproducible.
 
@@ -112,6 +114,8 @@ La revisión comprobará las diferencias, el estilo, las pruebas y los fallos in
 | 10G.5 y 10H · Trabajo local | Codex y cinco frentes en paralelo · rama `codex/ola10-10g` | [Materiales y controles](10H.md) y [auditoría](10H-AUDITORIA.md). Se adelantaron los controles locales antes de activar infraestructura. |
 | 10G · Ejecución real | Codex y cinco frentes en paralelo · rama `codex/ola10-10g` | [Resultados reales](10G-VENTANA.md). Primero 29/30 con fallo crítico en Q27. Tras corregir el control de enlaces, 30/30, 9/9 críticos, cero citas vencidas, dos rutas web y 36 cierres sin discrepancias. Retirada comprobada con cero clústeres y cero recursos de Terraform. |
 | 10H · Cierre técnico | Codex y dos sesiones aisladas del segundo modelo | [RF-41 v0.61, alternativa B](10H-CIERRE.md). Coincidencia de 5/5 por corrida. Se mantuvo el rechazo por Q27 de la primera y se aceptó la segunda. |
+| 10I · Correcciones | Codex y seis frentes · rama `codex/ola10-10g` desde el commit revisado `63f42ad` del PR #1 | [23 correcciones](10I.md) y 1 113 pruebas locales sin fallos. Q30 y RF-33 quedaron pendientes de evidencia real. |
+| 10J · Validación y merge | Validación desde `1e974b3` · merge en `main` con `23d4573` | [Resultados de 10J](10J.md). 30/30, 9/9 críticos y cero citas no vigentes, revisión ciega 5/5, Q30 reforzado y RF-33 en el M20. Regresión local de 1 157 pruebas. Los agregados no están versionados en `evidencia/`. |
 
 **Observaciones históricas de 10G.** Revisar los matices de Q04 y Q09 y el aumento de la mediana y del p95 por pregunta respecto de 8H. Las cifras de [8H](../migration/8H-VERIFICACION.md#rf-41-después-del-corte) son históricas. Su réplica local queda excluida de la ola 10.
 
