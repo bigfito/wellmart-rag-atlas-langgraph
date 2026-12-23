@@ -47,7 +47,7 @@ class MongoConocimientoBusquedaRepositoryTests {
         assertThat(etapas).hasSize(4);
 
         Document search = etapas.get(0).get("$search", Document.class);
-        assertThat(search.getString("index")).isEqualTo("faq_text_index");
+        assertThat(search.getString("index")).isEqualTo("faq_search_index");
 
         Document compound = search.get("compound", Document.class);
         assertThat(compound.getInteger("minimumShouldMatch")).isEqualTo(1);

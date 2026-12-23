@@ -36,7 +36,7 @@ def comprobar(db):
 
 if __name__ == "__main__":
     host = destino()
-    with MongoClient("mongodb+srv://"+host, username="ola10_setup", password=os.environ.pop("TF_VAR_setup_password"),
+    with MongoClient("mongodb+srv://"+host, username="bigfito", password=os.environ.pop("TF_VAR_setup_password"),
                      authSource="admin", serverSelectionTimeoutMS=20000, timeoutMS=40000) as cli:
         salida = comprobar(cli.wellmart)
     (ROOT/"target/diagnostico-web10g.json").write_text(json.dumps(salida), encoding="ascii")

@@ -47,7 +47,7 @@ final class Atlas10B implements AutoCloseable {
 
     private static MongoClient conectar() {
         String host = System.getenv("OLA10_HOST");
-        check(host!=null && host.matches("bigcluster-langgraph\\.[a-z0-9]+\\.mongodb\\.net"));
+        check(host!=null && host.matches("cluster-gcp-mx\\.[a-z0-9]+\\.mongodb\\.net"));
         String url="mongodb+srv://"+host+"/wellmart";
         var settings = MongoClientSettings.builder()
                 .applyConnectionString(new ConnectionString(url))

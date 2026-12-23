@@ -33,10 +33,10 @@ Ejecuta en `faq` y repite en `policy`, `session` y `customer_memory`. El [modelo
 
 | Colección | Texto | Vector |
 |---|---|---|
-| `faq` | `faq_text_index` | `faq_vector_index` |
-| `policy` | `policy_text_index` | `policy_vector_index` |
-| `session` | `session_text_index` | `session_vector_index` |
-| `customer_memory` | — | `memory_vector_index` |
+| `faq` | `faq_search_index` | `faq_vector_index` |
+| `policy` | `policy_search_index` | `policy_vector_index` |
+| `session` | `session_text_index` | `session_autoembed_index` |
+| `customer_memory` | — | `memory_autoembed_index` |
 
 Espera `status = READY` y `queryable = true`. En la edición comunitaria la pestaña de búsqueda puede resultar inaccesible. Si tampoco admite C01, usa el resultado de la comprobación privada de índices del guion. No modifiques los índices.
 
@@ -84,7 +84,7 @@ Texto completo. En el corpus de referencia se espera una lista vacía. Para comp
 ```json
 [
   { "$search": {
-    "index": "faq_text_index",
+    "index": "faq_search_index",
     "compound": {
       "must": [{ "text": {
         "query": "me arrepentí", "path": ["content", "metadata.keywords", "metadata.conditions"]
@@ -127,7 +127,7 @@ Se esperan coincidencias semánticas, entre ellas preguntas de devoluciones. La 
     "input": { "pipelines": {
       "texto": [
         { "$search": {
-          "index": "faq_text_index",
+          "index": "faq_search_index",
           "compound": {
             "must": [{ "text": {
               "query": "me arrepentí", "path": ["content", "metadata.keywords", "metadata.conditions"]

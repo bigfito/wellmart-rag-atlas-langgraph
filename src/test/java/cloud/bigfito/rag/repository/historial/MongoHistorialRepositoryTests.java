@@ -34,7 +34,7 @@ class MongoHistorialRepositoryTests {
         List<Document> etapas = MongoHistorialRepository.pipelineSemantica(CLIENTE, List.of(0.1d, 0.2d), 100, AHORA);
         String vector = etapas.getFirst().toString();
 
-        assertThat(vector).contains("session_vector_index").contains("exact").contains("title_embedding");
+        assertThat(vector).contains("session_autoembed_index").contains("exact").contains("title_embedding");
         assertThat(vector).contains(String.valueOf(CLIENTE));
         assertThat(cantidad(etapas, "$match")).isEqualTo(1);
         assertThat(filtroPosterior(etapas).toString()).contains("expires_at");
@@ -45,7 +45,7 @@ class MongoHistorialRepositoryTests {
     void atlasFusionaConTextoEnElIndiceVectorialYConservaLosFiltros() {
         List<Document> etapas = MongoHistorialRepository.pipelineHibrida(
                 CLIENTE, "devolución", null, 10, 20, 0.69d, AHORA);
-        assertThat(etapas.getFirst().toString()).contains("session_vector_index", "metadata.title",
+        assertThat(etapas.getFirst().toString()).contains("session_autoembed_index", "metadata.title",
                 "text=devolución", "metadata.customer_id", "expires_at").doesNotContain("queryVector");
         assertThat(filtroPosterior(etapas).toString()).contains("customer_id", "expires_at");
     }

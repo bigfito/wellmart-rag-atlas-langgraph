@@ -98,7 +98,7 @@ Presente de forma uniforme en las cuatro páginas autenticadas (`PAGE-02` a `PAG
 
 ### Credenciales y datos de prueba
 
-- **Operadores de ejemplo (`USUARIO`):** `maria.lopez`, `teresa.aguilar`, `raul.ceballos` o `ines.molinari` (normalizados con `trim().toLowerCase()`).
+- **Operadores de ejemplo (`usuario`):** `maria.lopez`, `teresa.aguilar`, `raul.ceballos` o `ines.molinari` (normalizados con `trim().toLowerCase()`).
 - **Estados de fallo en login:** usuario `incorrecto` o contraseña `incorrecta` activa credenciales incorrectas (limpiando la contraseña); usuario `bloqueado` muestra el bloqueo temporal de 15 minutos (`RF-39`).
 - **Identificación de clientes (`CMP-01`):**
 
@@ -359,7 +359,7 @@ Se conservan intactos los identificadores oficiales de `docs/wellmart-mongodb-ra
 
 > Los cinco puntos siguientes registran el encargo original. Los nombres de plantillas, las alternativas de implementación y los componentes de las maquetas pueden diferir de lo entregado. Consulta la correspondencia al inicio del archivo y las [plantillas de la aplicación](../src/main/resources/templates/).
 
-1. **Seguridad y sesiones (`Spring Security`):** incorporar `spring-boot-starter-security` y limitador por `username + IP` (p. ej., Bucket4j para `RF-39`: 5 intentos / 15 min sin escribir en `wellmart.USUARIO`, donde `wellmart_app` tiene solo lectura), `BCryptPasswordEncoder(12)`, CSRF activo en `POST /login` y `POST /logout`, `timeout=8h`, `HttpOnly`, `SameSite=Lax` y rotación de ID de sesión (`RF-29`, `RF-36`, `RF-37`).
+1. **Seguridad y sesiones (`Spring Security`):** incorporar `spring-boot-starter-security` y limitador por `username + IP` (p. ej., Bucket4j para `RF-39`: 5 intentos / 15 min sin escribir en `wellmart.usuario`, donde `wellmart_app` tiene solo lectura), `BCryptPasswordEncoder(12)`, CSRF activo en `POST /login` y `POST /logout`, `timeout=8h`, `HttpOnly`, `SameSite=Lax` y rotación de ID de sesión (`RF-29`, `RF-36`, `RF-37`).
 2. **Controladores Spring MVC y plantillas Thymeleaf:** trasladar `login.html`, `inicio.html`, `resultados.html`, `pedidos.html`, `conversacion.html` y `fragments/*.html` a `src/main/resources/templates/`, manteniendo el contexto del cliente identificado y de la conversación activa en la sesión del servidor en lugar de parámetros de URL (la URL nunca debe operar como mecanismo de autorización).
 3. **Consultas PostgreSQL (`JdbcClient`):** conectar `CMP-01`, `CMP-05` y `PAGE-04` a las consultas de pantalla `pan_*` (`04-consultas-copiloto.sql`) con rol de solo lectura `wellmart_copilot`, y conectar las herramientas de Spring AI exclusivamente a las consultas sin PII `cop_*` restringidas por `(:numeroOrden, :clienteId)` (`PG-03`, `RF-28`).
 4. **Búsqueda RAG en MongoDB Search:** conectar `PAGE-02`, `PAGE-03` y `CMP-02` a las agregaciones de `02-consultas-busqueda.js` (`busquedaTexto`, `busquedaSemantica`, `busquedaHibrida` con `voyage-4-nano` local a 1024 dimensiones normalizadas `RF-34` y filtro obligatorio de estado vigente `RF-43`).

@@ -40,7 +40,7 @@ import org.springframework.stereotype.Repository;
 public class MongoMemoriaClienteRepository implements MemoriaClienteRepository {
 
     public static final String COLECCION = "customer_memory";
-    static final String INDICE_VECTORIAL = "memory_vector_index";
+    static final String INDICE_VECTORIAL = "memory_autoembed_index";
     static final int MAXIMO_LISTA = 50;
     private static final int CODIGO_LLAVE_DUPLICADA = 11000;
 

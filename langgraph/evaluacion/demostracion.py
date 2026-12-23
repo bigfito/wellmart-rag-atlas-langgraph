@@ -132,7 +132,7 @@ def ejecutar(s):
     demo.mkdir(exist_ok=False)
     reporte = dict(completa=False, bancoUsd=str(costo))
     try:
-        with s.MongoClient("mongodb+srv://"+host, username="ola10_setup", password=setup, authSource="admin",
+        with s.MongoClient("mongodb+srv://"+host, username="bigfito", password=setup, authSource="admin",
                            serverSelectionTimeoutMS=20000, timeoutMS=40000) as cliente:
             db = cliente.wellmart
             exigir(db.faq.count_documents({}) == 87 and db.policy.count_documents({}) == 228

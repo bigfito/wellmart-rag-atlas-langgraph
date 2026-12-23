@@ -43,7 +43,7 @@ def seleccion(sesiones, ejecuciones, eventos):
 
 def reponer(db):
     with db.client.start_session() as tx, tx.start_transaction():
-        exigir(db.USUARIO.count_documents({}, session=tx) == db.customer_memory.count_documents({}, session=tx) == 0,
+        exigir(db.usuario.count_documents({}, session=tx) == db.customer_memory.count_documents({}, session=tx) == 0,
                "Operadores o memorias existentes")
         sesiones = list(db.session.find({}, {"metadata.principal_name": 1}, session=tx))
         ejecuciones = list(db.agent_execution.find({}, {"session_id":1, "active":1, "engine":1,
@@ -65,6 +65,6 @@ if __name__ == "__main__":
     carpeta = TARGET/"10g"/os.environ["OLA10_CLUSTER_ID"]
     saldo_anterior(carpeta)
     exigir(not (carpeta/"segunda").exists(), "Ya hay otra corrida")
-    with MongoClient("mongodb+srv://"+host, username="ola10_setup", password=os.environ.pop("TF_VAR_setup_password"),
+    with MongoClient("mongodb+srv://"+host, username="bigfito", password=os.environ.pop("TF_VAR_setup_password"),
                      authSource="admin", serverSelectionTimeoutMS=20000, timeoutMS=40000) as cliente:
         reponer(cliente.wellmart)

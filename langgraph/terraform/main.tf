@@ -66,7 +66,7 @@ data "mongodbatlas_project" "ola10" {
 
 resource "mongodbatlas_advanced_cluster" "ola10" {
   project_id                     = data.mongodbatlas_project.ola10.id
-  name                           = "bigcluster-langgraph"
+  name                           = "cluster-gcp-mx"
   cluster_type                   = "REPLICASET"
   mongo_db_major_version         = "8.0"
   backup_enabled                 = false

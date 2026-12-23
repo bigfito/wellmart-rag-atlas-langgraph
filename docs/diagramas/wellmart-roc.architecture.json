@@ -784,7 +784,7 @@
       "dot": "emerald",
       "title": "Atlas · perfil predeterminado",
       "items": [
-        "El M10 aloja las seis colecciones de wellmart. USUARIO autentica al operador antes de la consulta.",
+        "El M10 aloja las seis colecciones de wellmart. usuario autentica al operador antes de la consulta.",
         "En faq y policy, autoEmbed usa voyage-4 al indexar content y al consultar con texto.",
         "Los títulos y las memorias conservan vectores locales de 1024 dimensiones."
       ]

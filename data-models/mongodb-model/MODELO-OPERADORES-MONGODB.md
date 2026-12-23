@@ -1,6 +1,6 @@
 # Modelo de datos de MongoDB — operadores de Wellmart ROC
 
-Base `wellmart`. Una colección: `USUARIO`, con los operadores que inician sesión (RF-29 y
+Base `wellmart`. Una colección: `usuario`, con los operadores que inician sesión (RF-29 y
 RF-38).
 
 La base de conocimiento está en [MODELO-DATOS-MONGODB.md](MODELO-DATOS-MONGODB.md) y la
@@ -9,7 +9,7 @@ memoria, en [MODELO-MEMORIA-MONGODB.md](MODELO-MEMORIA-MONGODB.md).
 Son los usuarios **de la aplicación**. Los usuarios **de MongoDB** (`wellmart_app` y los
 demás) no están aquí: los crea [07-usuarios-y-roles.js](07-usuarios-y-roles.js).
 
-## Colección `USUARIO`
+## Colección `usuario`
 
 Un documento por operador.
 
@@ -51,17 +51,17 @@ sus conversaciones siguen hasta que caducan.
 
 | Colección | Índice | Para qué |
 |---|---|---|
-| `USUARIO` | `usuario_username`: `username`, único | Encontrar al operador al entrar e impedir dos con el mismo nombre de usuario |
+| `usuario` | `usuario_username`: `username`, único | Encontrar al operador al entrar e impedir dos con el mismo nombre de usuario |
 
 ## Quién puede hacer qué
 
-| Usuario de MongoDB | En `USUARIO` puede | Para qué |
+| Usuario de MongoDB | En `usuario` puede | Para qué |
 |---|---|---|
 | `wellmart_app` | Leer | Comprobar la contraseña al entrar |
 | `wellmart_alta` | Leer, agregar y modificar | El alta de operadores (perfil `seed`) |
 | Un administrador | Todo | Crear la colección y borrar operadores |
 
-La aplicación habitual solo lee `USUARIO`. El alta utiliza `wellmart_alta` en un proceso separado. En Atlas se combina `atlas,seed` con `MONGODB_ATLAS_ALTA_URI`. En Community se usa `local,seed` con `MONGODB_ALTA_URI`. Nunca suministres la credencial de alta de Atlas al proceso habitual. Consulta la [configuración por perfil](../../migration/8G-CONFIGURACION.md#perfiles-de-ejecución).
+La aplicación habitual solo lee `usuario`. El alta utiliza `wellmart_alta` en un proceso separado. En Atlas se combina `atlas,seed` con `MONGODB_ATLAS_ALTA_URI`. En Community se usa `local,seed` con `MONGODB_ALTA_URI`. Nunca suministres la credencial de alta de Atlas al proceso habitual. Consulta la [configuración por perfil](../../migration/8G-CONFIGURACION.md#perfiles-de-ejecución).
 
 ## Scripts
 
@@ -71,7 +71,7 @@ designa una base desechable y exclusiva (por omisión `wellmart_prueba`) y usar 
 | Archivo | Qué hace |
 |---|---|
 | [08-operadores-coleccion-e-indices.js](08-operadores-coleccion-e-indices.js) | Crea la colección con su validador y su índice. Se puede repetir: no borra documentos. No da de alta a nadie |
-| [07-usuarios-y-roles.js](07-usuarios-y-roles.js) | Da a `wellmart_app` la lectura de `USUARIO` y crea `wellmart_alta` |
+| [07-usuarios-y-roles.js](07-usuarios-y-roles.js) | Da a `wellmart_app` la lectura de `usuario` y crea `wellmart_alta` |
 | [09-prueba-operadores.js](09-prueba-operadores.js) | Prueba la colección en la base desechable `wellmart_prueba` y la borra |
 
 ```text
@@ -85,10 +85,10 @@ Comprobado en MongoDB Community 9.0.8, en un contenedor aparte y vacío:
 
 - `08` se ejecuta dos veces sin error y no borra operadores.
 - `09` pasa sus 20 comprobaciones con el usuario `wellmart_pruebas`.
-- `wellmart_app` lee `USUARIO`, pero no puede agregar, modificar ni borrar.
+- `wellmart_app` lee `usuario`, pero no puede agregar, modificar ni borrar.
 - `wellmart_alta` lee, agrega y modifica. No puede borrar ni leer otras colecciones.
 
-En la instalación inicial, `08` y `07` dejaron `USUARIO` vacía. El contenido depende de las
+En la instalación inicial, `08` y `07` dejaron `usuario` vacía. El contenido depende de las
 altas posteriores. El script `09` valida la forma de los hashes con datos simulados.
 [OperadoresYAltaTests](../../src/test/java/cloud/bigfito/rag/service/acceso/OperadoresYAltaTests.java)
 comprueba por separado la codificación BCrypt con contraseñas generadas durante la prueba.

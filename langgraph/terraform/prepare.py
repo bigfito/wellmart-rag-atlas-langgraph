@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from migration.verificacion_posterior import verificar_indices
 
-TARGET = 'bigcluster-langgraph'
+TARGET = 'cluster-gcp-mx'
 ATLAS_MODES = ('--prepare-empty-atlas', '--inventario', '--verificar', '--rf33', '--autoembed')
 PUBLIC_ENV = {k: os.environ[k] for k in (
     'PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'APPDATA', 'LOCALAPPDATA',
@@ -304,7 +304,7 @@ def _destination(rf33):
     require(config['name']==TARGET and config['project_id']==os.environ['OLA10_PROJECT_ID']
             and config['cluster_id']==os.environ['OLA10_CLUSTER_ID']
             and host==os.environ.get('OLA10_HOST','')
-            and re.fullmatch(r'bigcluster-langgraph\.[a-z0-9]+\.mongodb\.net',host),
+            and re.fullmatch(r'cluster-gcp-mx\.[a-z0-9]+\.mongodb\.net',host),
             'El destino no está autorizado')
     if rf33:
         # Solo el vínculo y el estado locales. No llamar a la API de administración.
@@ -322,7 +322,7 @@ def _destination(rf33):
 
 
 def _rf33_counts(db):
-    names = ('faq', 'policy', 'USUARIO', 'customer_memory', 'agent_execution', 'session_event', 'session')
+    names = ('faq', 'policy', 'usuario', 'customer_memory', 'agent_execution', 'session_event', 'session')
     require(set(db.list_collection_names()) == set(names), 'RF-33: inventario inesperado')
     counts = {name: db[name].count_documents({}, hint='_id_', maxTimeMS=30000) for name in names}
     counts['active'] = db['agent_execution'].count_documents({'active': True}, maxTimeMS=30000)
@@ -340,7 +340,7 @@ def provision():
     docs = corpus() if mode == '--prepare-empty-atlas' else None
     url = 'mongodb+srv://'+config['host']
     with MongoClient(
-            url, username='ola10_setup',
+            url, username='bigfito',
             password=password, authSource='admin',
             # También limitar una lectura de metadatos cuando el servidor ya está seleccionado.
             serverSelectionTimeoutMS=15000,timeoutMS=45000) as dst:

@@ -21,7 +21,7 @@ class ConfiguracionLocal(TestCase):
         self.ruta = Mock()
         self.ruta.read_text.return_value = (
             "SPRING_PROFILES_ACTIVE=atlas,ola10\nWELLMART_ORQUESTACION_MOTOR=langgraph\n"
-            "WELLMART_ATLAS_HOST=bigcluster-langgraph.example.mongodb.net\n"
+            "WELLMART_ATLAS_HOST=cluster-gcp-mx.example.mongodb.net\n"
             "MONGODB_ATLAS_USERNAME=wellmart_app\n"
             "MONGODB_ATLAS_PASSWORD=ejemplo%40%2B%25\n"
             "ANTHROPIC_API_KEY=prueba\nMONGODB_ATLAS_SETUP_PASSWORD=solo-prueba\n"

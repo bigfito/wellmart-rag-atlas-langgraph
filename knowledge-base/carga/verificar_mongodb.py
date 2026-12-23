@@ -385,9 +385,9 @@ def main() -> int:
     indices = estado1["indices"]
     nombres_esperados = {
         ("faq", "faq_vector_index", "vectorSearch"),
-        ("faq", "faq_text_index", "search"),
+        ("faq", "faq_search_index", "search"),
         ("policy", "policy_vector_index", "vectorSearch"),
-        ("policy", "policy_text_index", "search"),
+        ("policy", "policy_search_index", "search"),
     }
     encontrados_listos = {
         (i["collection"], i["name"], i["type"])

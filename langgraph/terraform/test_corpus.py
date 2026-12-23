@@ -51,7 +51,7 @@ class CorpusTest(TestCase):
 
     def test_fallo_antes_de_conectar(self):
         dst = dict(project_id="p", cluster_id="c", name=prepare.TARGET,
-                   host="bigcluster-langgraph.ensayo.mongodb.net")
+                   host="cluster-gcp-mx.ensayo.mongodb.net")
         env = dict(OLA10_PROJECT_ID="p", OLA10_CLUSTER_ID="c", OLA10_HOST=dst["host"],
                    TF_VAR_setup_password="")
         with patch.dict(os.environ, env, clear=True), patch.object(sys,"argv",["prepare.py","--prepare-empty-atlas"]), \

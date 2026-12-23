@@ -8,7 +8,7 @@ import secrets
 import time
 
 import clone as c
-from propio import DATA, IMAGE, firma, validar
+from propio import DATA, IMAGE, PROJECT, firma, validar
 
 CARPETA = c.ROOT / 'data' / 'backups'
 
@@ -69,7 +69,7 @@ def restaurar(ruta):
     # Reservar el directorio de esta versión de manera exclusiva, sin reutilizar datos.
     (DATA/'18').mkdir()
     cid = c.docker('run','--rm','-d','--network','none','--pull','never',
-                   '--name','wellmart-roc-atlas-restaurar-'+etiqueta,
+                   '--name',f'{PROJECT}-restaurar-{etiqueta}',
                    '--mount',f'type=bind,source={DATA},target=/var/lib/postgresql','-e','POSTGRES_DB='+c.DB,
                    '-e','POSTGRES_USER='+c.OWNER,'--entrypoint','/bin/sh',IMAGE,'-ec',
                    'export POSTGRES_PASSWORD="$(openssl rand -hex 32)"; exec docker-entrypoint.sh postgres'

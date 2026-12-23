@@ -19,7 +19,7 @@ BINDING = HERE / ".ola10-destino.json"
 ADDRESS = "mongodbatlas_advanced_cluster.ola10"
 TAG = "wellmart_ensayo"
 PROJECT = "02-PRJ-SA-LANGGRAPH"
-CLUSTER = "bigcluster-langgraph"
+CLUSTER = "cluster-gcp-mx"
 RESOURCES = {
     "mongodbatlas_advanced_cluster.ola10",
     "mongodbatlas_project_ip_access_list.cliente",
@@ -204,7 +204,7 @@ def local_resources():
         attrs = r['instances'][0]['attributes']
         require(attrs.get('project_id')==PROJECT_ID, 'WRONG_PROJECT')
         if r['type']=='mongodbatlas_database_user':
-            username = 'wellmart_app' if r['name']=='app' else 'ola10_setup'
+            username = 'wellmart_app' if r['name']=='app' else 'bigfito'
             require(attrs.get('username')==username and len(attrs.get('scopes',[]))==1
                     and attrs['scopes'][0].get('name')==CLUSTER
                     and attrs['scopes'][0].get('type')=='CLUSTER', 'WRONG_USER')
@@ -512,7 +512,7 @@ def destination(env):
     require(binding and binding.get('cluster_id') and
             all(binding[key]==config[key] for key in ('project_id','name','cluster_id','ensayo')) and
             config['project_id']==os.environ['TF_VAR_project_id'] and
-            re.fullmatch(r"bigcluster-langgraph\.[a-z0-9]+\.mongodb\.net",config['host']),
+            re.fullmatch(r"cluster-gcp-mx\.[a-z0-9]+\.mongodb\.net",config['host']),
             'WRONG_TARGET')
     check_stored(binding,local_resources().get(ADDRESS,{}))
     return config

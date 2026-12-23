@@ -172,8 +172,8 @@ const faqsVigentes = prueba.faq.countDocuments({ "metadata.status": "activo" });
 const seccionesVigentes = prueba.policy.countDocuments({ "metadata.status": "active" });
 const indicesAlDia = esperar(
   () =>
-    cuentaTexto("faq", "faq_text_index", "activo") === faqsVigentes &&
-    cuentaTexto("policy", "policy_text_index", "active") === seccionesVigentes &&
+    cuentaTexto("faq", "faq_search_index", "activo") === faqsVigentes &&
+    cuentaTexto("policy", "policy_search_index", "active") === seccionesVigentes &&
     cuentaVector("faq", "faq_vector_index", "faq_embedding", "activo") === faqsVigentes &&
     cuentaVector("policy", "policy_vector_index", "policy_embedding", "active") === seccionesVigentes,
   120

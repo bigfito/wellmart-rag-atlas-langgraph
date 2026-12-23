@@ -257,7 +257,7 @@ class MemoriaClienteRepositoryIT {
     private List<String> buscarSinFiltroDeVigencia(List<Double> pregunta) {
         List<String> ids = new ArrayList<>();
         mongoTemplate.getCollection(MongoMemoriaClienteRepository.COLECCION).aggregate(List.of(
-                new Document("$vectorSearch", new Document("index", "memory_vector_index")
+                new Document("$vectorSearch", new Document("index", "memory_autoembed_index")
                         .append("path", "memory_embedding")
                         .append("queryVector", pregunta)
                         .append("exact", true)

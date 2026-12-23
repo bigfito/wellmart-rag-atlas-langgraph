@@ -21,13 +21,13 @@ const CONFIG = {
     vigente: "activo",
     idCampo: "metadata.faq_id",
     vector: { indice: "faq_vector_index", ruta: "faq_embedding" },
-    texto: { indice: "faq_text_index", rutas: ["content", "metadata.keywords", "metadata.conditions"] },
+    texto: { indice: "faq_search_index", rutas: ["content", "metadata.keywords", "metadata.conditions"] },
   },
   policy: {
     vigente: "active",
     idCampo: "metadata.policy_id",
     vector: { indice: "policy_vector_index", ruta: "policy_embedding" },
-    texto: { indice: "policy_text_index", rutas: ["content"] },
+    texto: { indice: "policy_search_index", rutas: ["content"] },
   },
 };
 

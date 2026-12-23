@@ -337,11 +337,11 @@ class EntryTest(TestCase):
         self.db = Database()
         for name, row in prepare._removal_fixture(Int64(7)).items():
             self.db.rows[name][row['_id']] = row
-        for name in ('USUARIO', 'faq', 'policy'):
+        for name in ('usuario', 'faq', 'policy'):
             self.db.rows[name] = {'previo': {'_id': 'previo'}}
         self.before = deepcopy(self.db.rows)
         self.config = dict(project_id=op.PROJECT_ID, name=op.CLUSTER, cluster_id='a'*24,
-                           host='bigcluster-langgraph.prueba.mongodb.net', ensayo='ola10-'+'1'*20)
+                           host='cluster-gcp-mx.prueba.mongodb.net', ensayo='ola10-'+'1'*20)
         self.env = dict(OLA10_PROJECT_ID=op.PROJECT_ID, OLA10_CLUSTER_ID=self.config['cluster_id'],
                         OLA10_HOST=self.config['host'], TF_VAR_setup_password='simulado')
         self.enterContext(patch.object(prepare, 'os', SimpleNamespace(environ=self.env)))
@@ -374,7 +374,7 @@ class EntryTest(TestCase):
 
     def test_solo_rf33_sobre_datos_previos_y_salida_agregada(self):
         prepare.main()
-        self.client.assert_called_once_with('mongodb+srv://'+self.config['host'], username='ola10_setup',
+        self.client.assert_called_once_with('mongodb+srv://'+self.config['host'], username='bigfito',
                                             password='simulado', authSource='admin',
                                             serverSelectionTimeoutMS=15000, timeoutMS=45000)
         self.assertNotIn('TF_VAR_setup_password', self.env)
@@ -428,12 +428,12 @@ class EntryTest(TestCase):
 
         def concurrent(db):
             removal(db)
-            db.rows['USUARIO']['nuevo'] = {'_id': 'nuevo'}
+            db.rows['usuario']['nuevo'] = {'_id': 'nuevo'}
 
         with patch.object(prepare, 'customer_removal', concurrent):
             with self.assertRaisesRegex(ValueError, 'inventario'):
                 prepare.provision()
-        self.assertIn('nuevo', self.db.rows['USUARIO'])
+        self.assertIn('nuevo', self.db.rows['usuario'])
         self.assertEqual(self.stdout.getvalue(), '')
 
     def test_cambio_de_vinculo_posterior_invalida_el_resultado(self):

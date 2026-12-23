@@ -68,7 +68,7 @@ Reglas que se derivan:
 
 ### Evolución y regeneración de vectores
 
-Los validadores son cerrados. Los índices de conocimiento en Atlas fijan el modelo sobre `content`. Si se cambia ese modelo, hay que reindexar y comprobar la recuperación antes de aceptar consultas. Lo mismo vale para `session_vector_index` y `memory_vector_index`, que en Atlas fijan el modelo sobre `metadata.title` y `content`.
+Los validadores son cerrados. Los índices de conocimiento en Atlas fijan el modelo sobre `content`. Si se cambia ese modelo, hay que reindexar y comprobar la recuperación antes de aceptar consultas. Lo mismo vale para `session_autoembed_index` y `memory_autoembed_index`, que en Atlas fijan el modelo sobre `metadata.title` y `content`.
 
 Los pasos siguientes son solo del perfil `local`. Para cambiar el modelo local, su cuantización, prefijo o dimensión, trabajar primero sobre un laboratorio aislado y regenerar los campos afectados.
 
@@ -295,8 +295,8 @@ Los crea [01-colecciones-e-indices.js](01-colecciones-e-indices.js).
 
 | Índice | Campos de texto | Campos exactos |
 |---|---|---|
-| `faq_text_index` | `content`, `keywords`, `conditions` | `faq_id`, `status`, `category`, `product_name` |
-| `policy_text_index` | `content` | `policy_id`, `section_number` (número), `status`, `category`, `product_category`, `channel`, `purchase_origin` |
+| `faq_search_index` | `content`, `keywords`, `conditions` | `faq_id`, `status`, `category`, `product_name` |
+| `policy_search_index` | `content` | `policy_id`, `section_number` (número), `status`, `category`, `product_category`, `channel`, `purchase_origin` |
 
 El analizador en español hace que "devoluciones" encuentre "devolución". Los campos exactos
 sirven para filtrar y para encontrar un documento por su identificador completo.

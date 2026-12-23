@@ -75,7 +75,7 @@ bitácora.
 | `expires_at` | fecha y hora | sí | 30 días después del último mensaje; se mueve en cada turno |
 | `event_version` | entero largo | sí | Sube en cada escritura a la bitácora |
 | `last_seq` | entero largo | sí | Último número de orden entregado a un evento |
-| `metadata.principal_name` | texto | sí | Operador dueño de la conversación: el `username` de `USUARIO` |
+| `metadata.principal_name` | texto | sí | Operador dueño de la conversación: el `username` de `usuario` |
 | `metadata.customer_id` | entero largo | no | `cliente_id` de PostgreSQL, mayor que cero. Se omite en una consulta general. En Java es siempre `Long`: el validador rechaza un entero de 32 bits |
 | `metadata.title` | texto | no | El inicio de la primera pregunta. Se pone una sola vez, con `ponerTitulo` |
 | `title_embedding` | arreglo de 1024 números | no | Solo en el perfil `local`: vector del título con `voyage-4-nano`, calculado como documento (RF-34) y guardado junto con el título. En Atlas la aplicación no lo escribe: el índice vectoriza `metadata.title` con `autoEmbed` |
@@ -495,14 +495,14 @@ Los crea [04-memoria-colecciones-e-indices.js](04-memoria-colecciones-e-indices.
 | `session` | `session_cliente`: `customer_id` + `created_at` | Conversaciones de un cliente; solo indexa las que tienen cliente |
 | `session` | `session_operador`: `principal_name` + `created_at` | Conversaciones de un operador |
 | `session` | `session_text_index`: de texto, español, sobre `title`; filtros `customer_id` y `expires_at` | Buscar en el historial por palabras del título |
-| `session` | `session_vector_index`: vectorial; en Atlas, `autoEmbed` con `voyage-4` sobre `metadata.title`; en `local`, `title_embedding` de 1024 con coseno. Filtros `customer_id` y `expires_at` | Buscar en el historial por el sentido del título |
+| `session` | `session_autoembed_index`: vectorial; en Atlas, `autoEmbed` con `voyage-4` sobre `metadata.title`; en `local`, `title_embedding` de 1024 con coseno. Filtros `customer_id` y `expires_at` | Buscar en el historial por el sentido del título |
 | `session_event` | `evento_orden`: `session_id` + `seq`, único | Leer la bitácora en orden e impedir dos eventos con el mismo orden |
 | `session_event` | `evento_caducidad`, TTL sobre `expires_at` | Borrar eventos vencidos por su propio índice |
 | `session_event` | `evento_compactacion`: `session_id` + `seq`, solo eventos `COMPACTION` | Encontrar la compactación más reciente, de donde parte la vista activa |
 | `customer_memory` | `memoria_caducidad`, TTL sobre `metadata.expires_at` | Borrar la memoria sin uso |
 | `customer_memory` | `memoria_dato_unico`: `customer_id` + `key`, único, solo en `fact` | Un dato por cliente y clave |
 | `customer_memory` | `memoria_cliente`: `customer_id` + `kind` + `approved_at` | Listar y borrar las memorias de un cliente |
-| `customer_memory` | `memory_vector_index`: vectorial; en Atlas, `autoEmbed` con `voyage-4` sobre `content`; en `local`, `memory_embedding` de 1024 con coseno. Filtros `customer_id`, `kind` y `expires_at` | Recuperar memorias vigentes del cliente por significado |
+| `customer_memory` | `memory_autoembed_index`: vectorial; en Atlas, `autoEmbed` con `voyage-4` sobre `content`; en `local`, `memory_embedding` de 1024 con coseno. Filtros `customer_id`, `kind` y `expires_at` | Recuperar memorias vigentes del cliente por significado |
 
 Las tres colecciones del modelo base tienen un validador `$jsonSchema` en modo estricto. Entre otras cosas,
 rechaza una conversación sin operador, una memoria sin operador que la apruebe, un dato sin
@@ -522,7 +522,7 @@ Usar el rol restringido `wellmart_pruebas` y evitar ejecuciones concurrentes.
 | [05-consultas-memoria.js](05-consultas-memoria.js) | Define las operaciones de memoria como funciones. No ejecuta nada. Las funciones que escriben o buscan vectores corresponden al laboratorio local |
 | [06-prueba-memoria.js](06-prueba-memoria.js) | Prueba la memoria y el borrado en la base desechable. Usa ejecuciones sintéticas vinculadas a dos clientes para comprobar aborto, aislamiento y repetición |
 | [07-usuarios-y-roles.js](07-usuarios-y-roles.js) | Crea el usuario de la aplicación (`wellmart_app`), el de las pruebas (`wellmart_pruebas`) y el del alta de operadores (`wellmart_alta`), con privilegios mínimos |
-| [modelo-memoria.html](modelo-memoria.html) | Diagrama interactivo de las tres colecciones y de `USUARIO`. [Fuente editable](../../docs/diagramas/modelo-memoria.erd.json) |
+| [modelo-memoria.html](modelo-memoria.html) | Diagrama interactivo de las tres colecciones y de `usuario`. [Fuente editable](../../docs/diagramas/modelo-memoria.erd.json) |
 
 ```text
 mongosh "<uri>" 04-memoria-colecciones-e-indices.js

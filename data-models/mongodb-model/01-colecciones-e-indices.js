@@ -241,7 +241,7 @@ const colecciones = [
     ],
     busqueda: [
       { name: "faq_vector_index", type: "vectorSearch", definition: vectorFaq },
-      { name: "faq_text_index", type: "search", definition: textoFaq },
+      { name: "faq_search_index", type: "search", definition: textoFaq },
     ],
   },
   {
@@ -252,7 +252,7 @@ const colecciones = [
     ],
     busqueda: [
       { name: "policy_vector_index", type: "vectorSearch", definition: vectorPolicy },
-      { name: "policy_text_index", type: "search", definition: textoPolicy },
+      { name: "policy_search_index", type: "search", definition: textoPolicy },
     ],
   },
 ];

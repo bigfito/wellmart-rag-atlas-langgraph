@@ -236,7 +236,7 @@ class DestinoTest(unittest.TestCase):
                     'mongodbatlas_custom_db_role.app':dict(base,role_name='ola10_copiloto'),
                     'mongodbatlas_project_ip_access_list.cliente':dict(base,comment='Wellmart ROC 10B'),
                     'mongodbatlas_database_user.app':dict(base,username='wellmart_app',scopes=scope),
-                    'mongodbatlas_database_user.preparacion':dict(base,username='ola10_setup',scopes=scope),
+                    'mongodbatlas_database_user.preparacion':dict(base,username='bigfito',scopes=scope),
                 })
             return SimpleNamespace(returncode=0)
         self.tf.side_effect=simular

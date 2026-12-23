@@ -19,7 +19,7 @@
 > [!IMPORTANT]
 > **Demo actual con LangGraph y M20**. Usa la [guía de arranque y recuperación](langgraph/DEMO-LOCAL.md).
 > El Compose de la raíz administra únicamente PostgreSQL 18 y fechas
-> de `wellmart-roc-atlas`. El laboratorio con MongoDB Community y las instrucciones
+> de `wellmart-rag-atlas-langgraph`. El laboratorio con MongoDB Community y las instrucciones
 > de carga manual de PostgreSQL en este documento son históricos.
 
 **Wellmart ROC** (*Retail Operations Copilot*) es un copiloto de IA para los operadores de
@@ -458,7 +458,7 @@ modelo, precios y fecha de consulta están en `src/test/resources/evaluacion/con
 
 ## 🔌 Servicios y conexiones
 
-El Compose de la raíz solo ejecuta dos servicios del proyecto `wellmart-roc-atlas`.
+El Compose de la raíz solo ejecuta dos servicios del proyecto `wellmart-rag-atlas-langgraph`.
 PostgreSQL 18 monta `./data/postgres:/var/lib/postgresql`. Su directorio
 `PGDATA=/var/lib/postgresql/18/docker` corresponde a `data/postgres/18/docker` en el equipo.
 
@@ -517,8 +517,8 @@ títulos y las preferencias aprobadas sin calcular vectores locales.
 |---|---|---|
 | `faq` | `content` | `faq_vector_index` |
 | `policy` | `content` | `policy_vector_index` |
-| `session` | `metadata.title` | `session_vector_index` |
-| `customer_memory` | `content` | `memory_vector_index` |
+| `session` | `metadata.title` | `session_autoembed_index` |
+| `customer_memory` | `content` | `memory_autoembed_index` |
 
 Consulta la [migración y la prueba en el M20](langgraph/DEMO-LOCAL.md#embeddings-automáticos-en-atlas).
 
@@ -608,7 +608,7 @@ se prepara en el Atlas aislado para ambos motores.
 | 💬 | `session` | Una conversación | Recordar la conversación en curso |
 | 🧾 | `session_event` | Un mensaje, respuesta o resultado de herramienta | La bitácora de la conversación |
 | 🧠 | `customer_memory` | Algo que se recuerda de un cliente | Conservar datos útiles entre conversaciones |
-| 🔐 | `USUARIO` | Un operador | Iniciar sesión |
+| 🔐 | `usuario` | Un operador | Iniciar sesión |
 | 🔀 | `agent_execution` (ola 10) | La reserva y el estado de un turno | Evitar dobles envíos, conciliar interrupciones y recuperar el desenlace |
 
 ### 📚 Base de conocimiento
@@ -653,7 +653,7 @@ El detalle está en
 
 ### 🔐 Operadores
 
-La colección `USUARIO` guarda el nombre de usuario de cada operador, el hash BCrypt de su
+La colección `usuario` guarda el nombre de usuario de cada operador, el hash BCrypt de su
 contraseña y el nombre que se muestra en pantalla. La contraseña nunca se guarda, y la
 aplicación solo puede leer esta colección.
 
@@ -1143,9 +1143,9 @@ de datos.
 Todas las pantallas y rutas de la aplicación, salvo `/login` y los recursos estáticos
 (`/css/**`, `/js/**` y `/assets/**`), exigen una sesión activa de operador:
 
-- 👤 **Autenticación sobre `USUARIO`.** La pantalla `/login` valida credenciales con Spring
+- 👤 **Autenticación sobre `usuario`.** La pantalla `/login` valida credenciales con Spring
   Security (formulario y BCrypt con costo 12). El usuario `wellmart_app` tiene permiso
-  de lectura sobre la colección `USUARIO`. El servidor quita espacios al inicio y al final
+  de lectura sobre la colección `usuario`. El servidor quita espacios al inicio y al final
   del nombre y lo convierte a minúsculas. La barra superior muestra el `displayName`
   del operador, la navegación de las cinco áreas y el cierre de sesión (`POST /logout` con CSRF).
 - 🍪 **Sesión y bloqueo temporal.** Al iniciar sesión rota el identificador `JSESSIONID`
@@ -1190,7 +1190,7 @@ Para dar de alta o actualizar operadores de ejemplo en el **laboratorio local**,
    ```
 
 > [!NOTE]
-> El perfil completo de integración crea operadores propios en `USUARIO` y comprueba
+> El perfil completo de integración crea operadores propios en `usuario` y comprueba
 > que se conserven las credenciales de los operadores de demostración. Los registros
 > de prueba permanecen en la base porque `wellmart_alta` carece de permisos de borrado.
 

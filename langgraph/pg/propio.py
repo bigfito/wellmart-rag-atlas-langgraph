@@ -6,7 +6,7 @@ import stat
 
 import clone as c
 
-PROJECT = 'wellmart-roc-atlas'
+PROJECT = 'wellmart-rag-atlas-langgraph'
 DATA = c.ROOT / 'data' / 'postgres'
 SOCKET = PROJECT + '_socket'
 IMAGE = 'postgres:18.7'

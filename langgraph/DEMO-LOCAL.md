@@ -1,7 +1,7 @@
 # Demostración local de Wellmart con LangGraph
 
 Esta guía sirve para volver a abrir la demo en el equipo ya preparado. El clúster
-`bigcluster-langgraph` del proyecto `02-PRJ-SA-LANGGRAPH` permanece encendido
+`cluster-gcp-mx` del proyecto `02-PRJ-SA-LANGGRAPH` permanece encendido
 al cerrar la aplicación.
 
 ## Requisitos y preparación única
@@ -45,7 +45,7 @@ cuenta de servicio de Atlas. Solo con `-LimiteRF41` pide también una clave de
 Anthropic. Mantén la ventana abierta y ciérrala con **Ctrl+C** ([sesion.ps1](terraform/sesion.ps1)).
 
 Cada sesión genera contraseñas temporales nuevas para `wellmart_app` y
-`ola10_setup`. Terraform las aplica mediante `password_wo_version`, ligado a la
+`bigfito`. Terraform las aplica mediante `password_wo_version`, ligado a la
 época de la sesión ([usuarios.tf](terraform/usuarios.tf)). El supervisor usa las
 contraseñas de la sesión abierta ([demo_local.py](demo_local.py)). Si Atlas
 conserva las de una sesión anterior, la autenticación falla.
@@ -74,7 +74,7 @@ Docker Desktop, Ubuntu WSL2, clases compiladas y el operador existente
 | `MONGODB_ATLAS_PASSWORD` | Contraseña de base de datos de `wellmart_app` en el M20. Obligatoria para iniciar. |
 | `ANTHROPIC_API_KEY` | Clave de Anthropic para iniciar el servicio de chat. |
 | `WELLMART_DEMO_PASSWORD` | Opcional. Si se deja vacía, se pide por consola para verificar el login. |
-| `MONGODB_ATLAS_SETUP_PASSWORD` | Solo para los recorridos E2E. Contraseña de base de datos de `ola10_setup`. Déjala vacía fuera de las pruebas. |
+| `MONGODB_ATLAS_SETUP_PASSWORD` | Solo para los recorridos E2E. Contraseña de base de datos de `bigfito`. Déjala vacía fuera de las pruebas. |
 
 Usa una línea por variable, sin comillas. El supervisor `--env` acepta las
 contraseñas de base de datos literales o codificadas para URI. Para incluir
@@ -160,7 +160,7 @@ protección en el estado o en Atlas. No admite cambios arbitrarios del clúster.
 
 ## Servicios propios
 
-El proyecto Compose `wellmart-roc-atlas` tiene sus propios contenedores y red.
+El proyecto Compose `wellmart-rag-atlas-langgraph` tiene sus propios contenedores y red.
 El supervisor no consulta ni administra `mongodb-search`. MongoDB sigue en Atlas.
 PostgreSQL 18 guarda la base `wellmart_ola10` en el montaje de directorio
 `./data/postgres:/var/lib/postgresql`. El contenedor usa

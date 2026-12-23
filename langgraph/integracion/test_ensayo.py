@@ -35,8 +35,8 @@ class SupervisorTest(TestCase):
         self.assertFalse(comprobar(db)['diferencias'])
 
     def test_destino_exacto(self):
-        cfg=dict(project_id="6b20c24a75683a4de610899e",cluster_id="a"*24,name="bigcluster-langgraph",
-                 host="bigcluster-langgraph.abc123.mongodb.net")
+        cfg=dict(project_id="6b20c24a75683a4de610899e",cluster_id="a"*24,name="cluster-gcp-mx",
+                 host="cluster-gcp-mx.abc123.mongodb.net")
         with patch.dict(os.environ,{"OLA10_HOST":cfg["host"],"OLA10_PROJECT_ID":cfg["project_id"],
                                     "OLA10_CLUSTER_ID":cfg["cluster_id"]}), \
              patch.object(ensayo.subprocess,"check_output") as proc:
@@ -82,16 +82,16 @@ class SupervisorTest(TestCase):
 
     def test_operador_temporal_se_retira_incluso_si_falla_la_prueba(self):
         db=Mock()
-        db.USUARIO.delete_one.return_value.deleted_count=1
+        db.usuario.delete_one.return_value.deleted_count=1
         with patch.object(ensayo,"marca"), self.assertRaises(ArithmeticError):
             with ensayo.acceso(db) as (nombre,pwd):
-                documento=db.USUARIO.insert_one.call_args.args[0]
+                documento=db.usuario.insert_one.call_args.args[0]
                 self.assertEqual(set(documento),{"_id","username","displayName","passwordHash"})
                 self.assertIsInstance(documento["_id"],ensayo.ObjectId)
                 self.assertEqual(nombre,documento["username"])
                 self.assertNotIn(pwd,str(documento))
                 raise ArithmeticError()
-        db.USUARIO.delete_one.assert_called_once_with(documento)
+        db.usuario.delete_one.assert_called_once_with(documento)
 
     def test_alta_incierta_solo_retira_el_documento_del_ensayo(self):
         for aplicada in (True, False):
@@ -110,29 +110,29 @@ class SupervisorTest(TestCase):
                         return SimpleNamespace(deleted_count=1)
                 return SimpleNamespace(deleted_count=0)
 
-            db.USUARIO.insert_one.side_effect=insertar
-            db.USUARIO.delete_one.side_effect=borrar
-            db.USUARIO.count_documents.side_effect=lambda f: sum(
+            db.usuario.insert_one.side_effect=insertar
+            db.usuario.delete_one.side_effect=borrar
+            db.usuario.count_documents.side_effect=lambda f: sum(
                 all(doc[k] == v for k,v in f.items()) for doc in registros)
             with self.subTest(aplicada=aplicada), patch.object(ensayo,"marca"), \
                  self.assertRaisesRegex(TimeoutError,"Alta sin respuesta"):
                 with ensayo.acceso(db):
                     self.fail("No debe entregar credenciales sin confirmación")
-            alta=db.USUARIO.insert_one.call_args.args[0]
+            alta=db.usuario.insert_one.call_args.args[0]
             self.assertEqual(len(registros),1)
             self.assertNotEqual(registros[0]["_id"],alta["_id"])
-            db.USUARIO.delete_one.assert_called_once_with(alta)
+            db.usuario.delete_one.assert_called_once_with(alta)
             if not aplicada:
-                db.USUARIO.count_documents.assert_called_once_with({"_id":alta["_id"]})
+                db.usuario.count_documents.assert_called_once_with({"_id":alta["_id"]})
 
     def test_operador_modificado_no_se_borra_ni_se_confirma_su_baja(self):
         db=Mock()
-        db.USUARIO.delete_one.return_value.deleted_count=0
+        db.usuario.delete_one.return_value.deleted_count=0
         with patch.object(ensayo,"marca") as marca, self.assertRaisesRegex(RuntimeError,"Baja"):
             with ensayo.acceso(db):
-                original=db.USUARIO.insert_one.call_args.args[0]
-                db.USUARIO.count_documents.side_effect=lambda f: int(f=={"_id":original["_id"]})
-        self.assertTrue(all(c.args[0]==original for c in db.USUARIO.delete_one.call_args_list))
+                original=db.usuario.insert_one.call_args.args[0]
+                db.usuario.count_documents.side_effect=lambda f: int(f=={"_id":original["_id"]})
+        self.assertTrue(all(c.args[0]==original for c in db.usuario.delete_one.call_args_list))
         marca.assert_not_called()
 
     def test_baja_incierta_se_concilia_o_falla_sin_marcar_exito(self):
@@ -145,8 +145,8 @@ class SupervisorTest(TestCase):
             usuarios.count_documents.assert_called_once_with({"_id":doc["_id"]})
             self.assertEqual(usuarios.delete_one.call_count,1+presente)
         db=Mock()
-        db.USUARIO.delete_one.return_value.deleted_count=0
-        db.USUARIO.count_documents.return_value=1
+        db.usuario.delete_one.return_value.deleted_count=0
+        db.usuario.count_documents.return_value=1
         with patch.object(ensayo,"marca") as marca, self.assertRaisesRegex(RuntimeError,"Baja"):
             with ensayo.acceso(db):
                 pass

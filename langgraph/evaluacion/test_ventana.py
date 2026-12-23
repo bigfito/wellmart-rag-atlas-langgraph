@@ -25,7 +25,7 @@ class VentanaTests(unittest.TestCase):
         self.supervisor = MagicMock()
         self.supervisor.java_cmd.return_value = ["java", "original"]
         self.supervisor.java_env.return_value = {"POSTGRES_COPILOT_PASSWORD": "prueba"}
-        self.supervisor.destino.return_value = "bigcluster-langgraph.prueba.mongodb.net"
+        self.supervisor.destino.return_value = "cluster-gcp-mx.prueba.mongodb.net"
         self.supervisor.grafo.return_value = nullcontext(b"prueba")
         self.datos = _expediente()
         self.entorno = dict(OLA10_CLUSTER_ID=self.cluster, OLA10_RF41_USD="9.00",

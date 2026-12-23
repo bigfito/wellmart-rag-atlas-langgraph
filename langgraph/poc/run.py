@@ -22,7 +22,7 @@ def main() -> None:
         if (dst['project_id'] != os.environ['OLA10_PROJECT_ID']
                 or dst['cluster_id'] != os.environ['OLA10_CLUSTER_ID']
                 or not dst['host'] or dst['host'] != os.environ.get('OLA10_HOST','')
-                or dst['name'] != 'bigcluster-langgraph'):
+                or dst['name'] != 'cluster-gcp-mx'):
             raise RuntimeError('Destino de ensayo incorrecto')
         env.update(OLA10_HOST=dst['host'], TF_VAR_app_password=password)
         selection = ROOT/'target/ola10-bloque.txt'

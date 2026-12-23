@@ -35,7 +35,7 @@ public final class PruebaAutoEmbed {
     public static void main(String[] args) throws Exception {
         String host = System.getenv("OLA10_HOST");
         exigir("6b20c24a75683a4de610899e".equals(System.getenv("OLA10_PROJECT_ID"))
-                && host.matches("bigcluster-langgraph\\.[a-z0-9]+\\.mongodb\\.net"));
+                && host.matches("cluster-gcp-mx\\.[a-z0-9]+\\.mongodb\\.net"));
         var cred = MongoCredential.createCredential("wellmart_app", "admin",
                 System.getenv("TF_VAR_app_password").toCharArray());
         var cfg = MongoClientSettings.builder().applyConnectionString(new ConnectionString("mongodb+srv://" + host))

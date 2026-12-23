@@ -125,7 +125,7 @@ class SeguridadRf09IT {
 
     @Test
     void wellmartAppSoloRecibeUnauthorizedEnEscriturasYBorrados() {
-        for (String coleccion : List.of("faq", "policy", "USUARIO")) {
+        for (String coleccion : List.of("faq", "policy", "usuario")) {
             MongoCollection<Document> objetivo = base.getCollection(coleccion);
             Document filtro = new Document("_id", "PRUEBA-RF09-ID-INEXISTENTE");
             Document invalido = new Document("_id", "PRUEBA-RF09-ID-INEXISTENTE").append("sinPermiso", true);
@@ -145,7 +145,7 @@ class SeguridadRf09IT {
         try (MongoClient alta = MongoClients.create(mongoAltaUri)) {
             MongoDatabase baseAlta = alta.getDatabase("wellmart");
             Document filtro = new Document("_id", "PRUEBA-RF09-ID-INEXISTENTE");
-            assertThatCode(() -> baseAlta.getCollection("USUARIO")
+            assertThatCode(() -> baseAlta.getCollection("usuario")
                     .updateOne(filtro, new Document("$set", new Document("displayName", "No se escribe"))))
                     .doesNotThrowAnyException();
         }
@@ -162,7 +162,7 @@ class SeguridadRf09IT {
 
     @Test
     void wellmartAppSoloLeeUsuarios() {
-        assertThatCode(() -> base.getCollection("USUARIO").find().limit(1).first()).doesNotThrowAnyException();
+        assertThatCode(() -> base.getCollection("usuario").find().limit(1).first()).doesNotThrowAnyException();
     }
 
     @Test
@@ -176,7 +176,7 @@ class SeguridadRf09IT {
         Document texto = new Document("index", "session_text_index")
                 .append("compound", new Document("must", List.of(condicionTexto))
                         .append("filter", List.of(filtroCliente, filtroFecha)));
-        Document semantica = new Document("index", "session_vector_index")
+        Document semantica = new Document("index", "session_autoembed_index")
                 .append("path", "title_embedding")
                 .append("queryVector", VECTOR_UNITARIO)
                 .append("exact", true)

@@ -33,7 +33,7 @@ public class MongoHistorialRepository implements HistorialRepository {
 
     static final String COLECCION = "session";
     static final String INDICE_TEXTO = "session_text_index";
-    static final String INDICE_VECTOR = "session_vector_index";
+    static final String INDICE_VECTOR = "session_autoembed_index";
 
     private final MongoTemplate mongoTemplate;
 

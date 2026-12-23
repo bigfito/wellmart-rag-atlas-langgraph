@@ -20,17 +20,19 @@ from migration.verificacion_posterior import (
 
 def _indices(nombre):
     base = {"status": "READY", "queryable": True}
-    if nombre in {"USUARIO", "session_event"}:
+    if nombre in {"usuario", "session_event"}:
         return []
     campo = {"type": "autoEmbed", "path": "content", "model": "voyage-4", "modality": "text"}
     if nombre in {"customer_memory", "session"}:
         campo = {"type": "vector", "numDimensions": 1024, "similarity": "cosine",
                  "path": "memory_embedding" if nombre == "customer_memory" else "title_embedding"}
     prefijo = "memory" if nombre == "customer_memory" else nombre
-    resultado = [{**base, "name": prefijo + "_vector_index", "type": "vectorSearch",
+    sufijo_vec = "_autoembed_index" if nombre in {"customer_memory", "session"} else "_vector_index"
+    resultado = [{**base, "name": prefijo + sufijo_vec, "type": "vectorSearch",
                   "latestDefinition": {"fields": [campo, {"type": "filter", "path": "metadata.customer_id"}]}}]
     if nombre != "customer_memory":
-        resultado.append({**base, "name": prefijo + "_text_index", "type": "search"})
+        sufijo_txt = "_text_index" if nombre == "session" else "_search_index"
+        resultado.append({**base, "name": prefijo + sufijo_txt, "type": "search"})
     return resultado
 
 
@@ -90,7 +92,7 @@ class AtlasPosteriorTests(unittest.TestCase):
                 case "consultable":
                     indices[0]["queryable"] = False
                 case "operadores":
-                    atlas["USUARIO"].list_search_indexes.return_value.append(indices[0])
+                    atlas["usuario"].list_search_indexes.return_value.append(indices[0])
             with self.subTest(accion=accion), self.assertRaises(ValueError):
                 verificar_indices(atlas)
 
@@ -113,7 +115,7 @@ class AtlasPosteriorTests(unittest.TestCase):
             atlas["customer_memory"].index_information.return_value["memoria_caducidad"].update(campo)
             with self.assertRaises(ValueError):
                 verificar_indices(atlas)
-        self.atlas["USUARIO"].index_information.return_value["extra"] = {"expireAfterSeconds": 0}
+        self.atlas["usuario"].index_information.return_value["extra"] = {"expireAfterSeconds": 0}
         with self.assertRaises(ValueError):
             verificar_indices(self.atlas)
 

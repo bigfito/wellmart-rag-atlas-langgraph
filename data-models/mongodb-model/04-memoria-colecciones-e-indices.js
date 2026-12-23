@@ -277,11 +277,11 @@ function asegurarIndiceDeMemoria(coleccion, nombre, tipo, definicion) {
 }
 
 asegurarIndiceDeMemoria(baseMemoria.session, "session_text_index", "search", textoSesion);
-asegurarIndiceDeMemoria(baseMemoria.session, "session_vector_index", "vectorSearch", vectorSesion);
-asegurarIndiceDeMemoria(baseMemoria.customer_memory, "memory_vector_index", "vectorSearch", vectorMemoria);
+asegurarIndiceDeMemoria(baseMemoria.session, "session_autoembed_index", "vectorSearch", vectorSesion);
+asegurarIndiceDeMemoria(baseMemoria.customer_memory, "memory_autoembed_index", "vectorSearch", vectorMemoria);
 
 // Los índices de búsqueda se construyen en segundo plano.
-const INDICES_DE_MEMORIA = { session: ["session_text_index", "session_vector_index"], customer_memory: ["memory_vector_index"] };
+const INDICES_DE_MEMORIA = { session: ["session_text_index", "session_autoembed_index"], customer_memory: ["memory_autoembed_index"] };
 function indicesDeMemoriaListos() {
   return Object.keys(INDICES_DE_MEMORIA).every((c) => {
     const ix = baseMemoria.getCollection(c).getSearchIndexes();

@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [int]$PuertoVectores = 0,
     [string]$IndiceExtra = "",
@@ -114,7 +114,7 @@ print("FAQ=87 y policy=227.");
 Etapa -nombre "3B. MongoDB: validadores" {
     $resultado = Mongo @'
 const base = db.getSiblingDB("wellmart");
-for (const nombre of ["faq", "policy", "session", "session_event", "customer_memory", "USUARIO"]) {
+for (const nombre of ["faq", "policy", "session", "session_event", "customer_memory", "usuario"]) {
   const info = base.getCollectionInfos({ name: nombre })[0];
   if (!info || !info.options || !info.options.validator) throw new Error("Falta validador en " + nombre + ".");
 }
@@ -134,7 +134,7 @@ const normales = {
   session: ["session_caducidad", "session_cliente", "session_operador"],
   session_event: ["evento_orden", "evento_caducidad", "evento_compactacion"],
   customer_memory: ["memoria_caducidad", "memoria_dato_unico", "memoria_cliente"],
-  USUARIO: ["usuario_username"]
+  usuario: ["usuario_username"]
 };
 const faltantesNormales = [];
 Object.keys(normales).forEach(function(coleccion) {
@@ -144,10 +144,10 @@ Object.keys(normales).forEach(function(coleccion) {
   });
 });
 const busqueda = [
-  ["faq", "faq_vector_index"], ["faq", "faq_text_index"],
-  ["policy", "policy_vector_index"], ["policy", "policy_text_index"],
-  ["session", "session_text_index"], ["session", "session_vector_index"],
-  ["customer_memory", "memory_vector_index"]$extra
+  ["faq", "faq_vector_index"], ["faq", "faq_search_index"],
+  ["policy", "policy_vector_index"], ["policy", "policy_search_index"],
+  ["session", "session_text_index"], ["session", "session_autoembed_index"],
+  ["customer_memory", "memory_autoembed_index"]$extra
 ];
 const estados = busqueda.map(function(par) {
   const indice = base.getCollection(par[0]).getSearchIndexes().filter(i => i.name === par[1])[0];
@@ -212,7 +212,7 @@ Etapa -nombre "3G. MongoDB: prueba de humo 09" {
     $resultado = Nativo "Prueba 09" @("compose", "exec", "-T", "mongod", "sh", "-c", $comando)
     if ($resultado -notmatch "Todas las comprobaciones pasaron") { throw "La prueba 09 no pasó." }
     "09-prueba-operadores pasó en wellmart_prueba."
-} -correccion "Revisa el validador de USUARIO en la base desechable; no cambies la base wellmart."
+} -correccion "Revisa el validador de usuario en la base desechable; no cambies la base wellmart."
 
 Etapa -nombre "4A. PostgreSQL: esquema retail y vistas" {
     $resultado = Psql "SELECT count(*) FROM pg_views WHERE schemaname = 'retail' AND viewname IN ('v_cliente','v_orden_resumen','v_detalle_orden','v_pago','v_devolucion','v_precio_producto');"

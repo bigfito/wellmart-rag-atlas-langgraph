@@ -160,7 +160,7 @@ function esperarIndicesSincronizados(segundosMax) {
           .aggregate([
             {
               $search: {
-                index: "faq_text_index",
+                index: "faq_search_index",
                 equals: { path: "metadata.status", value: "activo" },
               },
             },
@@ -171,7 +171,7 @@ function esperarIndicesSincronizados(segundosMax) {
           .aggregate([
             {
               $search: {
-                index: "policy_text_index",
+                index: "policy_search_index",
                 equals: { path: "metadata.status", value: "active" },
               },
             },

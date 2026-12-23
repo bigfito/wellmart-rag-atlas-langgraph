@@ -20,10 +20,10 @@ _TTL = {
 }
 # Nombre del índice de texto, nombre del vectorial y ruta del vector manual de la opción B.
 _BUSQUEDA = {
-    "faq": ("faq_text_index", "faq_vector_index", None),
-    "policy": ("policy_text_index", "policy_vector_index", None),
-    "session": ("session_text_index", "session_vector_index", "title_embedding"),
-    "customer_memory": (None, "memory_vector_index", "memory_embedding"),
+    "faq": ("faq_search_index", "faq_vector_index", None),
+    "policy": ("policy_search_index", "policy_vector_index", None),
+    "session": ("session_text_index", "session_autoembed_index", "title_embedding"),
+    "customer_memory": (None, "memory_autoembed_index", "memory_embedding"),
 }
 _PREGUNTAS = Path(__file__).resolve().parents[1] / "src/test/resources/evaluacion/preguntas.json"
 _IDS = {f"Q{i:02}" for i in range(1, 31)}

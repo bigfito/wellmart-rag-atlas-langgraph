@@ -97,7 +97,7 @@ class HistorialAtlasTest(TestCase):
     def test_fallo_de_historial_se_exige_despues_de_ambos_pedidos(self):
         db = self.demo.db
         db.customer_memory.count_documents.return_value = 0
-        db.USUARIO.count_documents.return_value = 1
+        db.usuario.count_documents.return_value = 1
         self.r.update(turnos=3, cierres=3)
         memoria = {"metadata": {"approved_at": 1, "last_used_at": 2, "expires_at": 3}}
         orden = []

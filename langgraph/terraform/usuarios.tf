@@ -19,7 +19,7 @@ resource "mongodbatlas_custom_db_role" "app" {
   role_name  = "ola10_copiloto"
   dynamic "actions" {
     for_each = {
-      FIND   = ["faq", "policy", "USUARIO", "session", "session_event", "customer_memory", "agent_execution"]
+      FIND   = ["faq", "policy", "usuario", "session", "session_event", "customer_memory", "agent_execution"]
       INSERT = ["session", "session_event", "customer_memory", "agent_execution"]
       UPDATE = ["session", "session_event", "customer_memory", "agent_execution"]
       REMOVE = ["session", "session_event", "customer_memory"]
@@ -55,7 +55,7 @@ resource "mongodbatlas_database_user" "app" {
 
 resource "mongodbatlas_database_user" "preparacion" {
   project_id          = data.mongodbatlas_project.ola10.id
-  username            = "ola10_setup"
+  username            = "bigfito"
   auth_database_name  = "admin"
   password_wo         = var.setup_password
   password_wo_version = var.credential_epoch

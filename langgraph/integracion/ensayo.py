@@ -52,9 +52,9 @@ def destino():
     cfg=json.loads(subprocess.check_output(['terraform.exe','output','-json','destino'],
                                           env=base_env(),cwd=ROOT/'langgraph/terraform'))
     require(cfg['project_id']==os.environ['OLA10_PROJECT_ID']=='6b20c24a75683a4de610899e'
-            and cfg['cluster_id']==os.environ['OLA10_CLUSTER_ID'] and cfg['name']=='bigcluster-langgraph'
+            and cfg['cluster_id']==os.environ['OLA10_CLUSTER_ID'] and cfg['name']=='cluster-gcp-mx'
             and cfg['host']==os.environ['OLA10_HOST'] and
-            re.fullmatch(r'bigcluster-langgraph\.[a-z0-9]+\.mongodb\.net',cfg['host']), 'Destino inválido')
+            re.fullmatch(r'cluster-gcp-mx\.[a-z0-9]+\.mongodb\.net',cfg['host']), 'Destino inválido')
     return cfg['host']
 
 
@@ -207,10 +207,10 @@ def acceso(db):
     hashed=bcrypt.hashpw(pwd.encode(),bcrypt.gensalt(12,prefix=b'2a')).decode()
     documento=dict(_id=ObjectId(),username=user,passwordHash=hashed,displayName='Ensayo Atlas')
     try:
-        db.USUARIO.insert_one(documento)
+        db.usuario.insert_one(documento)
         yield user,pwd
     finally:
-        retirar_operador(db.USUARIO, documento)
+        retirar_operador(db.usuario, documento)
         marca('BAJA_OPERADOR_OK')
 
 
@@ -332,7 +332,7 @@ def main():
     host=destino()
     setup=os.environ.pop('TF_VAR_setup_password')
     password=os.environ.pop('TF_VAR_app_password')
-    with MongoClient('mongodb+srv://'+host,username='ola10_setup',password=setup,authSource='admin',
+    with MongoClient('mongodb+srv://'+host,username='bigfito',password=setup,authSource='admin',
                      serverSelectionTimeoutMS=20000,timeoutMS=40000) as admin:
         db=admin.wellmart
         require(db.faq.count_documents({})==87 and db.policy.count_documents({})==228,'Corpus incorrecto')

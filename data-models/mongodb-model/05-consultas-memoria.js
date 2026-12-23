@@ -283,7 +283,7 @@ function etapaTextoDeHistorial(idCliente, consulta, ahora) {
 function etapaVectorialDeHistorial(idCliente, vectorConsulta, ahora, limite) {
   return {
     $vectorSearch: {
-      index: "session_vector_index",
+      index: "session_autoembed_index",
       path: "title_embedding",
       queryVector: vectorConsulta,
       exact: true,
@@ -434,7 +434,7 @@ function memoriasRelevantes(base, clienteId, vectorConsulta, limite) {
   return base.customer_memory.aggregate([
     {
       $vectorSearch: {
-        index: "memory_vector_index",
+        index: "memory_autoembed_index",
         path: "memory_embedding",
         queryVector: vectorConsulta,
         exact: true,

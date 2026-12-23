@@ -14,7 +14,7 @@ public enum ColeccionConocimiento {
             "metadata.faq_id",
             "faq_vector_index",
             "faq_embedding",
-            "faq_text_index",
+            "faq_search_index",
             List.of("content", "metadata.keywords", "metadata.conditions")
     ),
     POLICY(
@@ -23,7 +23,7 @@ public enum ColeccionConocimiento {
             "metadata.policy_id",
             "policy_vector_index",
             "policy_embedding",
-            "policy_text_index",
+            "policy_search_index",
             List.of("content")
     );
 

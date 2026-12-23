@@ -1,6 +1,6 @@
 # Demo Atlas. El único servidor MongoDB es el M20 remoto.
 # El clon en ./data/postgres se restaura una vez con langgraph/pg/respaldo.py.
-name: wellmart-roc-atlas
+name: wellmart-rag-atlas-langgraph
 
 services:
   postgres:

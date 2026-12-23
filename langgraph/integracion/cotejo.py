@@ -63,7 +63,7 @@ def comprobar(db, evaluacion=False):
 if __name__=='__main__':
     evaluacion = os.environ.get("OLA10_REPETICION") == "1"
     host=destino()
-    with MongoClient('mongodb+srv://'+host,username='ola10_setup',password=os.environ.pop('TF_VAR_setup_password'),
+    with MongoClient('mongodb+srv://'+host,username='bigfito',password=os.environ.pop('TF_VAR_setup_password'),
                      authSource='admin',serverSelectionTimeoutMS=20000,timeoutMS=40000) as admin:
         datos=comprobar(admin.wellmart, evaluacion)
     nombre = "10g-cotejo.json" if evaluacion else "10f-cotejo.json"

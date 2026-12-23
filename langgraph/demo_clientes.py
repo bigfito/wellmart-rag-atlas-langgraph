@@ -54,7 +54,7 @@ def navegador(db, r, login, url):
                 page = browser.new_context().new_page()
                 login(page, cred, r)
                 yield Recorrido(page, url, db, r), cred[0]
-            r["baja"] = db.USUARIO.count_documents({"username": cred[0]}) == 0
+            r["baja"] = db.usuario.count_documents({"username": cred[0]}) == 0
         finally:
             browser.close()
 
@@ -128,7 +128,7 @@ def esperar_indexacion(db, mid):
         ahora = datetime.now(timezone.utc)
         filtro = {"metadata.customer_id": TITULAR, "metadata.expires_at": {"$gt": ahora}}
         resultados = list(db.customer_memory.aggregate([
-            {"$vectorSearch": {"index": "memory_vector_index", "path": "content",
+            {"$vectorSearch": {"index": "memory_autoembed_index", "path": "content",
                                "query": {"text": PREFERENCIA}, "exact": True, "limit": 5,
                                "filter": filtro}},
             {"$match": {**filtro, "_id": mid}}, {"$project": {"_id": 1}},
@@ -219,7 +219,7 @@ def ejecutar(db, r, login, url):
                 cotejar(db, demo.hilos | {sid_otro})
                 r["sesiones"] = 4
     r["estado_inicial"] = db.customer_memory.count_documents(vacio) == 0
-    r["demo"] = db.USUARIO.count_documents({"username": "demo.langgraph"}) == 1
+    r["demo"] = db.usuario.count_documents({"username": "demo.langgraph"}) == 1
     s.require(r["turnos"] == r["cierres"] == 3 and otro["turnos"] == otro["cierres"] == 1
               and r["autoembed"] and not any(v is False for item in (r, otro) for v in item.values()),
               "Revisar controles")

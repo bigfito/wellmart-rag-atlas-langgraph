@@ -118,7 +118,7 @@ def main(r, clientes=False):
     pwd = os.environ.pop("TF_VAR_setup_password")
     host = s.destino()
     servidor()
-    with s.MongoClient("mongodb+srv://" + host, username="ola10_setup", password=pwd, authSource="admin",
+    with s.MongoClient("mongodb+srv://" + host, username="bigfito", password=pwd, authSource="admin",
                        tls=True, serverSelectionTimeoutMS=15000, timeoutMS=30000) as cliente:
         db = cliente.wellmart
         s.require(db.faq.count_documents({}) == 87 and db.policy.count_documents({}) == 228, "Corpus")
@@ -133,8 +133,8 @@ def main(r, clientes=False):
             try:
                 with s.acceso(db) as cred:
                     prueba(browser.new_context().new_page(), db, cred, r)
-                r["baja"] = db.USUARIO.count_documents({"username": cred[0]}) == 0
-                r["demo"] = db.USUARIO.count_documents({"username": "demo.langgraph"}) == 1
+                r["baja"] = db.usuario.count_documents({"username": cred[0]}) == 0
+                r["demo"] = db.usuario.count_documents({"username": "demo.langgraph"}) == 1
             finally:
                 browser.close()
     s.require(s.destino() == host and r["turnos"] == 2 and r["mensajes"] == 4 and r["cierres"] == 1

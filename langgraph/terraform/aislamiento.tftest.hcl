@@ -22,7 +22,7 @@ run "solo_destino_temporal" {
   assert {
     condition = (
       mongodbatlas_advanced_cluster.ola10.project_id == var.project_id &&
-      mongodbatlas_advanced_cluster.ola10.name == "bigcluster-langgraph" &&
+      mongodbatlas_advanced_cluster.ola10.name == "cluster-gcp-mx" &&
       mongodbatlas_advanced_cluster.ola10.tags["wellmart_ensayo"] == var.ensayo &&
       !mongodbatlas_advanced_cluster.ola10.replication_specs[0].region_configs[0].auto_scaling.compute_enabled &&
       mongodbatlas_advanced_cluster.ola10.replication_specs[0].region_configs[0].electable_specs.node_count == 3 &&
@@ -37,8 +37,8 @@ run "solo_destino_temporal" {
 
   assert {
     condition = (
-      one(mongodbatlas_database_user.app.scopes).name == "bigcluster-langgraph" &&
-      one(mongodbatlas_database_user.preparacion.scopes).name == "bigcluster-langgraph" &&
+      one(mongodbatlas_database_user.app.scopes).name == "cluster-gcp-mx" &&
+      one(mongodbatlas_database_user.preparacion.scopes).name == "cluster-gcp-mx" &&
       mongodbatlas_project_ip_access_list.cliente.ip_address == var.client_ipv4
     )
     error_message = "Revisar alcance de usuarios e IP del ensayo."

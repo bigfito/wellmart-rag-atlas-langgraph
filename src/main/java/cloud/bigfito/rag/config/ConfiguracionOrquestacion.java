@@ -32,7 +32,7 @@ class ConfiguracionOrquestacion {
             }
             if (!env.matchesProfiles("atlas") || env.matchesProfiles("local", "seed")
                     || !env.getProperty("WELLMART_ATLAS_HOST", "")
-                          .matches("bigcluster-langgraph[.][a-z0-9]+[.]mongodb[.]net")
+                          .matches("cluster-gcp-mx[.][a-z0-9]+[.]mongodb[.]net")
                     || !"jdbc:postgresql://127.0.0.1:55432/wellmart_ola10".equals(
                           env.getProperty("spring.datasource.url"))
                     || !"wellmart_copilot".equals(env.getProperty("spring.datasource.username"))) {

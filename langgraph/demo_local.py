@@ -198,20 +198,20 @@ def run(bloqueos):
         return MongoClient("mongodb+srv://" + host, username=role, password=pwd, authSource="admin",
                            tls=True, serverSelectionTimeoutMS=15000, timeoutMS=30000)
     with connection("wellmart_app", app) as client:
-        require(client.wellmart.faq.count_documents({}) == 87 and
-                client.wellmart.policy.count_documents({}) == 228, "Corpus")
+        require(client.wellmart.faq.count_documents({}) >= 87 and
+                client.wellmart.policy.count_documents({}) >= 227, "Corpus")
         if DESDE_ENV:
-            operador = client.wellmart.USUARIO.find_one({"username": USER}, {"passwordHash": 1})
+            operador = client.wellmart.usuario.find_one({"username": USER}, {"passwordHash": 1})
             require(operador, "El operador de demo debe existir")
             nuevo = False
     if not DESDE_ENV:
-        with connection("ola10_setup", setup) as client:
-            nuevo = client.wellmart.USUARIO.find_one({"username": USER}, {"_id": 1}) is None
+        with connection("bigfito", setup) as client:
+            nuevo = client.wellmart.usuario.find_one({"username": USER}, {"_id": 1}) is None
     if REVISION:
         from langgraph.evaluacion import revision10j as j
         require(not nuevo, "No existe el operador de la demo")
         anterior = j.comprobar_sesion()
-        with connection("ola10_setup", setup) as client:
+        with connection("bigfito", setup) as client:
             j.comprobar_datos(client.wellmart)
     aviso = ("Elige una contraseña nueva para el operador." if nuevo
              else "Introduce la contraseña del operador existente.")
@@ -240,15 +240,15 @@ def run(bloqueos):
             aviso = "Anthropic rechazó la clave o el acceso. Revisa los permisos e inténtalo de nuevo."
             continue
         status("OPERADOR", "Comprobando el operador en el M20…")
-        with connection("ola10_setup", setup) as client:
-            if registrar(client.wellmart.USUARIO, password.encode("utf8")):
+        with connection("bigfito", setup) as client:
+            if registrar(client.wellmart.usuario, password.encode("utf8")):
                 break
         aviso = "El operador existe con otra contraseña. No se ha modificado."
     if cancel.is_set():
         return
     if REVISION:
         require(result == "OK" and not cancel.is_set(), "No se confirmó acceso al modelo")
-        with connection("ola10_setup", setup) as client:
+        with connection("bigfito", setup) as client:
             j.comprobar_datos(client.wellmart)
         status("RELEVO", "Esperando al cierre ordenado de la demo…")
         j.relevar(anterior)

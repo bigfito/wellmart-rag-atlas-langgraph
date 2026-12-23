@@ -84,7 +84,7 @@ class BancoTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             raiz=Path(folder)
             (raiz/'target').mkdir()
-            destino=dict(project_id='p',cluster_id='c',host='ejemplo',name='bigcluster-langgraph')
+            destino=dict(project_id='p',cluster_id='c',host='ejemplo',name='cluster-gcp-mx')
             for bloque in ('documental','corte-antes','corte-despues'):
                 (raiz/'target/ola10-bloque.txt').write_text(bloque,encoding='ascii')
                 with self.subTest(bloque=bloque), patch.object(run,'ROOT',raiz), \
@@ -103,7 +103,7 @@ class BancoTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             raiz = Path(folder)
             (raiz/'target').mkdir()
-            destino = dict(project_id='p',cluster_id='c',host='ejemplo',name='bigcluster-langgraph')
+            destino = dict(project_id='p',cluster_id='c',host='ejemplo',name='cluster-gcp-mx')
             for bloque,rc in (('sonda',0),('sonda',1),('sonda-serie',0),('sonda-serie',1),('controles-atlas',0),('controles-atlas',1),('coste',1),('coste-4',1)):
                 (raiz/'target/ola10-bloque.txt').write_text(bloque,encoding='ascii')
                 with self.subTest(bloque=bloque,rc=rc), patch.object(run,'ROOT',raiz), \

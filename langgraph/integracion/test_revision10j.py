@@ -44,10 +44,10 @@ class ControlDemo(TestCase):
 
     def test_destinos_java_explicitos(self):
         with patch.object(demo.s, "java_env", return_value={"POSTGRES_COPILOT_PASSWORD": secrets.token_hex()}) as java_env:
-            env = demo.entorno_java("bigcluster-langgraph.example.mongodb.net", secrets.token_hex(), secrets.token_hex())
+            env = demo.entorno_java("cluster-gcp-mx.example.mongodb.net", secrets.token_hex(), secrets.token_hex())
         java_env.assert_called_once_with(local=True)
         self.assertNotIn("EMBEDDINGS_URL", env)
-        self.assertTrue(env["MONGODB_ATLAS_URI"].endswith("@bigcluster-langgraph.example.mongodb.net/wellmart?authSource=admin"))
+        self.assertTrue(env["MONGODB_ATLAS_URI"].endswith("@cluster-gcp-mx.example.mongodb.net/wellmart?authSource=admin"))
         self.assertNotIn("TF_VAR_setup_password", env)
         self.assertNotIn("MONGODB_ATLAS_CLIENT_SECRET", env)
 

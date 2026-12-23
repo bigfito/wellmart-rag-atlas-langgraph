@@ -280,9 +280,9 @@ const todosPoliciesSinVector = base.policy
 // ------------------------------------------------------------------
 const INDICES_ESPERADOS = [
   { collection: "faq", name: "faq_vector_index", type: "vectorSearch" },
-  { collection: "faq", name: "faq_text_index", type: "search" },
+  { collection: "faq", name: "faq_search_index", type: "search" },
   { collection: "policy", name: "policy_vector_index", type: "vectorSearch" },
-  { collection: "policy", name: "policy_text_index", type: "search" },
+  { collection: "policy", name: "policy_search_index", type: "search" },
 ];
 const TIEMPO_MAX_INDICES_MS = 120 * 1000;
 const INTERVALO_INDICES_MS = 1000;

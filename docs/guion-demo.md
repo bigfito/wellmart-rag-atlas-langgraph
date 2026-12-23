@@ -70,7 +70,7 @@ En cada repetición autorizada, registra por turno la ruta, el desenlace, las ro
 
 1. **Encontrar la regla.** En [Preguntas frecuentes](http://127.0.0.1:8081/faqs), usa Texto con `FAQ-DEVO-001`. Abre la ficha y sigue el enlace a `POL-DEVO-001`, sección 2. Para envíos y recogidas el plazo de 30 días naturales corre desde la recepción efectiva. En una compra de mostrador empieza con el retiro en caja.
 2. **Cambiar las palabras.** Busca `Lo recibí hace tres semanas. ¿Aún estoy a tiempo de regresarlo?` en Texto, Semántica e Híbrida. Mantén la consulta idéntica. Compara posiciones y fragmentos de la FAQ en cada lista. Si no aparece en los primeros lugares, muestra la diferencia y recupera la fuente por su identificador. Los puntajes de cada modalidad tienen escalas propias.
-3. **Mostrar el trabajo de Atlas.** En una vista autorizada de los índices de `faq`, señala `faq_text_index` y `faq_vector_index`. En el segundo, identifica `autoEmbed`, `content`, modalidad `text` y `voyage-4`. Atlas vectoriza el texto del documento y la consulta. La aplicación le envía `query.text`. Para políticas se repite el proceso por sección en `policy`. Si no tienes acceso a las definiciones, usa el [contrato comprobado en 8H](../migration/verificacion_posterior.py).
+3. **Mostrar el trabajo de Atlas.** En una vista autorizada de los índices de `faq`, señala `faq_search_index` y `faq_vector_index`. En el segundo, identifica `autoEmbed`, `content`, modalidad `text` y `voyage-4`. Atlas vectoriza el texto del documento y la consulta. La aplicación le envía `query.text`. Para políticas se repite el proceso por sección en `policy`. Si no tienes acceso a las definiciones, usa el [contrato comprobado en 8H](../migration/verificacion_posterior.py).
 4. **Responder con evidencia.** Con autorización para usar el chat, entra en Conversación sin cliente identificado, conecta al agente y escribe `Compré un producto en línea hace 35 días y lo recibí hace 21. ¿Aún estoy a tiempo de solicitar la devolución?` Abre la cita y **Fuentes de la consulta**. Alterna **Solo las citadas**. Una fuente recuperada es candidata y una cita respalda una afirmación concreta. La respuesta esperada sitúa la solicitud dentro del plazo si el producto es elegible. La aprobación requiere comprobar las demás condiciones.
 5. **Comprobar el contexto.** En el mismo hilo pregunta `¿Y si lo hubiera comprado en mostrador y retirado ese mismo día?` Explicita que la retirada habría sido hace 35 días. El plazo ordinario habría vencido. Abre el rastro del turno y separa la pregunta previa, la búsqueda y la respuesta. No hay un pedido concreto que consultar.
 6. **Explicar la memoria.** Desconecta al agente. Si aparece una propuesta, muestra las opciones y elige **No guardar**. El hilo permanece sujeto a su plazo de 30 días. Usa el [modelo de memoria](../data-models/mongodb-model/MODELO-MEMORIA-MONGODB.md) para enseñar cómo cambiaría el caso con un cliente identificado y una preferencia aprobada. En un ensayo aislado, los pasos de 7D permiten mostrar la recuperación en una conversación nueva.
@@ -88,7 +88,7 @@ En un editor de agregaciones ya conectado a `wellmart.faq` con permisos de lectu
         "pipelines": {
           "texto": [
             { "$search": {
-              "index": "faq_text_index",
+              "index": "faq_search_index",
               "compound": {
                 "filter": [{ "equals": { "path": "metadata.status", "value": "activo" } }],
                 "must": [{ "text": {

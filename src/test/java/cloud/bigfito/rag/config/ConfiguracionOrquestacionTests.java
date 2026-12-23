@@ -13,7 +13,7 @@ class ConfiguracionOrquestacionTests {
     private static final String MOTOR = "wellmart.orquestacion.motor";
     private final DefaultListableBeanFactory fabrica = new DefaultListableBeanFactory();
     private final MockEnvironment env = new MockEnvironment()
-            .withProperty("WELLMART_ATLAS_HOST", "bigcluster-langgraph.abc123.mongodb.net")
+            .withProperty("WELLMART_ATLAS_HOST", "cluster-gcp-mx.abc123.mongodb.net")
             .withProperty("spring.datasource.url", "jdbc:postgresql://127.0.0.1:55432/wellmart_ola10")
             .withProperty("spring.datasource.username", "wellmart_copilot");
 
@@ -46,7 +46,7 @@ class ConfiguracionOrquestacionTests {
     @Test void rechazaDestinoAjenoInclusoEnJava() {
         env.setProperty("WELLMART_ATLAS_HOST", "original.abc123.mongodb.net");
         assertThatIllegalStateException().isThrownBy(() -> validar("ola10", "atlas"));
-        env.setProperty("WELLMART_ATLAS_HOST", "bigcluster-langgraph.abc123.mongodb.net");
+        env.setProperty("WELLMART_ATLAS_HOST", "cluster-gcp-mx.abc123.mongodb.net");
         env.setProperty("spring.datasource.username", "otro");
         assertThatIllegalStateException().isThrownBy(() -> validar("ola10", "atlas"));
         env.setProperty("spring.datasource.username", "wellmart_copilot");
