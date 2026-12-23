@@ -20,14 +20,14 @@ Solo servidor y pruebas. Dirigidas y al final una vez .\mvnw.cmd test. Sin Git d
 
 ## 2. Componente del chat
 
-Usar las rutas y el contrato verificados al aceptar el primer encargo.
+Usar las rutas y el contrato verificados al aceptar el primer encargo. Las maquetas iniciales utilizadas durante el diseño fueron retiradas tras la integración; la implementación vigente reside en [home.html](../src/main/resources/templates/home.html), [chat.js](../src/main/resources/static/js/chat.js) y [chat.css](../src/main/resources/static/css/chat.css).
 
 ```markdown
 RF-63 · Ola 6 · Chat. Prioriza ahorrar tokens y responde rápido con cualquier esfuerzo.
 Lee docs/rf-63-actividad-agente.md:13-35,52-85,106-119. R = src/main/resources.
-Referencia visual en frontend-mockups/chat.html:116-132, js/chat.js:364-443 y css/actividad-agente.css.
+Referencia visual e interacción definidas en docs/rf-63-actividad-agente.md e integradas en R/templates/home.html, R/static/js/chat.js y R/static/css/chat.css.
 
-1. R/templates/home.html:96,156-191, R/templates/fragments/copilot-response.html:5-82 y recursos del chat de RF-51. Al enviar indica trabajo de inmediato. Conecta al contrato SSE del primer encargo. Vista compacta por omisión, expandible con ratón o teclado. Anuncia solo los cambios. Refleja los cinco estados de la maqueta con eventos reales y sin temporizadores.
+1. R/templates/home.html:96,156-191, R/templates/fragments/copilot-response.html:5-82 y recursos del chat de RF-51. Al enviar indica trabajo de inmediato. Conecta al contrato SSE del primer encargo. Vista compacta por omisión, expandible con ratón o teclado. Anuncia solo los cambios. Refleja los cinco estados del contrato con eventos reales y sin temporizadores.
 2. Deduplica por eventId y actualiza por activityId. Recupera eventos o el resultado guardado al reconectar. Distingue corte y cancelación. Bloquea el segundo envío. Muestra la respuesta íntegra solo tras RF-08 y deja el rastro de RF-10. Conserva el envío sin JavaScript, el foco, el movimiento reducido y la vista desde 320 px.
 3. Prueba ambas vistas, eventos repetidos, fallo recuperable, cancelación y respuesta rechazada. Comprueba que una actividad no expone datos del cliente ni texto parcial.
 

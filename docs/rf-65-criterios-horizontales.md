@@ -2,7 +2,7 @@
 
 **Cerrado · Aprobado el 13 de diciembre de 2026 · Ola 6 · Prioridad por definir**
 
-[Documento base, sección 7](wellmart-mongodb-rag-v1.docx) · [Matriz de trazabilidad](matriz-trazabilidad.md)
+Documento base (sección 7, histórico) · [Matriz de trazabilidad](matriz-trazabilidad.md) · [Plantilla implementada](../src/main/resources/templates/fragments/customer-profile.html)
 
 ## Observación de la prueba manual
 
@@ -37,4 +37,4 @@ tres filas y a 320 px, cuatro. Se comprobaron el ajuste de cada opción, el orde
 de desbordamiento, la posición del campo, el foco, el cambio con flechas y el clic sobre cada
 etiqueta. El valor escrito se conservó durante los cambios.
 
-El [cierre de 7A](pruebas-7a/progreso/INDICE.md) complementa la verificación anterior. Los [casos de prueba](pruebas-7a/CASOS.md) B01, B02 y C06 incluyen RF-65 en sus recorridos.
+El cierre histórico de 7A complementa la verificación anterior; los casos de prueba B01, B02 y C06 incluyeron RF-65 en sus recorridos. La implementación vigente reside en [`customer-profile.html`](../src/main/resources/templates/fragments/customer-profile.html) e [`identificar-cliente.css`](../src/main/resources/static/css/identificar-cliente.css).

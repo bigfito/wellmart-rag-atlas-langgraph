@@ -1,12 +1,13 @@
 # Modelo de datos de MongoDB — memoria de Wellmart ROC
 
 > [!IMPORTANT]
-> **M20 de la demo LangGraph.** El perfil Atlas usa `autoEmbed` con `voyage-4` en
-> `session.metadata.title` y `customer_memory.content`. Las consultas envían
+> **Atlas (`cluster-gcp-mx`) y demo LangGraph.** El perfil Atlas (`cluster-gcp-mx.dehxap.mongodb.net`, base `wellmart`) usa `autoEmbed` con `voyage-4` en
+> `session.metadata.title` (`session_autoembed_index`) y `customer_memory.content` (`memory_autoembed_index`). Las consultas envían
 > `query.text`. Los ejemplos de vectores manuales de este documento corresponden
 > al laboratorio anterior. Los campos históricos `title_embedding` y
 > `memory_embedding` son opcionales en Atlas y los índices actuales los ignoran.
-> La [guía del M20](../../langgraph/DEMO-LOCAL.md#embeddings-automáticos-en-atlas)
+> La colección `agent_execution` solo se usa con el perfil `ola10` / LangGraph y requiere otorgar permisos (`find`, `insert`, `update`) a `wellmart_app` en Atlas al habilitar `ola10`.
+> La [guía de la demo local](../../langgraph/DEMO-LOCAL.md#embeddings-automáticos-en-atlas)
 > explica la transición y la verificación con permisos de aplicación.
 
 El modelo base de `wellmart` usa tres colecciones de memoria. `session` y `session_event`
@@ -100,8 +101,8 @@ las fuentes (RF-23 y RF-30):
 Las funciones de [05-consultas-memoria.js](05-consultas-memoria.js) que escriben o buscan vectores
 (`ponerTitulo`, `busquedaSemanticaDeHistorial`, `busquedaHibridaDeHistorial`, `guardarMemoria` y
 `memoriasRelevantes`) usan `title_embedding`, `memory_embedding` y `queryVector`: corresponden al
-laboratorio local. Las demás no dependen del vector; el plan de borrado selectivo (RF-33) se usó
-en el M20 en [10J](../../langgraph/10J.md). En Atlas,
+laboratorio local. Las demás no dependen del vector; el plan de borrado selectivo (RF-33) se aplicó
+en Atlas durante los ensayos de la ola 10. En Atlas,
 [MongoHistorialRepository](../../src/main/java/cloud/bigfito/rag/repository/historial/MongoHistorialRepository.java)
 envía `query.text` sobre `metadata.title`.
 
@@ -442,6 +443,8 @@ igualmente `customer_id` y vigencia para impedir extender memorias ajenas o ya v
 
 ## Ejecuciones en `atlas,ola10`
 
+La colección `agent_execution` solo se utiliza cuando se habilita el perfil `ola10` / LangGraph, y requiere otorgar permisos (`find`, `insert`, `update`) sobre ella a `wellmart_app` en Atlas (`cluster-gcp-mx`).
+
 La [admisión Java](../../src/main/java/cloud/bigfito/rag/service/ejecucion/AdmisionDurable.java)
 reserva una ejecución por envío. `_id` identifica la ejecución, `session_id` la vincula
 con la conversación y `turn_id` permite recuperar el turno en la bitácora. El
@@ -468,13 +471,13 @@ Al renovar la caducidad de la sesión, [MongoSessionRepository](../../src/main/j
 alinea la fecha de los eventos y, en la ola 10, de las ejecuciones. Cada índice TTL actúa
 por separado. Los documentos asociados pueden permanecer físicamente hasta el siguiente barrido.
 
-**RF-33.** La operación completa requiere una identidad de mantenimiento con permiso
+**RF-33.** La operación completa requiere una identidad administrativa (`bigfito` en Atlas `cluster-gcp-mx`) con permiso
 de borrado en las cuatro colecciones. El [rol de aplicación](07-usuarios-y-roles.js)
-`wellmart_app` solo tiene `find`, `insert` y `update` sobre `agent_execution`.
+`wellmart_app` solo tiene `find`, `insert` y `update` sobre `agent_execution` (cuando se otorga para `ola10`).
 El [script administrativo](10-eliminar-datos-cliente.js) identifica las sesiones por
 `metadata.customer_id` y usa sus identificadores para acotar eventos y ejecuciones.
-El [resumen de PowerShell](../../scripts/eliminar-datos-cliente.ps1) muestra memorias,
-conversaciones, eventos y ejecuciones. Opera sobre Community, incluso si Spring usa Atlas.
+El [script heredado de PowerShell](../../scripts/eliminar-datos-cliente.ps1) muestra memorias,
+conversaciones, eventos y ejecuciones y operaba sobre el contenedor local `mongod` (retirado de `docker-compose.yml`).
 
 Como el monitor TTL de MongoDB corre en segundo plano (~60 s) y no borra en el milisegundo
 exacto del vencimiento, todas las operaciones de lectura y escritura de
@@ -552,7 +555,7 @@ Resultados históricos del modelo base en MongoDB Community 9.0.8 con mongot 1.7
 - Las 16 comprobaciones del historial (RF-30): el título se pone una sola vez; las tres
   búsquedas encuentran lo esperado y nunca devuelven conversaciones de otro cliente,
   caducadas ni sin título; la híbrida pone primero la que sale en las dos búsquedas.
-- El [caso S05 de 7A](../../docs/pruebas-7a/progreso/informe-7A-b5e9204-01.md)
+- El caso histórico S05 de 7A
   confirmó las 66 comprobaciones de `06` con el rol restringido `wellmart_pruebas`
   sobre `wellmart_prueba` (RF-09), incluidas las del historial.
 - Con `wellmart_app` se comprobó la creación de conversaciones, la escritura de eventos

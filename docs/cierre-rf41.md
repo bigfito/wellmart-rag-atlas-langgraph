@@ -21,7 +21,7 @@ flowchart LR
 
 ## Comparación de corridas completas
 
-| Indicador | [7B](cierre-7b.md) | [7C](informe-7cd.md) | Cierre |
+| Indicador | 7B (histórico) | 7C (histórico) | Cierre |
 | --- | ---: | ---: | ---: |
 | Aciertos | 30/30 | 29/30 | 30/30 |
 | Aciertos con criterio estricto | 27/30 | 24/30 | 28/30 |

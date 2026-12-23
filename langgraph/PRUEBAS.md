@@ -6,11 +6,11 @@ Cada fila define un criterio. El responsable de integración registra en el plan
 
 ## 10B · Validación de D2-C y D3-C en MongoDB Atlas
 
-**Prueba de concepto ejecutada.** Consultar el [resultado final](10B-RESULTADOS.md) y el [primer ensayo](10B.md). El objetivo es resolver dos preguntas con evidencia independiente. ¿Puede LangGraph controlar cada ronda sin que Spring AI ejecute herramientas por su cuenta o duplique el historial? ¿Puede `agent_execution` impedir un segundo procesamiento incluso tras un reinicio y conservar el mismo desenlace que la conversación?
+**Prueba de concepto ejecutada.** Los informes históricos del primer ensayo y el resultado final de 10B validaron D2-C y D3-C. El objetivo fue resolver dos preguntas con evidencia independiente. ¿Puede LangGraph controlar cada ronda sin que Spring AI ejecute herramientas por su cuenta o duplique el historial? ¿Puede `agent_execution` impedir un segundo procesamiento incluso tras un reinicio y conservar el mismo desenlace que la conversación?
 
 ### Preparación prevista tras la autorización
 
-**Destino único para la ola 10.** Usar la [copia estructural en Atlas](10A-DISENO.md#5-entorno-exclusivo-en-mongodb-atlas). Antes de habilitar escrituras comprobar el proyecto y clúster de pruebas, el host configurado, la base `wellmart`, el perfil `atlas`, la red, permisos, versiones e índices consultables. Ante destino desconocido, coincidencia con el origen o falta de permisos, detener el ensayo. No existe ruta de sustitución con MongoDB Community Server, `mongot` local, contenedores MongoDB ni bases en memoria.
+**Destino único para la ola 10.** Usar el entorno exclusivo en Atlas (en la demo actual: `cluster-gcp-mx.dehxap.mongodb.net`, base `wellmart`, colección `usuario` en minúsculas, usuario administrador `bigfito` y usuario de aplicación `wellmart_app`; véase [DEMO-LOCAL.md](DEMO-LOCAL.md)). Con el perfil `atlas,ola10` y LangGraph, `wellmart_app` requiere permisos (`find`, `insert` y `update`) sobre `wellmart.agent_execution` en Atlas además de las seis colecciones base. Antes de habilitar escrituras comprobar el proyecto y clúster de pruebas, el host configurado, la base `wellmart`, el perfil `atlas`, la red, permisos, versiones e índices consultables (`faq_search_index`, `faq_vector_index`, `policy_search_index`, `policy_vector_index`, `session_text_index`, `session_autoembed_index` y `memory_autoembed_index`). Ante destino desconocido, coincidencia con el origen o falta de permisos, detener el ensayo. No existe ruta de sustitución con MongoDB Community Server, `mongot` local, contenedores MongoDB ni bases en memoria.
 
 | Parte | Real en la prueba | Simulada o excluida |
 |---|---|---|
@@ -22,11 +22,11 @@ Cada fila define un criterio. El responsable de integración registra en el plan
 
 **Preparación de datos.** Comparar validadores y definiciones de índices con las especificaciones del proyecto. Confirmar `content`, `voyage-4`, dimensiones, filtros, espera de indexación y rol limitado. Reservar datos diferentes para las variantes concurrentes.
 
-**Ventana de prueba.** Preparar antes del aprovisionamiento el corpus sintético, los casos B1–B12 y los mecanismos de captura. Aplicar el [cierre del clúster temporal](10A-DISENO.md#ventana-de-48-horas-y-eliminación) en un máximo de 48 horas desde su creación. Conservar fuera del clúster las evidencias de cada bloque al completarlo. Si falta tiempo, registrar los casos pendientes y proceder a la baja. Adjuntar al informe las horas de inicio y eliminación confirmada.
+**Ventana de prueba.** Preparar antes del aprovisionamiento el corpus sintético, los casos B1–B12 y los mecanismos de captura. Aplicar el cierre del clúster temporal en un máximo de 48 horas desde su creación. Conservar fuera del clúster las evidencias de cada bloque al completarlo. Si falta tiempo, registrar los casos pendientes y proceder a la baja. Adjuntar al informe las horas de inicio y eliminación confirmada.
 
 ### PG1–PG3 · Aislamiento previo de PostgreSQL
 
-Realizar estos controles en 10B después de su autorización y antes de empezar la ventana de 48 horas de Atlas. Aplicar el [procedimiento de copia](10A-DISENO.md#6-clon-local-de-postgresql-18). Si falla un control, detener el ensayo. No resolver una indisponibilidad conectando la aplicación al proyecto hermano.
+Realizar estos controles en 10B después de su autorización y antes de empezar la ventana de 48 horas de Atlas. Aplicar el [procedimiento de respaldo y recuperación](DEMO-LOCAL.md#respaldo-y-recuperación) sobre el stack Compose `wellmart-rag-atlas-langgraph` (`postgres` 18.7 en `127.0.0.1:55432`, base `wellmart_ola10`, y `fechas`). Si falla un control, detener el ensayo. No resolver una indisponibilidad conectando la aplicación al proyecto hermano.
 
 | ID | Comprobación prevista | Resultado exigido |
 |---|---|---|
@@ -64,13 +64,13 @@ Para B5–B7 cotejar las transiciones del grafo compilado con contadores indepen
 | B8 | Enviar al mismo tiempo dos solicitudes idénticas por los adaptadores de formulario y SSE. Repetir después del cierre y tras vaciar caché y sesión HTTP, recuperando primero la autorización. Lanzar además otro envío en la misma conversación y uno en otra. | Una ejecución por clave y un solo propietario. El duplicado activo recupera la referencia o recibe aviso de turno ocupado. El competidor distinto recibe 409. La otra conversación progresa. Al cerrar se recuperan los identificadores originales y el resultado, sin repetir generación. Cambiar texto o modalidad después del cierre produce otra clave. |
 | B9 | Detener y reiniciar Java conservando MongoDB después de admitir, después de guardar la pregunta, después de una herramienta y después del commit sin acuse. Probar también la caída de Python antes y después de aceptar `FINISH`. | Ninguna reejecución automática. La reserva huérfana sin pregunta termina en fallo sin mensajes inventados. Una pregunta existente se conserva una vez. Un cierre confirmado se recupera intacto. Con incertidumbre persiste la exclusión hasta conciliar. |
 | B10 | Hacer competir guardado, cancelación y fallo mediante una barrera. Provocar una excepción entre las dos escrituras del cierre, un conflicto de versión y pérdida de confirmación. Entregar un resultado tardío. | Tras un aborto no hay cierre parcial. Si el commit es dudoso se comprueba en la base antes de notificar. Solo un terminal gana y coincide con la bitácora. El propietario anterior no puede escribir sobre otro turno. Una marca confirmada deja una pregunta y una cancelación, sin respuesta posterior. |
-| B11 | Intentar duplicar cada clave única y crear dos ejecuciones activas por conversación. Probar el validador, el rol de aplicación, renovación, vencimiento antes de la limpieza TTL, eliminación de cliente y cambio de motor. | Se admite un historial de terminales y como máximo un registro activo por sesión. Los campos sensibles o inesperados se rechazan. El rol carece de permisos administrativos. Reservar no modifica la conversación. Las ejecuciones siguen su caducidad y borrado. Cambiar de motor mantiene la deduplicación. |
+| B11 | Intentar duplicar cada clave única y crear dos ejecuciones activas por conversación. Probar el validador, el rol de aplicación (`wellmart_app`, que requiere `find`, `insert` y `update` en `agent_execution` sin permisos administrativos), renovación, vencimiento antes de la limpieza TTL, eliminación de cliente y cambio de motor. | Se admite un historial de terminales y como máximo un registro activo por sesión. Los campos sensibles o inesperados se rechazan. El rol carece de permisos administrativos. Reservar no modifica la conversación. Las ejecuciones siguen su caducidad y borrado. Cambiar de motor mantiene la deduplicación. |
 
 Para B8–B11 leer directamente `agent_execution`, `session` y `session_event` por los identificadores sintéticos después de cada corte. Comparar contra las llamadas registradas fuera del proceso. Diferenciar un aborto confirmado, un commit confirmado sin acuse y una operación aún ambigua. Una simulación de excepción antes del commit solo cubre el primer caso.
 
 ### B12 · Costo y veredicto independiente
 
-La [revisión del primer ensayo](10B-RENDIMIENTO.md) conserva los criterios de esta sección. Las [pruebas locales y los modos del banco actualizado](10B-OPTIMIZACIONES.md) se pueden revisar sin activar el entorno. Para la siguiente medición propone comprobar la búsqueda por colección antes de introducir escrituras, separar la preparación y la verificación de las vueltas cronometradas y medir la renovación y la confirmación por separado.
+Los criterios de rendimiento de la revisión histórica de 10B siguen como referencia metodológica (la función `p95` de rango superior se conserva en [metricas.py](evaluacion/banco/metricas.py)). Para cualquier medición adicional conviene comprobar la búsqueda por colección antes de introducir escrituras, separar la preparación y la verificación de las vueltas cronometradas y medir la renovación y la confirmación por separado.
 
 Comparar la misma FAQ y el pedido de B5 con cuatro combinaciones sobre el mismo clúster Atlas de pruebas. Usar la misma versión de Java, las mismas respuestas del proveedor simulado y la misma persistencia conversacional. El control sin colección se limita al banco sintético de rendimiento.
 
@@ -91,11 +91,11 @@ Por combinación y ruta, separar el arranque, hacer cinco calentamientos y medir
 | D3-C | B8–B11 con MongoDB transaccional, correspondencia de cierres, ausencia de duplicados y costo de R2. | Revisar admisión, transacciones y retención. Comparar con la reserva por evento D3-B si el costo de la colección resulta injustificado. |
 | Combinación | Ejecutar B5–B11 con R3 y B12. Conservar trazas, conteos y diferencias de latencia. | Si solo falla la combinación, aislar el punto de interacción antes de aprobar la integración. |
 
-El [informe de 10B](10B-RESULTADOS.md) permite distinguir **aceptar**, **ajustar**, **descartar** o **pendiente por evidencia insuficiente** para cada decisión. Registrará revisión de Git, versiones, entorno, resultados por ID, riesgos y nueva estimación. Los fallos de seguridad, doble ejecución o pérdida de coherencia impiden aceptar la alternativa afectada. Se aceptaron D2-C y D3-C para 10C–10E.
+El informe histórico de 10B permitió distinguir **aceptar**, **ajustar**, **descartar** o **pendiente por evidencia insuficiente** para cada decisión. Registró revisión de Git, versiones, entorno, resultados por ID, riesgos y nueva estimación. Los fallos de seguridad, doble ejecución o pérdida de coherencia impiden aceptar la alternativa afectada. Se aceptaron D2-C y D3-C para 10C–10E.
 
 ## 10C a 10F · Pruebas de integración y regresión
 
-El [informe de 10C–10E](10CDE.md) y la [matriz I1–I9](aceptacion/COBERTURA.md) separan lo ejecutado localmente de las condiciones que requieren el entorno de 10F. El [informe de 10F](10F.md) documenta las pruebas posteriores con Atlas, PostgreSQL y Chromium, los fallos inducidos y los límites de la evidencia.
+La [matriz I1–I9](aceptacion/COBERTURA.md) separa lo ejecutado localmente en 10C–10E de las condiciones que requieren el entorno de 10F. El [informe de 10F](10F.md) documenta las pruebas posteriores con Atlas, PostgreSQL y Chromium, los fallos inducidos y los límites de la evidencia.
 
 | ID | Prueba automatizada | Qué comprobar |
 |---|---|---|
@@ -124,7 +124,7 @@ El [informe de 10C–10E](10CDE.md) y la [matriz I1–I9](aceptacion/COBERTURA.m
 
 ## 10G y 10H · Demostración, evaluación y revisión
 
-El [lanzador y la guía de pruebas](10H.md#lanzador-de-rf-41) separan recuperación, inferencia y revisión. Verificar que el estado inicial esté limpio antes de RF-41. Reservar las sesiones de demostración para después. Q30 requiere una única consulta `detalle_pedido` con resultado `NO_ENCONTRADO`, sin datos ni referencia y con abstención. Los cuatro documentos deben compartir huella del banco, ejecución y motor. Los [controles de la auditoría](10H-AUDITORIA.md) se ejercitan localmente antes de solicitar otra ventana.
+El [lanzador](evaluacion/ventana.py) y la [guía del banco](evaluacion/banco/README.md) separan recuperación, inferencia y revisión. Verificar que el estado inicial esté limpio antes de RF-41. Reservar las sesiones de demostración para después. Q30 requiere una única consulta `detalle_pedido` con resultado `NO_ENCONTRADO`, sin datos ni referencia y con abstención. Los cuatro documentos deben compartir huella del banco, ejecución y motor. Los controles locales de auditoría y [operación](../docs/operacion-y-decisiones.md) se ejercitan antes de solicitar otra ventana.
 
 El [ensayo sin infraestructura de 10G](10G.md) cubre ambos motores y separa los datos de simulación de la evidencia real. El [guion](evaluacion/DEMOSTRACIONES.md) y el [control de las cinco revisiones](evaluacion/banco/README.md) están preparados. Las [dos rutas y la evaluación real](10G-VENTANA.md) se ejecutaron. La segunda evaluación pasó las reglas automáticas. La [revisión automática independiente](10H-CIERRE.md) confirmó 5/5 dictámenes por corrida. La verificación rechazó la primera por Q27 y aceptó la segunda. El control comprueba la separación de los expedientes y rechaza muestras alteradas, justificaciones vacías y dictámenes discrepantes.
 
@@ -136,6 +136,6 @@ Con datos sintéticos, escrituras de prueba aisladas y presupuesto autorizado, e
 
 ## 10I · Regresión posterior al PR #1
 
-La [matriz de 10I](10I.md) vincula las 23 correcciones a su código y pruebas. Las pruebas locales no consumen el presupuesto de RF-41. Las dos corridas de 10G se conservan bajo el criterio original. La nueva prueba de Q30 exige comprobación de titularidad ajena y del folio consultado. La prueba de RF-33 usa ahora el mismo plan de filtros que el procedimiento administrativo.
+Las 23 correcciones aplicadas en 10I quedaron vinculadas a su código y pruebas locales. Las pruebas locales no consumen el presupuesto de RF-41. Las dos corridas de 10G se conservan bajo el criterio original. La nueva prueba de Q30 exige comprobación de titularidad ajena y del folio consultado. La prueba de RF-33 usa ahora el mismo plan de filtros que el procedimiento administrativo.
 
 La validación real de estos dos cambios se realizará en una ventana aislada de Atlas si se autoriza. Preservar el historial de 10G y no usar sus actas para acreditar estos controles.

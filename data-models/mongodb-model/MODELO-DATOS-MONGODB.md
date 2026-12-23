@@ -4,8 +4,8 @@ La base `wellmart` organiza el conocimiento en `faq` y `policy`. Cada colección
 
 | Perfil | Documento de conocimiento | Indexación y consulta |
 |---|---|---|
-| `atlas` (predeterminado) | `_id`, `content` y `metadata` | Atlas genera los vectores de `content` con `autoEmbed` y `voyage-4`. La consulta envía `query.text`. |
-| `local` (laboratorio) | Los campos anteriores más `faq_embedding` o `policy_embedding` | El servicio local calcula vectores de 1024 dimensiones con `voyage-4-nano`. La consulta envía `queryVector`. |
+| `atlas` (predeterminado, `cluster-gcp-mx`) | `_id`, `content` y `metadata` | Atlas (`cluster-gcp-mx.dehxap.mongodb.net`) genera los vectores de `content` con `autoEmbed` y `voyage-4`. La consulta envía `query.text`. |
+| `local` (laboratorio histórico) | Los campos anteriores más `faq_embedding` o `policy_embedding` | El servicio local calcula vectores de 1024 dimensiones con `voyage-4-nano`. La consulta envía `queryVector`. |
 
 Los títulos y recuerdos siguen la misma regla por perfil. En Atlas (M20), los índices `autoEmbed` con `voyage-4` vectorizan `session.metadata.title` y `customer_memory.content`, y la consulta envía `query.text`. En el laboratorio local, la aplicación guarda vectores de 1024 dimensiones de `voyage-4-nano` en `title_embedding` y `memory_embedding`, y consulta con `queryVector`. La [opción B de RF-64](../../docs/rf-64-mongodb-atlas.md), con vectores locales para títulos y memorias, fue el estado del M10 en la ola 8. Los detalles están en [MODELO-MEMORIA-MONGODB.md](MODELO-MEMORIA-MONGODB.md).
 
@@ -18,12 +18,12 @@ operadores que inician sesión, en [MODELO-OPERADORES-MONGODB.md](MODELO-OPERADO
 | Tema | Decisión |
 |---|---|
 | Colecciones | `faq` y `policy`. Las fichas de producto no se cargan: las FAQs de producto ya contienen su información. |
-| Un documento de `faq` | Una pregunta frecuente. Hoy son 87. |
-| Un documento de `policy` | Una sección de una política. Hoy son 227, de 55 políticas. |
+| Un documento de `faq` | Una pregunta frecuente por idioma. El corpus PDF en español tiene 87; en Atlas (`cluster-gcp-mx`) el corpus bilingüe (`es`/`en`) tiene 174 documentos (87 `es` + 87 `en`). |
+| Un documento de `policy` | Una sección de una política por idioma. El corpus PDF en español tiene 227 (de 55 políticas); en Atlas (`cluster-gcp-mx`) el corpus bilingüe (`es`/`en`) tiene 454 secciones (227 `es` + 227 `en`). |
 | Forma del documento | La [carga](../../knowledge-base/carga/cargar_mongodb.js) crea un documento por identificador según el modo seleccionado. |
 | Vector | En Atlas lo administra el índice. El laboratorio lo guarda en el documento. |
 | Similitud | En el laboratorio se usa coseno sin cuantización. En Atlas la definición de `autoEmbed` especifica texto, campo y modelo. |
-| Filtros | Estado, categoría, producto, categoría de producto, canal y origen de la compra. Idioma y mercado no son filtros: tienen un solo valor (`es` y `global`). |
+| Filtros | Estado, categoría, producto, categoría de producto, canal y origen de la compra. En Atlas (`cluster-gcp-mx`), `metadata.locale` distingue el corpus bilingüe (`es` / `en`); `market` tiene un solo valor (`global`). |
 | Búsqueda | Texto, semántica e híbrida con rank fusion. Resultados en dos listas, una por colección. |
 | Documentos no vigentes | Se cargan y el filtro de estado los excluye de toda búsqueda. |
 | Tipos de dato | Fechas como texto `AAAA-MM-DD`. Los campos sí/no, como booleanos. |
@@ -104,7 +104,7 @@ reemplaza el documento y no lo duplica.
 | `metadata.keywords` | Palabras clave | arreglo de texto | sí | |
 | `metadata.source` | Fuente | texto | sí | Tal como está en el PDF |
 | `metadata.source_refs` | — | arreglo de texto | no | **Derivado.** Cada fuente como `_id` de `policy` (`POL-DEVO-002#5`) o como SKU de la ficha (`WM-CC-2401`) |
-| `metadata.locale` | Idioma (del documento) | texto | sí | `es` |
+| `metadata.locale` | Idioma (del documento) | texto | sí | `es` en el corpus PDF fuente; `es` o `en` en el corpus bilingüe de Atlas (`cluster-gcp-mx`) |
 | `metadata.is_time_sensitive` | Sensible al tiempo | booleano | sí | |
 | `metadata.last_verified` | Última verificación | texto, fecha | sí | |
 | `metadata.status` | Estado | texto | sí | `activo`, `revisión`, `obsoleto` |
@@ -167,7 +167,7 @@ el número de sección: `POL-DEVO-002#5`.
 | `metadata.category` | Categoría | texto | sí | 15 valores, uno por prefijo del catálogo. El validador solo acepta esos 15 |
 | `metadata.subcategory` | Subcategoría | texto | no | |
 | `metadata.market` | Mercado | texto | sí | `global` |
-| `metadata.locale` | Idioma | texto | sí | `es` |
+| `metadata.locale` | Idioma | texto | sí | `es` en el corpus PDF fuente; `es` o `en` en el corpus bilingüe de Atlas (`cluster-gcp-mx`) |
 | `metadata.channel` | Canal | texto | no | `online`, `store`, `all`. Si falta, vale lo mismo que `all` |
 | `metadata.customer_type` | Tipo de cliente | texto | no | |
 | `metadata.purchase_origin` | Origen de la compra | texto | no | `online`, `store`, `authorized_seller` |
@@ -279,7 +279,8 @@ Los crea [01-colecciones-e-indices.js](01-colecciones-e-indices.js).
 
 | Colección | Índice | Para qué |
 |---|---|---|
-| `policy` | `policy_seccion_unica`: `policy_id` + `section_number`, único | Impide dos documentos para la misma sección |
+| `faq` | `faq_id_idioma`: `metadata.faq_id` + `metadata.locale`, único | Impide dos documentos para la misma FAQ e idioma (`es` / `en`) en `cluster-gcp-mx` |
+| `policy` | `policy_seccion_idioma`: `metadata.policy_id` + `metadata.section_number` + `metadata.locale`, único | Impide dos documentos para la misma sección e idioma (`es` / `en`) en `cluster-gcp-mx` (en `01-colecciones-e-indices.js` de laboratorio monolingüe se definía sin idioma) |
 | `policy` | `policy_estado_categoria` | Listar políticas vigentes por categoría sin buscar |
 | `faq` | `faq_estado_categoria` | Listar FAQs vigentes por categoría sin buscar |
 | `faq` | `faq_fuentes`: `source_refs` | Encontrar las FAQs que citan una sección |
@@ -331,7 +332,8 @@ ejecuta por separado en `faq` y en `policy`, y el operador ve dos listas.
 orden único entre FAQs y políticas.
 
 Las tres búsquedas son agregaciones propias, no llamadas al almacén de vectores de Spring
-AI. Se comprobó en el JAR de Spring AI 2.1.0 que su filtro (`Filter.Expression`) solo
+AI (la dependencia `spring-ai-starter-vector-store-mongodb-atlas` fue retirada de `pom.xml`).
+Se comprobó en el JAR de Spring AI 2.1.0 que su filtro (`Filter.Expression`) solo
 admite `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$and` y `$or`: no puede
 expresar «el campo no existe», que los filtros de `policy` necesitan.
 
@@ -366,7 +368,7 @@ repetibilidad requiere una copia aislada. En Atlas la carga inicial de `wellmart
 | [07-usuarios-y-roles.js](07-usuarios-y-roles.js) | Crea el usuario de la aplicación (`wellmart_app`), el de las pruebas (`wellmart_pruebas`) y el del alta de operadores (`wellmart_alta`), con privilegios mínimos |
 | [modelo-documental.html](modelo-documental.html) | Diagrama interactivo de las dos colecciones. [Fuente editable](../../docs/diagramas/modelo-documental.erd.json) |
 
-Los scripts de laboratorio se ejecutan con las identidades separadas del [procedimiento local](../../README.md#-modelo-de-datos-en-mongodb). `01` usa `WELLMART_DB` y toma `wellmart` por omisión. `03` usa `wellmart_pruebas` en la base desechable. `07` requiere administración local. En Atlas usa los [roles del proyecto](../../migration/MIGRATION-TO-ATLAS.md#34-seguridad-roles-mínimos-y-usuarios-en-atlas-07-usuarios-y-rolesjs). Evita poner credenciales en argumentos.
+Los scripts de laboratorio se ejecutan con las identidades separadas descritas en [README.md](../../README.md#-modelo-de-datos-en-mongodb). `01` usa `WELLMART_DB` y toma `wellmart` por omisión. `03` usa `wellmart_pruebas` en la base desechable. `07` corresponde al aprovisionamiento de roles mínimos locales. En Atlas (`cluster-gcp-mx.dehxap.mongodb.net`), la administración usa `bigfito` y la aplicación usa `wellmart_app` conforme a [RF-64](../../docs/rf-64-mongodb-atlas.md). Evita poner credenciales en argumentos.
 
 ## Qué está comprobado y qué no
 

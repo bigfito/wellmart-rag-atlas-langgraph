@@ -2,7 +2,7 @@
 
 **Cerrado · Aprobado el 13 de diciembre de 2026 · Ola 7**
 
-[Documento base, secciones 6.2 y 7](wellmart-mongodb-rag-v1.docx) · [Matriz de trazabilidad](matriz-trazabilidad.md) · [Maqueta aprobada](../frontend-mockups/fuentes-consulta.html)
+Documento base (secciones 6.2 y 7, histórico) · [Matriz de trazabilidad](matriz-trazabilidad.md) · [Plantilla implementada](../src/main/resources/templates/fragments/fuentes-consulta.html)
 
 ## Objetivo
 
@@ -17,11 +17,11 @@ El operador puede comprobar por qué aparece una fuente en la parte inferior de 
 5. En móvil se puede alternar entre las dos colecciones. Se mantiene el acceso mediante teclado y el contenido esencial se puede leer sin JavaScript.
 6. El envío con recarga y el envío con actividad en tiempo real muestran la misma información. Al volver a la conversación se usan solo las fuentes disponibles de ese turno. Un nuevo turno sin fuentes retira los resultados anteriores.
 
-La maqueta usa una consulta, posiciones y citas ilustrativas. La aplicación usa los datos del turno, sin alterar el orden de las listas ni la verificación de fuentes. Los turnos de cortesía, capacidades y aclaración que se resuelven localmente omiten la búsqueda documental. Este rediseño es independiente de la evaluación de Atlas.
+Las maquetas previas (retiradas del repositorio tras el cierre de la ola 7) usaban una consulta, posiciones y citas ilustrativas. La aplicación usa los datos del turno en [`fuentes-consulta.html`](../src/main/resources/templates/fragments/fuentes-consulta.html), sin alterar el orden de las listas ni la verificación de fuentes. Los turnos de cortesía, capacidades y aclaración que se resuelven localmente omiten la búsqueda documental. Este rediseño es independiente de la evaluación de Atlas.
 
 ## Referencia visual
 
-[Escritorio](../frontend-mockups/capturas/fuentes-consulta-escritorio.png) · [Móvil](../frontend-mockups/capturas/fuentes-consulta-movil.png)
+Capturas de la implementación con datos de prueba: [Escritorio](img/rf-66-escritorio.png) · [Móvil](img/rf-66-movil.png) (plantilla [`fuentes-consulta.html`](../src/main/resources/templates/fragments/fuentes-consulta.html)). Las capturas de la maqueta previa fueron retiradas tras el cierre de la ola 7.
 
 ## Verificación
 
@@ -29,6 +29,4 @@ En Chromium se realizaron 152 comprobaciones de la vista de fuentes en ocho anch
 
 La recarga reutiliza la vista del último turno autorizado de la conversación activa si sigue disponible en la sesión o en la ejecución. Si expiró, el historial conserva sus citas. No se repite la búsqueda ni se reconstruyen puntajes a partir de datos incompletos.
 
-Capturas de la implementación con datos de prueba en [escritorio](img/rf-66-escritorio.png) y [móvil](img/rf-66-movil.png).
-
-El [cierre de 7A](pruebas-7a/progreso/INDICE.md) complementa la verificación anterior. Los [casos de prueba](pruebas-7a/CASOS.md) A04, A05, A08, C07, S03 y S04 incluyen RF-66 en sus recorridos.
+El cierre histórico de 7A complementa la verificación anterior; los casos de prueba A04, A05, A08, C07, S03 y S04 incluyeron RF-66 en sus recorridos.

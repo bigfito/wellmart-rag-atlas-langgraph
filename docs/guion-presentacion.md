@@ -2,15 +2,15 @@
 
 **Guion del presentador · 12 minutos · 5 escenarios · 6 preguntas**
 
-[Tarjetas con preguntas copiables](tarjetas-demo.html) · [Guía rápida en PDF](Wellmart-Guia-rapida.pdf) · [Abrir Wellmart](http://127.0.0.1:8081/login) · [Visor de arquitectura](wellmart-roc-architecture.html#grafo)
+[Abrir Wellmart](http://127.0.0.1:8081/login) · [Visor de arquitectura](wellmart-roc-architecture.html#grafo) · [Guía de arranque](../langgraph/DEMO-LOCAL.md)
 
 **La historia.** Primero comprobamos una regla general. Luego consultamos un pedido concreto y guardamos una preferencia con permiso. Al final, dos personas preguntan por el mismo pedido. El público verá por qué solo una de ellas obtiene una respuesta personalizada.
 
 ## Antes de compartir pantalla
 
-- **Abre tres ventanas.** Comparte solo Wellmart. Mantén las tarjetas en tu pantalla privada y el visor en otra pestaña, preparado en **Grafo → Pedido**. Si vas a explicar el diagrama, cambia deliberadamente la vista compartida. Activa JavaScript.
-- **Entra en privado.** En [la pantalla de acceso](http://127.0.0.1:8081/login), usa `demo.langgraph`, la contraseña que definiste y **Entrar**. Mantén abiertas las ventanas del supervisor y de Atlas. Si la aplicación está detenida, consulta la [guía de arranque](../langgraph/DEMO-LOCAL.md).
-- **Utiliza la demo de LangGraph.** El destino es el M20 de `02-PRJ-SA-LANGGRAPH` y el clon PostgreSQL 18. Todos los perfiles y pedidos de este guion son sintéticos. Mantén **Contacto** cerrado y evita proyectar consolas, identificadores de sesión o datos de acceso.
+- **Abre las ventanas de apoyo.** Comparte solo Wellmart. Mantén este guion en tu pantalla privada y el visor en otra pestaña, preparado en **Grafo → Pedido**. Si vas a explicar el diagrama, cambia deliberadamente la vista compartida. Activa JavaScript.
+- **Entra en privado.** En [la pantalla de acceso](http://127.0.0.1:8081/login), usa `demo.langgraph` (operador registrado en la colección `usuario`), la contraseña que definiste y **Entrar**. Mantén abiertas las ventanas del supervisor y de Atlas. Si la aplicación está detenida, consulta la [guía de arranque](../langgraph/DEMO-LOCAL.md).
+- **Utiliza la demo de LangGraph.** El destino es el clúster MongoDB Atlas `cluster-gcp-mx` (`cluster-gcp-mx.dehxap.mongodb.net`, base `wellmart`, usuario de aplicación `wellmart_app`, cuenta administrativa `bigfito`, colección `usuario` e índices `faq_search_index`, `faq_vector_index`, `policy_search_index`, `policy_vector_index`, `session_text_index`, `session_autoembed_index` y `memory_autoembed_index`) y el stack Compose `wellmart-rag-atlas-langgraph` (`postgres` 18.7 en `127.0.0.1:55432`, base `wellmart_ola10`, y `fechas`). Todos los perfiles y pedidos de este guion son sintéticos. Mantén **Contacto** cerrado y evita proyectar consolas, identificadores de sesión o datos de acceso.
 - **Empieza con una conversación limpia.** Si hay un hilo abierto, ciérralo con la secuencia indicada abajo. Si aparece una persona identificada, usa **••• → Quitar cliente**. Comprueba que veas **Identifica al cliente**.
 - **Reserva margen.** Deja unos 10–20 segundos para cada respuesta y algo más si abre otra consulta. Es una referencia de ensayo. Aprovecha la espera para explicar la operación. Los saludos y las preguntas reales pueden generar consumo de Anthropic.
 
@@ -152,7 +152,7 @@ Vuelve a la aplicación, desconecta al agente y omite el resumen. Pulsa **••
 | La actividad acabó antes de que la abriera | Despliega **Cómo se obtuvo la respuesta** y utiliza el visor para explicar el recorrido. |
 | La respuesta tarda | Narra qué evidencia esperas ver. No dupliques el envío. Si aparece **Reintentar recuperación**, úsalo antes de volver a preguntar. |
 | La memoria no aparece al reconectar | Verifica cliente 2 y la aprobación. Si el panel está vacío, no afirmes que se recuperó. Muestra en la escena 5 la ruta alternativa de pedido y política. |
-| No hay conexión con el proveedor | Usa el visor local y las tarjetas como explicación de resultados esperados. Aclara que es un recorrido ilustrado. |
+| No hay conexión con el proveedor | Usa el visor local y este guion como explicación de resultados esperados. Aclara que es un recorrido ilustrado. |
 | Quedan cinco minutos | Haz 1 y 2 en un minuto cada uno. En 3 muestra la aprobación o el panel existente. Pasa por 4 y recupera la preferencia en 5, omitiendo la pregunta separada de 3B. |
 
 **Alternativa para la escena 5 si falla la memoria.** Identifica a **Gloria Nunes, n.º 7**, conecta un hilo nuevo y pregunta «Mi pedido WM-0007 aparece cancelado y el pago estaba pendiente, ¿me cobrarán?». Debe combinar el pedido cancelado y la política de pago pendiente para indicar que no se genera cargo ni retención. Señala `pedido:WM-0007` y la fuente de cancelación o de pagos. Esta variante demuestra combinación de datos y política. Deja la recuperación de memoria como pendiente.
@@ -161,4 +161,4 @@ Vuelve a la aplicación, desconecta al agente y omite el resumen. Pulsa **••
 
 - **Base del guion.** Las preguntas 1 y 2 son Q01 y Q11 del [banco](preguntas-de-prueba.md). La alternativa es Q17. 3A, 4 y 5 siguen el [recorrido web probado](../langgraph/evaluacion/demo_web.py). La consulta 3B adapta Q20 al perfil de Bruno. En el banco Q20 usa otro perfil. Aquí la respuesta depende de la preferencia de Bruno.
 - **Alcance.** Se cotejaron las identidades y los folios con el clon y la interfaz con las plantillas. Los tiempos son una pauta para el presentador. La redacción del modelo y el orden de las actividades pueden variar. Esta preparación no volvió a ejecutar los seis mensajes de pago.
-- **Datos de respaldo.** La [evaluación 10J](../langgraph/10J.md) obtuvo 30/30 según RF-41 y registró cuatro observaciones leves. La búsqueda híbrida localizó la fuente esperada entre los tres primeros resultados en 18 de 19 casos documentales.
+- **Datos de respaldo.** La evaluación 10J (resumida en la [matriz de trazabilidad](matriz-trazabilidad.md)) obtuvo 30/30 según RF-41 y registró cuatro observaciones leves. La búsqueda híbrida localizó la fuente esperada entre los tres primeros resultados en 18 de 19 casos documentales.

@@ -1,8 +1,8 @@
 # Demostración local de Wellmart con LangGraph
 
 Esta guía sirve para volver a abrir la demo en el equipo ya preparado. El clúster
-`cluster-gcp-mx` del proyecto `02-PRJ-SA-LANGGRAPH` permanece encendido
-al cerrar la aplicación.
+`cluster-gcp-mx` (`cluster-gcp-mx.dehxap.mongodb.net`) del proyecto `02-PRJ-SA-LANGGRAPH`
+permanece encendido al cerrar la aplicación.
 
 ## Requisitos y preparación única
 
@@ -21,8 +21,7 @@ alguno, se detiene.
 | Compilación previa | `target/test-classes`, `target/ola10-classpath.txt` y `target/classes/application*.yml` idénticos a `src/main/resources` ([demo_local.py](demo_local.py)). Repite la compilación tras cambiar la configuración. |
 | Acceso de red a Atlas | Una sola IPv4 /32 en la lista de acceso del proyecto (`client_ipv4` en [main.tf](terraform/main.tf)). El operador toma la IP que ve Atlas en cada plan ([operator10b.py](terraform/operator10b.py)). |
 
-Desde la raíz, genera las clases y el classpath con el comando de
-[10H](10H.md) (también en [10B](10B.md), sin `-o`).
+Desde la raíz, genera las clases y el classpath con Maven (omite `-o` si necesitas descargar dependencias):
 
 ```powershell
 .\mvnw.cmd -o -q test-compile dependency:build-classpath "-Dmdep.outputFile=target/ola10-classpath.txt" "-DincludeScope=test"
@@ -69,8 +68,8 @@ Docker Desktop, Ubuntu WSL2, clases compiladas y el operador existente
 |---|---|
 | `SPRING_PROFILES_ACTIVE` | Obligatoria. Debe valer `atlas,ola10`. |
 | `WELLMART_ORQUESTACION_MOTOR` | Obligatoria. Debe valer `langgraph`. |
-| `WELLMART_ATLAS_HOST` | Obligatoria. DNS del M20, sin esquema ni puerto. Debe coincidir con el estado local de Terraform. |
-| `MONGODB_ATLAS_USERNAME` | Obligatoria. Debe valer `wellmart_app`. |
+| `WELLMART_ATLAS_HOST` | Obligatoria. DNS del M20, sin esquema ni puerto (actualmente `cluster-gcp-mx.dehxap.mongodb.net`). Debe coincidir con el estado local de Terraform. |
+| `MONGODB_ATLAS_USERNAME` | Obligatoria. Debe valer `wellmart_app`. Con `atlas,ola10` y LangGraph requiere permisos `find`, `insert` y `update` sobre `wellmart.agent_execution` en Atlas, además de las colecciones base (`faq`, `policy`, `usuario` en minúsculas, `session`, `session_event` y `customer_memory`). |
 | `MONGODB_ATLAS_PASSWORD` | Contraseña de base de datos de `wellmart_app` en el M20. Obligatoria para iniciar. |
 | `ANTHROPIC_API_KEY` | Clave de Anthropic para iniciar el servicio de chat. |
 | `WELLMART_DEMO_PASSWORD` | Opcional. Si se deja vacía, se pide por consola para verificar el login. |
@@ -137,7 +136,7 @@ Si ya existe, conserva los datos y continúa con el arranque habitual.
 3. Introduce la clave de API de Anthropic y la contraseña de `demo.langgraph`
    en los campos ocultos. La primera vez elige una contraseña de al menos 12
    caracteres y hasta 72 bytes UTF-8. En los siguientes arranques usa la misma.
-   El supervisor solo guarda el hash BCrypt en Atlas y conserva la cuenta entre
+   El supervisor solo guarda el hash BCrypt en `wellmart.usuario` (en minúsculas) en Atlas y conserva la cuenta entre
    sesiones. Una contraseña distinta no reemplaza la anterior.
 4. Pulsa **Iniciar aplicación**. El supervisor usa el Compose de la raíz para
    iniciar PostgreSQL 18 y fechas. Comprueba el clon antes de
@@ -223,7 +222,9 @@ powershell.exe -NoProfile -File .\langgraph\terraform\solicitar.ps1 -Operacion r
 ```
 
 La comprobación del 15 de diciembre de 2026 conservó las 41 sesiones existentes
-y verificó siete índices de búsqueda y tres TTL. La consulta de prueba alcanzó
+y verificó siete índices de búsqueda (`faq_search_index`, `faq_vector_index`,
+`policy_search_index`, `policy_vector_index`, `session_text_index`,
+`session_autoembed_index` y `memory_autoembed_index`) y tres TTL. La consulta de prueba alcanzó
 0.849 para el título y 0.721 para la preferencia. Los umbrales siguen en 0.69
 y 0.66, respectivamente. Esta comprobación puntual no recalibra los umbrales
 sobre el banco completo de consultas.
@@ -329,7 +330,7 @@ de reintentar. Evita el borrado por cliente, que también elimina su historial.
 
 ## Validación previa al merge
 
-El [procedimiento de 10J](10J.md) incluye dos controles adicionales. El bloque
+El procedimiento histórico de validación previa al merge (10J) incluye dos controles adicionales. El bloque
 `rf33` utiliza exclusivamente datos temporales y comprueba el aborto y la
 eliminación selectiva en Atlas. El bloque `revision10j` requiere una ventana
 sin conversaciones activas, vuelve a pedir las dos credenciales en memoria

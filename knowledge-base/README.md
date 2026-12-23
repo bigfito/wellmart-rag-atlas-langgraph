@@ -54,22 +54,21 @@ El script termina con código de salida `0` únicamente cuando los **55 PDF de p
 
 ## Carga y verificación en MongoDB (`wellmart`)
 
-En el modo local, los scripts de `knowledge-base/carga/` leen directamente los 60 PDF de `src/main/resources/{faqs,policies}/` con Apache PDFBox, calculan vectores de 1024 dimensiones (`double`, norma unitaria) mediante el contenedor local `embeddings` (`voyage-4-nano` en `http://127.0.0.1:8082/v1/embeddings`), aseguran los validadores e índices con `data-models/mongodb-model/01-colecciones-e-indices.js` y sincronizan de forma atómica y repetible las colecciones `faq` (87 documentos) y `policy` (227 secciones) en la base `wellmart` sin leer `.env`.
+> **Entorno operativo actual (`cluster-gcp-mx`).** El `docker-compose.yml` de la raíz (`wellmart-rag-atlas-langgraph`) administra únicamente `postgres` 18.7 y `fechas`; los servicios locales `mongod`, `mongot` y `embeddings` fueron retirados. En MongoDB Atlas (`cluster-gcp-mx.dehxap.mongodb.net`, base `wellmart`), la base de conocimiento almacena el corpus **bilingüe (`es`/`en`)** con **174 FAQs** (87 `es` + 87 `en`) y **454 secciones de políticas** (227 `es` + 227 `en`), indexadas con `autoEmbed` (`voyage-4`) en `faq_vector_index` y `policy_vector_index`, y con `faq_search_index` y `policy_search_index` para búsqueda de texto. Los PDF en `src/main/resources/{faqs,policies}/` contienen el corpus fuente en español y quedan excluidos del JAR en `pom.xml`.
+
+En el antiguo modo local (que requería un Compose independiente con `mongod`, `mongot` y `embeddings`), los scripts de `knowledge-base/carga/` leen directamente los 60 PDF en español de `src/main/resources/{faqs,policies}/` con Apache PDFBox, calculan vectores de 1024 dimensiones (`double`, norma unitaria) mediante `voyage-4-nano`, aseguran los validadores e índices con `data-models/mongodb-model/01-colecciones-e-indices.js` y sincronizan de forma atómica y repetible las colecciones `faq` (87 documentos `es`) y `policy` (227 secciones `es`) en la base `wellmart` sin leer `.env`.
 
 > **La sincronización local reemplaza datos.** `WELLMART_DB` elige la base y toma `wellmart` por omisión. [El cargador](carga/cargar_mongodb.js) sustituye documentos por
 > identificador y elimina de `faq` y `policy` los que faltan en el corpus. La transacción
 > cubre los documentos. La preparación de índices y validadores ocurre antes. Confirma el
 > servidor y conserva una copia recuperable si hay cambios que deban sobrevivir.
 
-Para cargar el entorno local desde PowerShell en la raíz del proyecto, comprueba primero
-que la terminal usa el destino y el proveedor locales.
+Si operas un laboratorio local independiente con `mongod`, `mongot` y `embeddings` activos, comprueba primero que la terminal usa el destino y el proveedor locales antes de ejecutar:
 
 ```powershell
 if ($env:CARGA_MONGODB_URI -or ($env:CARGA_EMBEDDINGS -and $env:CARGA_EMBEDDINGS -ne 'local')) {
     throw 'Revisa el destino y el proveedor de vectores antes de cargar.'
 }
-docker compose up -d --wait mongod mongot embeddings
-if ($LASTEXITCODE -ne 0) { throw 'Los servicios locales no están listos.' }
 python knowledge-base\carga\cargar_base_conocimiento.py
 ```
 
@@ -88,16 +87,16 @@ completa, incluidas las eliminaciones, y comparará los resultados.
 
 ### Preparar el corpus para Atlas sin subir datos
 
-El [registro de RF-64](../migration/OLA-8-AVANCE.md) documenta el traslado a Atlas. La carga inicial en Atlas ya se ejecutó. Evita repetirla sobre `wellmart`.
-Para comprobar la extracción en un proceso independiente, desde la raíz del repositorio:
+La especificación de [RF-64](../docs/rf-64-mongodb-atlas.md) y la [verificación posterior al corte](../migration/8H-VERIFICACION.md) documentan el traslado a Atlas. La base operativa `wellmart` en `cluster-gcp-mx.dehxap.mongodb.net` ya contiene el corpus bilingüe (`es`/`en`); evita repetir la carga sobre `wellmart`.
+Para comprobar la extracción del corpus fuente en español en un proceso independiente, desde la raíz del repositorio:
 
 ```powershell
 python -B -c "import os, runpy, sys; os.environ['CARGA_EMBEDDINGS']='atlas_autoembed'; sys.path.insert(0, 'knowledge-base/carga'); runpy.run_module('preparar_documentos', run_name='__main__')"
 ```
 
-La preparación regenera los archivos intermedios de `knowledge-base/.carga/` sin vectores manuales. Espera 87 FAQ y 227 secciones. Este paso no crea índices ni ejecuta consultas. Los índices de `content` en Atlas generan los embeddings con `voyage-4`.
+La preparación regenera los archivos intermedios de `knowledge-base/.carga/` sin vectores manuales. Espera 87 FAQ y 227 secciones (`es`). Este paso no crea índices ni ejecuta consultas. Los índices de `content` en Atlas (`faq_vector_index` y `policy_vector_index`) generan los embeddings con `voyage-4`.
 
-En modo `atlas_autoembed`, la carga inicial solo admite `faq` y `policy` vacías en `wellmart`. La verificación de esa base exige `--skip-repeat`. Reservar la repetición y los cambios de prueba para `wellmart_prueba` con permisos limitados a esa base.
+En modo `atlas_autoembed`, la carga inicial solo admite `faq` y `policy` vacías en `wellmart`. La verificación de esa base exige `--skip-repeat`. Reserva la repetición y los cambios de prueba para `wellmart_prueba` con permisos limitados a esa base (o con la identidad administrativa `bigfito` sobre un destino desechable autorizado).
 
 ### Cargar otro servidor de MongoDB
 
@@ -124,10 +123,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Falló la carga.' }
 python knowledge-base\carga\verificar_mongodb.py --skip-repeat
 ```
 
-Con `CARGA_MONGODB_URI`, `mongosh` se ejecuta en un contenedor desechable. El proveedor `local` requiere el servicio `embeddings` para cargar y consultar. Con `atlas_autoembed` la consulta de conocimiento envía texto al índice de Atlas. La dimensión por sí sola no garantiza compatibilidad entre modelos. Consulta el [modelo documental](../data-models/mongodb-model/MODELO-DATOS-MONGODB.md) y las [comprobaciones posteriores al traslado](../migration/8H-VERIFICACION.md).
-
-En un laboratorio independiente puedes detener estos servicios al terminar. Si Atlas comparte el servicio de embeddings para títulos y memorias, déjalo activo.
-
-```powershell
-docker compose stop mongod mongot embeddings
-```
+Con `CARGA_MONGODB_URI`, `mongosh` se ejecuta en un contenedor desechable. El proveedor `local` requiere un servicio `embeddings` independiente para cargar y consultar. Con `atlas_autoembed` la consulta de conocimiento envía texto al índice de Atlas. La dimensión por sí sola no garantiza compatibilidad entre modelos. Consulta el [modelo documental](../data-models/mongodb-model/MODELO-DATOS-MONGODB.md) y las [comprobaciones posteriores al traslado](../migration/8H-VERIFICACION.md).

@@ -79,7 +79,7 @@ UUID de `envioId`, la consulta, la modalidad y la conversación. Si el UUID falt
 inválido, el servidor asigna otro. Los botones de cierre actuales deben enviar la versión
 de la tarjeta que vio el operador, incluso si otra pestaña cambia de conversación.
 
-Desde [10I](../langgraph/10I.md), una reserva confirmada como `FAILED/INTERRUPTED` que no llegó a guardar la pregunta permite otro envío voluntario. El formulario conserva la consulta y renueva el UUID. El GET del chat indica `INTERRUMPIDA_SIN_PREGUNTA` para que el navegador haga lo mismo, sin repetir la consulta automáticamente. Si sigue pendiente la confirmación, se conserva el identificador original. Antes de desconectar, Java debe resolver cualquier reserva huérfana o rechazar la despedida mientras haya una operación activa.
+Desde la actualización 10I de la ola 10, una reserva confirmada como `FAILED/INTERRUPTED` que no llegó a guardar la pregunta permite otro envío voluntario. El formulario conserva la consulta y renueva el UUID. El GET del chat indica `INTERRUMPIDA_SIN_PREGUNTA` para que el navegador haga lo mismo, sin repetir la consulta automáticamente. Si sigue pendiente la confirmación, se conserva el identificador original. Antes de desconectar, Java debe resolver cualquier reserva huérfana o rechazar la despedida mientras haya una operación activa.
 
 Pruebas de RF-04 y RF-51 a RF-53 en
 [ConexionAgenteControllerTests](../src/test/java/cloud/bigfito/rag/controller/conversacion/ConexionAgenteControllerTests.java)
@@ -143,7 +143,7 @@ y [HistorialControllerTests](../src/test/java/cloud/bigfito/rag/controller/histo
    las memorias útiles, los recuerdos con historia y la consulta que coincide con el
    identificador de una fuente o documento vigente recuperado. La consulta de precio
    por SKU o de la guía del pedido anterior puede continuar mediante herramientas
-   aunque el puntaje documental sea insuficiente. Véanse los [casos de 8E](../migration/8E-EVALUACION.md#prueba-dirigida-con-claude-opus-55).
+   aunque el puntaje documental sea insuficiente. Véanse los resultados de la evaluación en Atlas recogidos en [8H](../migration/8H-VERIFICACION.md#rf-41-después-del-corte).
 4. Las herramientas de [pedidos](../src/main/java/cloud/bigfito/rag/service/copiloto/herramientas/PedidoHerramientas.java)
    y [productos](../src/main/java/cloud/bigfito/rag/service/copiloto/herramientas/ProductoHerramientas.java)
    comparten un máximo configurado de tres llamadas por turno. El cliente de un pedido

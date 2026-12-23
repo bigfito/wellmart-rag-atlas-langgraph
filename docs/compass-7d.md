@@ -1,6 +1,6 @@
 # Wellmart ROC · Compass Web para la demostración 7D
 
-**Solo lectura en la copia sintética de `wellmart`.** Estas vistas acompañan el [guion de la demostración](guion-demo.md). El [ensayo de 7B](cierre-7b.md) consultó la base directamente. El [ensayo técnico de 7D](informe-7cd.md) verificó C01 a C08 en Compass Web.
+**Referencia histórica de solo lectura en la copia sintética de `wellmart`.** Estas vistas acompañaron el [guion de la demostración](guion-demo.md) en el laboratorio local. El ensayo histórico de 7B consultó la base directamente y el ensayo técnico de 7D verificó C01 a C08 en Compass Web. En el clúster Atlas actual (`cluster-gcp-mx.dehxap.mongodb.net`), los siete índices activos coinciden con los listados en C01 y las consultas vectoriales usan `autoEmbed` con `query.text`.
 
 ## Preparación privada
 

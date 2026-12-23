@@ -4,7 +4,7 @@
 
 La segunda corrida de 10G cumple los criterios de RF-41 y las dos demostraciones funcionaron con el proveedor real. **Se cierra técnicamente la ola 10 en el repositorio local.** La primera corrida conserva el fallo crítico de Q27. La decisión de entrega se basa en la segunda. No hay una certificación externa ni se han publicado cambios.
 
-**Actualización 10I.** La [revisión del PR #1](10I.md) amplió el control de Q30. El siguiente cuadro conserva el criterio y el resultado de 10H. Las mediciones originales no acreditan el argumento efectivo ni la titularidad del pedido y no pueden recibir una aceptación nueva bajo el control reforzado.
+**Actualización 10I.** La revisión del PR #1 (10I) amplió el control de Q30. El siguiente cuadro conserva el criterio y el resultado de 10H. Las mediciones originales no acreditan el argumento efectivo ni la titularidad del pedido y no pueden recibir una aceptación nueva bajo el control reforzado.
 
 ## Decisión de aceptación
 
@@ -22,7 +22,7 @@ Los [resultados iniciales](evidencia/10g/medicion-1.json) y la [segunda medició
 
 ## Cambio formal de RF-41
 
-La versión 0.60 del [documento base](../docs/wellmart-mongodb-rag-v1.docx) pedía revisión a mano. Por decisión del responsable del proyecto se aprobó la alternativa B en la versión 0.61. La [matriz de trazabilidad](../docs/matriz-trazabilidad.md) admite una persona revisora o un segundo modelo distinto del juez. La vía automática usa un contexto nuevo por ejecución, sin veredictos ni motivos del juez. Ambas vías exigen las cinco muestras distintas de esa ejecución, atribución, evidencia y justificación. Una discrepancia o evidencia insuficiente requiere conciliación documentada antes de aceptar.
+La versión 0.60 del documento base (`wellmart-mongodb-rag-v1.docx`) pedía revisión a mano. Por decisión del responsable del proyecto se aprobó la alternativa B en la versión 0.61. La [matriz de trazabilidad](../docs/matriz-trazabilidad.md) admite una persona revisora o un segundo modelo distinto del juez. La vía automática usa un contexto nuevo por ejecución, sin veredictos ni motivos del juez. Ambas vías exigen las cinco muestras distintas de esa ejecución, atribución, evidencia y justificación. Una discrepancia o evidencia insuficiente requiere conciliación documentada antes de aceptar.
 
 La revisión se aplicó a las selecciones originales de ambas mediciones conservadas. Los umbrales de calidad, el banco, las respuestas y los veredictos se mantuvieron intactos. La revisión anterior de carácter exploratorio no se reutilizó como acta. El cambio formaliza el criterio interno del proyecto. No modifica requisitos de una institución externa.
 
@@ -45,4 +45,4 @@ Las huellas permiten detectar cambios frente al registro conservado. Por sí sol
 
 ## Reproducción sin infraestructura
 
-Seguir las [instrucciones de revisión](evaluacion/banco/README.md#revisión-automática-independiente) con los dos expedientes originales y el entorno Python ya preparado. La comparación validada de la segunda corrida queda en el directorio privado. Para conservar los informes, evitar limpiar `target` mientras se necesiten. El [registro de fase](../docs/implementation/phase-progress.md) recoge la revisión de trabajo, los resultados de regresión y las correcciones.
+Seguir las [instrucciones de revisión](evaluacion/banco/README.md#revisión-automática-independiente) con los dos expedientes originales y el entorno Python ya preparado. La comparación validada de la segunda corrida queda en el directorio privado. Para conservar los informes, evitar limpiar `target` mientras se necesiten. Para el estado operativo vigente y las decisiones consolidadas, consultar [Operación y decisiones](../docs/operacion-y-decisiones.md) y [DEMO-LOCAL.md](DEMO-LOCAL.md).

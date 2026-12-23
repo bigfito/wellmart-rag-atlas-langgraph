@@ -1,10 +1,10 @@
 # 10A · Contrato interno de turno v2
 
-**Borrador para revisión · 14 de diciembre de 2026** · [Diseño y decisiones](10A-DISENO.md) · [Pruebas previstas](PRUEBAS.md)
+**Borrador para revisión · 14 de diciembre de 2026** · [Operación y decisiones](../docs/operacion-y-decisiones.md) · [Pruebas previstas](PRUEBAS.md)
 
 **Cambios de v2.** Se sustituye la generación monolítica por una operación por ronda y por pasos separados de autorización y ejecución. La reserva y el cierre corresponden a Java en `agent_execution`. El canal nunca permite escribir en las colecciones. El protocolo está en diseño y se propone validarlo en 10B.
 
-**Destino de datos.** En toda la ola 10, Java usará exclusivamente el perfil `atlas` para MongoDB, incluida la prueba B1–B12. Validar el [destino Atlas aislado](10A-DISENO.md#5-entorno-exclusivo-en-mongodb-atlas) antes de la admisión. Si la identidad del destino no coincide, rechazar el arranque. La dirección de bucle local del canal Java–Python solo describe el transporte entre esos dos procesos.
+**Destino de datos.** En toda la ola 10, Java usará exclusivamente el perfil `atlas` para MongoDB, incluida la prueba B1–B12. Validar el destino Atlas aislado (véase [DEMO-LOCAL.md](DEMO-LOCAL.md)) antes de la admisión. Si la identidad del destino no coincide, rechazar el arranque. La dirección de bucle local del canal Java–Python solo describe el transporte entre esos dos procesos.
 
 ## 1. Transporte y autoridad
 
@@ -15,7 +15,7 @@ Java inicia una conexión `wss://localhost:8765/v2/turnos` por turno con el subp
 | Autenticación | TLS mutuo con una autoridad de confianza exclusiva del entorno. Validar cadena, vigencia y uso del certificado. Java comprueba el nombre del servidor y Python exige el nombre alternativo URI `urn:wellmart:orquestacion:java` del cliente. Rechazar certificados ausentes, vencidos o de otro entorno antes del primer mensaje. |
 | Identidades | Para 10B se proponen identidades efímeras de prueba. Para integración, el entorno proporciona certificados y acceso a las llaves fuera del repositorio. Sin credenciales de servicio válidas el motor LangGraph queda indisponible. |
 | Conexión | Ruta exacta, versión negociada y un solo turno por conexión. Rechazar orígenes de navegador, redirecciones, parámetros en la URL y degradación a transporte sin TLS. Sin cookies ni secretos en mensajes. |
-| Aislamiento | Python no recibe acceso a MongoDB, PostgreSQL, proveedores del modelo, archivos de entorno ni sesiones del navegador. Java consulta pedidos y productos solo en el [clon de PostgreSQL 18](10A-DISENO.md#6-clon-local-de-postgresql-18) con el rol limitado a vistas. Un destino no validado impide iniciar el turno. |
+| Aislamiento | Python no recibe acceso a MongoDB, PostgreSQL, proveedores del modelo, archivos de entorno ni sesiones del navegador. Java consulta pedidos y productos solo en el [clon de PostgreSQL 18](DEMO-LOCAL.md#servicios-propios) con el rol limitado a vistas. Un destino no validado impide iniciar el turno. |
 | Entrada | JSON UTF-8, un objeto por mensaje de texto, hasta 16 KiB después de reunir fragmentos. Sin compresión. Rechazar binarios, claves duplicadas, valores fuera de dominio y campos adicionales. Una petición pendiente por turno y cola de un mensaje más una señal de cierre independiente. |
 
 Java asocia cada conexión a una referencia aleatoria de un solo uso `run` y a un propietario local de la reserva. Comprueba ambos antes de despachar. Los identificadores de sesión, ejecución, turno, operador y cliente permanecen en Java. Conocer `run` por sí solo no permite introducir mensajes en otra conexión.
@@ -124,7 +124,7 @@ Con respaldo, los pasos 8, 9 y 10 son `VERIFY`, `REVIEW` y `FINISH` con `ANSWER`
 
 ### Contrato de persistencia D3
 
-Java mantiene la relación efímera entre `run` y `agent_execution._id`. Tras reiniciar consulta la [clave de envío y la ejecución persistida](10A-DISENO.md#4-ejecuciones-en-mongodb-atlas) y comprueba de nuevo la titularidad de la conversación. La vigencia de la reserva y la versión esperada se controlan en Java. Quedan fuera del mensaje de Python.
+Java mantiene la relación efímera entre `run` y `agent_execution._id`. Tras reiniciar consulta la clave de envío y la ejecución persistida en MongoDB Atlas y comprueba de nuevo la titularidad de la conversación. La vigencia de la reserva y la versión esperada se controlan en Java. Quedan fuera del mensaje de Python.
 
 | Resultado interno | Estado en `agent_execution` | Bitácora y canal público |
 |---|---|---|
@@ -156,7 +156,7 @@ Un supervisor de Java invalida el permiso de ejecutar nuevos pasos al agotar el 
 | `SERVICE` | Fallo de lectura de contexto o búsqueda obligatoria. Impedir la redacción con datos incompletos. Una memoria opcional indisponible sigue su rama específica. |
 | `MODEL` | Conservar clasificación de error, rechazo, truncamiento o tiempo agotado del proveedor. Un fallo técnico se distingue de la falta de evidencia. |
 | `VECTOR` | Mantener la recuperación específica de RF-63 con `VECTORES_NO_DISPONIBLES` cuando corresponda. El envío en modo texto requiere una acción nueva. |
-| `STORE` | Aplicar la [conciliación de D3](10A-DISENO.md#4-ejecuciones-en-mongodb-atlas). No repetir el modelo ni anunciar un cierre ficticio. |
+| `STORE` | Aplicar la conciliación de D3 sobre `agent_execution`. No repetir el modelo ni anunciar un cierre ficticio. |
 
 Los códigos son internos y se traducen en Java. Para fallos nuevos del orquestador se propone agregar un motivo de dominio `orchestration_error` y comprobar su lectura junto a los [motivos vigentes](../src/main/java/cloud/bigfito/rag/model/memoria/MotivoFalloTurno.java). No atribuir una caída de Python al proveedor del modelo. El formulario recibe una vista recuperable. SSE conserva [RF-63](../docs/rf-63-actividad-agente.md#eventos-del-servidor) y emite un solo terminal entre `AGENT_COMPLETED`, `AGENT_FAILED` y `AGENT_CANCELLED`. En éxito, `RESPONSE_COMPLETED` precede al terminal.
 

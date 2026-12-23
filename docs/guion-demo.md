@@ -2,7 +2,7 @@
 
 ## Presentación de 12 minutos con la demo persistente
 
-Para la aplicación actual, abre el [guion de cinco escenarios](guion-presentacion.md) y las [tarjetas del presentador](tarjetas-demo.html). La [guía de la demo](../langgraph/DEMO-LOCAL.md) explica cómo iniciar los servicios. El retiro del M20 que se menciona abajo corresponde al ensayo anterior.
+Para la aplicación actual, abre el [guion de cinco escenarios](guion-presentacion.md). La [guía de la demo](../langgraph/DEMO-LOCAL.md) explica cómo iniciar los servicios contra el clúster Atlas `cluster-gcp-mx` (`cluster-gcp-mx.dehxap.mongodb.net`, base `wellmart`, usuario de aplicación `wellmart_app`, cuenta administrativa `bigfito`, colección `usuario` e índices `faq_search_index`, `faq_vector_index`, `policy_search_index`, `policy_vector_index`, `session_text_index`, `session_autoembed_index` y `memory_autoembed_index`) y el stack Compose `wellmart-rag-atlas-langgraph` (`postgres` 18.7 en `127.0.0.1:55432`, base `wellmart_ola10`, y `fechas`). El retiro del M20 que se menciona abajo corresponde al ensayo anterior.
 
 ## Referencia histórica · Dos rutas de 10G con LangGraph
 
@@ -19,7 +19,7 @@ Para la aplicación actual, abre el [guion de cinco escenarios](guion-presentaci
 
 ### Si se repite la sesión en vivo
 
-La autorización del ensayo real no cubre gastos futuros. Para repetirlo, espera una nueva autorización de presupuesto y ventana. Confirma en privado el proyecto y host de Atlas de pruebas, el corpus y sus siete índices consultables, el clon exclusivo de PostgreSQL 18, una sola JVM, el operador de prueba, el motor `langgraph` y la versión del protocolo en el canal con TLS mutuo. Usa clientes sintéticos y sesiones separados de RF-41. Excluye el clúster del proyecto hermano y la réplica local de 8H. Si falta alguna comprobación, mantén la presentación documental.
+La autorización del ensayo real no cubre gastos futuros. Para repetirlo, espera una nueva autorización de presupuesto y ventana. Confirma en privado el clúster Atlas `cluster-gcp-mx` (`cluster-gcp-mx.dehxap.mongodb.net`, base `wellmart`, cuenta `wellmart_app`, administración `bigfito`, colección `usuario`), el corpus y sus siete índices consultables (`faq_search_index`, `faq_vector_index`, `policy_search_index`, `policy_vector_index`, `session_text_index`, `session_autoembed_index`, `memory_autoembed_index`), el clon exclusivo de PostgreSQL 18 (`wellmart_ola10` en `127.0.0.1:55432` dentro de `wellmart-rag-atlas-langgraph`), una sola JVM, el operador de prueba, el motor `langgraph` y la versión del protocolo en el canal con TLS mutuo. Usa clientes sintéticos y sesiones separados de RF-41. Excluye el clúster del proyecto hermano y la réplica local de 8H. Si falta alguna comprobación, mantén la presentación documental.
 
 Proyecta solo preguntas sintéticas, fuentes públicas del ejercicio, nodos, cantidades y tiempos. Coteja en privado las trazas y la persistencia. Oculta identificadores, instrucciones internas, argumentos y resultados de herramientas, registros y credenciales. Si aparece información ajena, suspende la proyección.
 
@@ -62,7 +62,7 @@ En cada repetición autorizada, registra por turno la ruta, el desenlace, las ro
 ## Preparar la demostración con Atlas
 
 - Abre el [diagrama del turno](wellmart-roc-architecture.html), la [FAQ de devoluciones](../knowledge-base/fuentes/faqs/faq-devoluciones.txt), la [política general](../knowledge-base/fuentes/policies/pol-devo-001.txt) y el [informe de 8H](../migration/8H-VERIFICACION.md#rf-41-después-del-corte). Sirven también para presentar sin conexión.
-- Para la sesión en vivo, prepara en privado Docker Desktop, las [variables del perfil Atlas](../README.md) y una cuenta de operador de demostración. Desde la raíz ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\iniciar-atlas.ps1`. El lanzador inicia PostgreSQL, fechas y el servicio de vectores para historial y memoria. Confirma el perfil `atlas` y la base `wellmart` antes de compartir pantalla.
+- Para la sesión en vivo, prepara en privado Docker Desktop, las [variables del perfil Atlas](../README.md) (`cluster-gcp-mx.dehxap.mongodb.net`, `wellmart_app`, base `wellmart`) y una cuenta de operador de demostración en `usuario`. Desde la raíz ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\iniciar-atlas.ps1`. El lanzador inicia `postgres` y `fechas` del stack `wellmart-rag-atlas-langgraph` (en Atlas los cuatro índices vectoriales usan `autoEmbed`, sin servicio local de vectores). Confirma el perfil `atlas` y la base `wellmart` antes de compartir pantalla.
 - Inicia sesión en [Wellmart ROC](http://127.0.0.1:8081/login). Comparte solo la aplicación y las vistas preparadas. Mantén en privado la consola, las cadenas de conexión, los registros y las cuentas.
 - Con permiso para consultar Atlas, el catálogo permite enseñar la recuperación sin abrir una conversación. Las búsquedas vectoriales pueden generar consumo. El chat llama al modelo y registra eventos en Atlas. Si faltan permisos o presupuesto, usa los documentos y los resultados de 8H. Reserva las pruebas de escritura y borrado de 7D para su copia aislada.
 
@@ -74,7 +74,7 @@ En cada repetición autorizada, registra por turno la ruta, el desenlace, las ro
 4. **Responder con evidencia.** Con autorización para usar el chat, entra en Conversación sin cliente identificado, conecta al agente y escribe `Compré un producto en línea hace 35 días y lo recibí hace 21. ¿Aún estoy a tiempo de solicitar la devolución?` Abre la cita y **Fuentes de la consulta**. Alterna **Solo las citadas**. Una fuente recuperada es candidata y una cita respalda una afirmación concreta. La respuesta esperada sitúa la solicitud dentro del plazo si el producto es elegible. La aprobación requiere comprobar las demás condiciones.
 5. **Comprobar el contexto.** En el mismo hilo pregunta `¿Y si lo hubiera comprado en mostrador y retirado ese mismo día?` Explicita que la retirada habría sido hace 35 días. El plazo ordinario habría vencido. Abre el rastro del turno y separa la pregunta previa, la búsqueda y la respuesta. No hay un pedido concreto que consultar.
 6. **Explicar la memoria.** Desconecta al agente. Si aparece una propuesta, muestra las opciones y elige **No guardar**. El hilo permanece sujeto a su plazo de 30 días. Usa el [modelo de memoria](../data-models/mongodb-model/MODELO-MEMORIA-MONGODB.md) para enseñar cómo cambiaría el caso con un cliente identificado y una preferencia aprobada. En un ensayo aislado, los pasos de 7D permiten mostrar la recuperación en una conversación nueva.
-7. **Cerrar la sesión.** Cierra sesión y detén el lanzador con Ctrl+C. Si estos servicios se iniciaron exclusivamente para la demo, ejecuta `docker compose stop fechas embeddings postgres` desde la raíz. Conserva el clúster de Atlas y sus datos.
+7. **Cerrar la sesión.** Cierra sesión y detén el lanzador con Ctrl+C. Si estos servicios se iniciaron exclusivamente para la demo, ejecuta `docker compose stop fechas postgres` desde la raíz. Conserva el clúster de Atlas (`cluster-gcp-mx.dehxap.mongodb.net`) y sus datos.
 
 ### Consulta opcional de solo lectura en Atlas
 
@@ -133,34 +133,32 @@ Compara las posiciones de cada rama en `detalle`. El [repositorio de búsqueda](
 
 **RF-42 · Demostración funcional con datos sintéticos.** El público seguirá a una operadora que atiende un pedido atrasado. Al final podrá distinguir qué dice la política, qué acredita el pedido y qué recuerda el copiloto con autorización.
 
-El [cierre de 7B](cierre-7b.md) documenta el recorrido funcional del 14 de diciembre de 2026 en una copia aislada. En [7D](informe-7cd.md) se repitió el recorrido en Chromium y se ejecutaron las ocho consultas de Compass Web. Las cifras de 7B sirven de referencia y las respuestas en vivo pueden variar.
+El cierre histórico de 7B documentó el recorrido funcional del 14 de diciembre de 2026 en una copia aislada. En el ensayo histórico de 7D se repitió el recorrido en Chromium y se ejecutaron las ocho consultas de Compass Web. Las cifras de 7B sirven de referencia y las respuestas en vivo pueden variar.
 
 Para comparar con la evaluación histórica en Atlas usa el [informe de 8H](../migration/8H-VERIFICACION.md#rf-41-después-del-corte).
 El [cierre del laboratorio](cierre-rf41.md) y los ensayos de 7B a 7D son referencias históricas.
 
 ## Preparación
 
-Este guion reproduce **7D en un laboratorio local desechable**. La operación habitual usa Atlas.
-Prepara una copia local con el [README](../README.md#-puesta-en-marcha). Verifica que el perfil
-`local` y las direcciones de MongoDB y PostgreSQL apunten a esa copia. Los pasos con Compass Web,
-el verificador y el comando de conteo consultan los contenedores del laboratorio. No uses el M10
-operativo para el ensayo.
+Este guion reproduce **7D en un laboratorio local desechable (referencia histórica)**. La operación actual usa MongoDB Atlas (`cluster-gcp-mx.dehxap.mongodb.net`, base `wellmart`) y el stack Compose `wellmart-rag-atlas-langgraph` (`postgres` 18.7 y `fechas`).
+Prepara una copia local histórica según el [README](../README.md#-puesta-en-marcha) solo si dispones de ese entorno. Verifica que el perfil
+`local` y las direcciones de MongoDB y PostgreSQL apunten a esa copia. Los pasos con Compass Web
+y el comando de conteo consultan los contenedores del laboratorio. No uses el clúster operativo de Atlas para este ensayo.
 
-- [ ] Confirma que la aplicación, el proyecto de Compose, los puertos, los volúmenes y las carpetas de datos pertenecen a la copia desechable. El archivo de Compose fija el nombre `mongodb-search`. Cambiar de carpeta por sí solo puede dejarte en el mismo proyecto.
+- [ ] Confirma que la aplicación, el proyecto de Compose, los puertos, los volúmenes y las carpetas de datos pertenecen a la copia desechable (el Compose histórico de aquel laboratorio era independiente del stack actual `wellmart-rag-atlas-langgraph`). Cambiar de carpeta por sí solo puede dejarte en el mismo proyecto.
 - [ ] Verifica en privado los servicios, los índices, el corpus y las fechas de los pedidos. Usa las instrucciones siguientes solo en la copia identificada. Detente si falla una comprobación.
 - [ ] Comprueba que el conteo inicial del cliente sintético 1 devuelva cero memorias, conversaciones y eventos. Si hay datos previos, usa otra copia limpia. Conserva los datos existentes.
 - [ ] Comprueba si está autorizado el uso del modelo externo para la sesión. Sin esa autorización, presenta el diagrama, las políticas y los resultados históricos de 7B. Omite los turnos en vivo.
-- [ ] Inicia sesión en **Conversación** con el operador de demostración. Deja el agente desconectado y la ficha vacía. Prepara el [diagrama](wellmart-roc-architecture.html), la [vista de Compass Web](compass-7d.md) y el informe de 7B.
+- [ ] Inicia sesión en **Conversación** con el operador de demostración. Deja el agente desconectado y la ficha vacía. Prepara el [diagrama](wellmart-roc-architecture.html), la [vista de Compass Web](compass-7d.md) y el [cierre local de RF-41](cierre-rf41.md).
 - [ ] Prueba el cambio de ventana y la legibilidad de citas y filtros. Comparte únicamente las vistas preparadas. Mantén fuera de pantalla el escritorio, la terminal, los registros, las credenciales, los formularios de conexión y las notificaciones.
 
-El verificador elimina la base desechable de las pruebas de humo (`wellmart_prueba` por omisión). Antes de ejecutarlo confirma que esa base esté reservada, sin datos que conservar ni pruebas en curso. El script de cliente en modo de conteo requiere Docker Desktop en `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`.
+El script de cliente en modo de conteo requiere Docker Desktop en `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`. El script histórico de verificación integral de aquel laboratorio fue retirado del repositorio; las pruebas de humo de MongoDB se conservan en `data-models/mongodb-model/` (`03`, `06` y `09`).
 
 Desde la raíz de la copia y antes de iniciar sesión, ejecuta cada paso por separado. El último comando inicia la aplicación. Abre `http://127.0.0.1:8081/home` si la copia usa el puerto predeterminado.
 
 ```powershell
 docker compose ps
 docker compose up -d --wait
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verificar-entorno.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\eliminar-datos-cliente.ps1 -ClienteId 1
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.arguments=--server.address=127.0.0.1"
 ```
@@ -203,7 +201,7 @@ Señala dónde se aplica el filtro por cliente. Explica que el modelo propone un
 
 Sigue la [guía de Compass Web](compass-7d.md) en la base `wellmart`. Compara el contenido y estado de una `faq` con el identificador y número de sección de una `policy`. Hay 87 FAQs y 227 secciones de 55 políticas en el corpus de referencia.
 
-> «Una política larga se puede citar por sección. El sistema comprueba estado y fechas de vigencia. En este ensayo, el servicio local entrega vectores de 2048 dimensiones y la aplicación conserva y normaliza las primeras 1024. En Atlas, `autoEmbed` usa `voyage-4` para las FAQ y las políticas. Los títulos y las memorias siguen usando `voyage-4-nano` en local».
+> «Una política larga se puede citar por sección. El sistema comprueba estado y fechas de vigencia. En aquel ensayo local, el servicio de vectores entregaba 2048 dimensiones y la aplicación conservaba y normalizaba las primeras 1024. En el clúster Atlas actual (`cluster-gcp-mx.dehxap.mongodb.net`), `autoEmbed` con `voyage-4` cubre los cuatro índices vectoriales (`faq_vector_index`, `policy_vector_index`, `session_autoembed_index` y `memory_autoembed_index`), junto con `faq_search_index`, `policy_search_index` y `session_text_index`».
 
 Reserva `session`, `session_event` y `customer_memory` para después de generar los datos en el bloque 4. Vuelve a **Conversación**.
 
@@ -284,13 +282,13 @@ En **FAQs**, escribe `me arrepentí`. Selecciona cada modalidad y pulsa **Buscar
 
 ### 7. Controles y fallos
 
-Vuelve a **Conversación**. En el hilo actual, abre un rastro y señala la duración, los pasos y sus estados. Para revisar la consulta de pedido del primer hilo, usa **Historial**. Muestra el apartado RF-42 del [informe de 7B](cierre-7b.md) para explicar la interrupción controlada de vectores. Mantén los servicios activos durante la exposición.
+Vuelve a **Conversación**. En el hilo actual, abre un rastro y señala la duración, los pasos y sus estados. Para revisar la consulta de pedido del primer hilo, usa **Historial**. Explica la interrupción controlada de vectores registrada históricamente en el ensayo RF-42 de 7B. Mantén los servicios activos durante la exposición.
 
 > «Las herramientas de pedidos solo leen vistas y omiten los datos de contacto. El usuario de la aplicación puede guardar el hilo en MongoDB, pero no modificar las políticas. En 7B, al faltar los vectores, la operadora conservó la pregunta y pudo usar la búsqueda por texto».
 
 ### 8. Evaluación
 
-Muestra las [30 preguntas](preguntas-de-prueba.md) y la [comparación entre las dos corridas completas](informe-7cd.md). Señala Q14 para relacionar la evaluación con el supuesto de extravío.
+Muestra las [30 preguntas](preguntas-de-prueba.md) y la comparación histórica entre corridas completas recogida en el [cierre local de RF-41](cierre-rf41.md). Señala Q14 para relacionar la evaluación con el supuesto de extravío.
 
 > «El criterio exige 27 aciertos y ningún fallo en escalamiento, falta de información, documentos no vigentes o acciones no permitidas. En 7B aprobaron las 30 preguntas. Al exigir cero observaciones aprobaron 27. De 125 frases, 122 tuvieron respaldo completo. En Q14 faltó precisar qué ocurriría si se confirmaba la pérdida. En 7C se recuperaron las fuentes de los 19 casos medibles en las tres primeras posiciones de la búsqueda híbrida. El copiloto aprobó 29 de 30. En un caso citó una sección distinta de la exigida. Recuperar una fuente y citarla son dos pasos diferentes».
 

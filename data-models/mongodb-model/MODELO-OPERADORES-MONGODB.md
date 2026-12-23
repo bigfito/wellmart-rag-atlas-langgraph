@@ -1,7 +1,6 @@
 # Modelo de datos de MongoDB — operadores de Wellmart ROC
 
-Base `wellmart`. Una colección: `usuario`, con los operadores que inician sesión (RF-29 y
-RF-38).
+Base `wellmart` en MongoDB Atlas (`cluster-gcp-mx.dehxap.mongodb.net`). Una colección: `usuario` (en minúsculas), con los operadores que inician sesión (RF-29 y RF-38).
 
 La base de conocimiento está en [MODELO-DATOS-MONGODB.md](MODELO-DATOS-MONGODB.md) y la
 memoria, en [MODELO-MEMORIA-MONGODB.md](MODELO-MEMORIA-MONGODB.md).
@@ -59,9 +58,9 @@ sus conversaciones siguen hasta que caducan.
 |---|---|---|
 | `wellmart_app` | Leer | Comprobar la contraseña al entrar |
 | `wellmart_alta` | Leer, agregar y modificar | El alta de operadores (perfil `seed`) |
-| Un administrador | Todo | Crear la colección y borrar operadores |
+| `bigfito` (administrador en Atlas) | Todo | Crear la colección y borrar operadores |
 
-La aplicación habitual solo lee `usuario`. El alta utiliza `wellmart_alta` en un proceso separado. En Atlas se combina `atlas,seed` con `MONGODB_ATLAS_ALTA_URI`. En Community se usa `local,seed` con `MONGODB_ALTA_URI`. Nunca suministres la credencial de alta de Atlas al proceso habitual. Consulta la [configuración por perfil](../../migration/8G-CONFIGURACION.md#perfiles-de-ejecución).
+La aplicación habitual solo lee `usuario`. El alta utiliza `wellmart_alta` en un proceso separado. En Atlas (`cluster-gcp-mx`) se combina `atlas,seed` con `MONGODB_ATLAS_ALTA_URI` (el modo histórico de Community usaba `local,seed` con `MONGODB_ALTA_URI`, aunque `docker-compose.yml` ya no levanta `mongod`). Nunca suministres la credencial de alta de Atlas al proceso habitual. Consulta [application-atlas.yml](../../src/main/resources/application-atlas.yml) y la [guía de operación y decisiones](../../docs/operacion-y-decisiones.md).
 
 ## Scripts
 
