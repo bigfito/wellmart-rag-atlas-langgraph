@@ -27,12 +27,6 @@ spring:
         # En Claude Opus 5.5 el razonamiento siempre está activo y cuenta dentro de este
         # límite. El valor por omisión de Spring AI (4096) puede cortar la respuesta.
         max-tokens: 16000
-    vectorstore:
-      # El almacén de vectores autoconfigurado de Spring AI no se usa: maneja una sola
-      # colección y este modelo tiene cuatro con vector (faq, policy, customer_memory y el
-      # título de session), cada una con su campo de vector. Las búsquedas son agregaciones propias
-      # (data-models/mongodb-model/02-consultas-busqueda.js).
-      type: none
 
 wellmart:
   # Tiempos del driver de MongoDB. Spring Boot 4.2 no los ofrece junto a spring.mongodb.

@@ -5,9 +5,14 @@ import math
 from decimal import Decimal
 from statistics import mean, median
 
-from langgraph.poc.diagnostico_b12 import p95
-
 from .banco import CRITICOS, RAIZ, RECURSOS, cargar, documentales, exigir, leer, por_id
+
+
+def p95(filas, campo="total"):
+    """Devuelve la observación completa que ocupa el rango superior del 95 %."""
+    if not filas:
+        raise ValueError("No hay turnos verificados")
+    return sorted(filas, key=lambda x: x[campo])[math.ceil(95 * len(filas) / 100) - 1]
 
 MODOS = ("texto", "semantica", "hibrida")
 MIGRACION = RAIZ / "migration"
